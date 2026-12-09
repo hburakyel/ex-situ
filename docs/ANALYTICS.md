@@ -41,7 +41,7 @@ visit to its record.
 ```bash
 NEXT_PUBLIC_UMAMI_SRC=https://stats.example.org/script.js
 NEXT_PUBLIC_UMAMI_WEBSITE_ID=00000000-0000-0000-0000-000000000000
-NEXT_PUBLIC_UMAMI_DOMAINS=exsitu.app
+NEXT_PUBLIC_UMAMI_DOMAINS=exsitu.org
 ```
 
 - `NEXT_PUBLIC_UMAMI_SRC`: the tracker URL. Its origin is added to the CSP `script-src` and
@@ -140,9 +140,9 @@ With Caddy, the whole block is `stats.example.org { reverse_proxy 127.0.0.1:3001
 
 1. Open `https://stats.example.org` and log in with `admin` / `umami`. **Change that password
    immediately** (Settings → Profile).
-2. Settings → Websites → Add website: name `Ex Situ`, domain `exsitu.app`. Copy the Website ID.
+2. Settings → Websites → Add website: name `Ex Situ`, domain `exsitu.org`. Copy the Website ID.
 3. Set the three `NEXT_PUBLIC_UMAMI_*` variables in `frontend/.env`, rebuild and restart the frontend.
-4. Check: open exsitu.app with the browser's network tab open. You should see `script.js` load and
+4. Check: open exsitu.org with the browser's network tab open. You should see `script.js` load and
    a `POST …/api/send` on navigation and on an arc click. The Umami realtime view should show the visit.
 
 ### Backups and updates

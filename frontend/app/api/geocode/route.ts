@@ -23,7 +23,7 @@ async function searchNominatim(query: string, limit: string): Promise<any[] | nu
 
   const url = `${NOMINATIM_BASE}/search?q=${encodeURIComponent(query)}&format=json&accept-language=en&limit=${encodeURIComponent(limit)}&addressdetails=1`
   const res = await fetch(url, {
-    headers: { "User-Agent": "ExSitu/1.0 (https://exsitu.app)" },
+    headers: { "User-Agent": "ExSitu/1.0 (https://exsitu.org)" },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   })
   if (!res.ok) return null

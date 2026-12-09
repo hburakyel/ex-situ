@@ -24,7 +24,7 @@ import time
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HEADERS = {"User-Agent": "ExSitu/1.0 (+https://exsitu.app)", "AIC-User-Agent": "ExSitu (+https://exsitu.app)"}
+HEADERS = {"User-Agent": "ExSitu/1.0 (+https://exsitu.org)", "AIC-User-Agent": "ExSitu (+https://exsitu.org)"}
 NOTE_TAG = "[aic-img-refreshed]"
 ARTWORK_RE = re.compile(r"/artworks/(\d+)")
 IIIF_RE = re.compile(r"/iiif/2/([0-9a-f-]{36})/")

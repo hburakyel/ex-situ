@@ -38,7 +38,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "reports", "smb_image_upgrade.jsonl")
-UA = {"User-Agent": "ExSitu/1.0 (+https://exsitu.app)"}
+UA = {"User-Agent": "ExSitu/1.0 (+https://exsitu.org)"}
 NOTE_TAG = "[smb-upgrade]"
 SMB_INSTITUTIONS = [
     "Ethnologisches Museum", "Museum für Islamische Kunst", "Antikensammlung", "Museum für Asiatische Kunst",

@@ -23,7 +23,7 @@ async function fetchLocationData(latitude, longitude, attempt = 1) {
     try {
         const response = await fetch(
             `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=en,ar`,
-            { headers: { 'User-Agent': 'ex-situ/1.0 (https://exsitu.app)' } }
+            { headers: { 'User-Agent': 'ex-situ/1.0 (https://exsitu.org)' } }
         );
 
         if (response.status === 429 || response.status >= 500) {

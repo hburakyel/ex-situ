@@ -41,7 +41,7 @@ import audit_places as ap
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORT = os.path.join(HERE, "reports", "place_label_translations.csv")
 CACHE = os.path.join(HERE, "reports", "wikidata_de_labels_v2.json")
-UA = {"User-Agent": "ExSitu/1.0 (+https://exsitu.app; place label translation)"}
+UA = {"User-Agent": "ExSitu/1.0 (+https://exsitu.org; place label translation)"}
 NOTE_TAG = "[label-translate]"
 API = "https://www.wikidata.org/w/api.php?"
 

@@ -32,7 +32,7 @@ jobs:
         working-directory: frontend
         run: pnpm build
         env:
-          NEXT_PUBLIC_API_BASE_URL: https://exsitu.app
+          NEXT_PUBLIC_API_BASE_URL: https://exsitu.org
 
   backend:
     name: Backend Check

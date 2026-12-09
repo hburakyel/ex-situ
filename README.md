@@ -9,7 +9,7 @@
 
 ![Ex Situ — provenance arcs from Iran to 11 collections](docs/screenshot-2026-10.png)
 
-→ [exsitu.app](https://exsitu.app)
+→ [exsitu.org](https://exsitu.org)
 
 ---
 
@@ -62,7 +62,7 @@ The map renders arcs at three zoom levels:
 ## API
 
 ```
-GET https://exsitu.app/api/museum-objects/geospatial
+GET https://exsitu.org/api/museum-objects/geospatial
 ```
 
 | Parameter | Type | Required | Description |
@@ -78,7 +78,7 @@ GET https://exsitu.app/api/museum-objects/geospatial
 
 Example — all Egyptian artifacts in the Antikensammlung:
 ```
-GET https://exsitu.app/api/museum-objects/geospatial?zoom=4&country=Egypt&institution=Antikensammlung
+GET https://exsitu.org/api/museum-objects/geospatial?zoom=4&country=Egypt&institution=Antikensammlung
 ```
 
 Example response:

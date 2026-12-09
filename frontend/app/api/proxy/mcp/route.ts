@@ -3,6 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js"
 import { z } from "zod"
 import { LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
+import { SITE_URL } from "@/lib/site"
 import { loadGazetteer } from "@/lib/mcp/gazetteer"
 import {
   type Flow, type Gazetteer, type RawFlow, coverage, coverageNote, disputedFlags, mergeFlows,
@@ -11,7 +12,7 @@ import {
 // Public, read-only MCP server for Ex Situ — lets Claude (or any MCP client)
 // answer questions about the collections by querying the same Strapi GET
 // endpoints the website uses. Add it in Claude under Settings → Connectors →
-// "Add custom connector" with https://exsitu.app/api/proxy/mcp
+// "Add custom connector" with https://exsitu.org/api/proxy/mcp
 // (lives under /api/proxy/ because production nginx sends every other /api/*
 // path to Strapi).
 //
@@ -21,7 +22,6 @@ import {
 
 export const runtime = "nodejs"
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://exsitu.app"
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:1337/api").replace("localhost", "127.0.0.1")
 
 // Exact counts for the largest museum take ~4 s locally.

@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { SITE_URL } from "@/lib/site"
 import ArcDetailClient from "./arc-client"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:1337/api"
@@ -75,7 +76,7 @@ export async function generateMetadata({
       ? `${totalObjects.toLocaleString()} cultural heritage artifacts from ${displayName}, held at ${institutions.join(", ")}${institutions.length > 0 ? " and others" : ""}. Explore provenance on Ex Situ.`
       : `Explore cultural heritage artifacts from ${displayName} and their institutional provenance on Ex Situ.`
 
-  const canonicalUrl = `https://exsitu.app/research/arc/${encodeURIComponent(country.toLowerCase())}`
+  const canonicalUrl = `${SITE_URL}/research/arc/${encodeURIComponent(country.toLowerCase())}`
 
   return {
     title: `${displayName} — Cultural Heritage Provenance | Ex Situ`,

@@ -9,7 +9,7 @@ Writes, into --out (default release-<date>/):
   manifest.json    date, git commit of this repository, API totals, per-institution counts
                    and the sha256 of objects.csv.
 
-    python3 scripts/release/export_release.py --api https://exsitu.app/api
+    python3 scripts/release/export_release.py --api https://exsitu.org/api
     python3 scripts/release/export_release.py --limit-institutions 1   # quick test
 """
 import argparse
@@ -45,7 +45,7 @@ def get(url):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--api", default="https://exsitu.app/api")
+    ap.add_argument("--api", default="https://exsitu.org/api")
     ap.add_argument("--out", default=None)
     ap.add_argument("--limit-institutions", type=int, default=None)
     args = ap.parse_args()

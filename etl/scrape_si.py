@@ -564,7 +564,7 @@ def main():
     gaz = Gazetteer(GAZETTEER_DIR)
     places = Places(gaz, GAZETTEER_DIR)
     session = requests.Session()
-    session.headers.update({"User-Agent": "ExSitu-resolver (https://exsitu.app; open-source spatial index)"})
+    session.headers.update({"User-Agent": "ExSitu-resolver (https://exsitu.org; open-source spatial index)"})
 
     kept_out = JsonArray(args.output) if args.apply else None
     flagged_out = JsonArray(args.flagged_output) if args.apply else None

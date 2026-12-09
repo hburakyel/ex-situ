@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
           "Referer": new URL(target).origin + "/",
           // AIC's Cloudflare blocks IIIF image requests (even from real
           // browsers) unless AIC's own identification header is set.
-          "AIC-User-Agent": "ExSitu (https://exsitu.app)",
+          "AIC-User-Agent": "ExSitu (https://exsitu.org)",
         },
       })
     } finally {

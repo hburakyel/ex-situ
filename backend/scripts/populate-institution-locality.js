@@ -80,7 +80,7 @@ async function geocodePlace(placeName, retries = 1) {
     if (attempt > 0) await sleep(DELAY_MS * 2); // back off before retry
     try {
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'ex-situ/1.0 (https://exsitu.app)' },
+        headers: { 'User-Agent': 'ex-situ/1.0 (https://exsitu.org)' },
       });
       if (res.status === 429 || res.status >= 500) {
         lastError = new Error(`Nominatim HTTP ${res.status}`);

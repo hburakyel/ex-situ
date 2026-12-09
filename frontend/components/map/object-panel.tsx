@@ -32,6 +32,7 @@ import { track } from "@/lib/analytics"
 import { HALF_CONTROLS_RIGHT, HALF_PANEL_WIDTH, OBJECT_PANEL_WIDTH, SIDE_PANEL_WIDTH } from "@/lib/desktop-layout"
 import type { PrecisePlace } from "@/lib/api"
 import PrecisePlaceRows from "@/components/map/precise-place-rows"
+import { SITE_URL, SITE_HOST } from "@/lib/site"
 
 const EXPORT_ROW_CAP = 5000
 const EXPORT_TOOLTIP = "Select a place or artifact to export."
@@ -1302,7 +1303,7 @@ export default function ObjectPanel({
 
       const md = [
         "---",
-        "source: Ex Situ (exsitu.app)",
+        `source: Ex Situ (${SITE_HOST})`,
         `export_date: ${exportDate}`,
         `origin_territory: ${originTerritory}`,
         `origin_site: ${originSite}`,
@@ -1346,8 +1347,8 @@ export default function ObjectPanel({
         "",
         "## Source",
         "",
-        "- Platform: https://exsitu.app",
-        "- API: https://exsitu.app/api/museum-objects/geospatial",
+        `- Platform: ${SITE_URL}`,
+        `- API: ${SITE_URL}/api/museum-objects/geospatial`,
         "- GitHub: https://github.com/hburakyel/ex-situ",
         `- Institutional sources: ${escapeMarkdownCell(sourceHosts.length > 0 ? sourceHosts.join(", ") : "—")} (per-artifact links in the table above)`,
       ].filter((l) => l !== null).join("\n")
