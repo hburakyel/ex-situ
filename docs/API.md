@@ -91,7 +91,7 @@ Single object by inventory number. Known issue (2026-10-04): returns a 500 for
 Public `GET`s under `/api/linked-data`. One representation per URL; there is no content
 negotiation and no `.json` suffix. Responses carry `Cache-Control: public, max-age=300`.
 Identifiers are minted from one base URL (`backend/src/api/linked-data/lib/config.js`):
-object `https://exsitu.org/object/{id}`, collection `https://exsitu.org/collection/{slug}`,
+object `https://exsitu.org/object/{id}`, movement, place and institution-place records at their own API URL, collection `https://exsitu.org/collection/{slug}`,
 place `https://exsitu.org/place/{country slug}` (a site inside it: `…/place/{country slug}#{site slug}`);
 slugs are those of the site's pages (lower case, accents dropped, hyphens). `{id}` is the numeric
 `museum-objects` id. Parameters are validated; a name containing a URL is refused (400).
@@ -99,33 +99,58 @@ slugs are those of the site's pages (lower case, accents dropped, hyphens). `{id
 ### `GET /linked-data/objects/:id`
 [Linked Art](https://linked.art) JSON-LD `HumanMadeObject` (`application/ld+json`). Fields: `id`,
 `_label` (institution and inventory number; titles are not public), `identified_by` (inventory
-number, AAT 300312355), `encountered_by` → `Encounter` → `took_place_at` `Place` (`_label` =
-present-day place label, `defined_by` = WKT `POINT (lon lat)` from `COALESCE(manual, geocoded)`,
-`referred_to_by` note `Point precision: …`), `current_owner` `Group`, `subject_of` → the
-institution's own catalogue page (`source_link`). A record that names several origins gets one
-`Encounter` per origin. Nothing else is emitted: no object type, makers, donors, dates or
-Wikidata ids (the data holds none).
+number, AAT 300312355), `current_owner` (`Group`), `current_location` (a `Place` reference to
+the institution's place record, see `institution-places`), `referred_to_by` (a note naming the origin
+in the institution's record) and `subject_of` → the institution's own catalogue page (`source_link`).
+The response has a `Link: <…/movements/{id}>; rel="related"` header when the record has a movement.
+Nothing else is emitted: no object type, makers, donors, dates or Wikidata ids (the data holds none).
+
+The origin is **not** written as `encountered_by` or `produced_by`: the origin field of the source
+records mixes places of making, finding and use, and Linked Art reserves `Encounter` for a
+discovery. The origin → institution link is a `Move` (next route).
+
+### `GET /linked-data/movements/:id`
+The object's origin → holding institution link as a Linked Art **Provenance Activity**
+(`classified_as` AAT 300055863) with one `Move` per named origin
+([model](https://linked.art/model/provenance/movement/)): `moved` the object, `moved_from` the
+origin place, `moved_to` the institution's place. It states those two places only: no date, route,
+actor or reason, and a note says so. A record naming several origins ("Egypt or Syria") gets one
+`Move` per origin; none is asserted over the others. Each `Move` carries a note with the origin's
+point precision. `moved_from` and `moved_to` are references (`id`, `type`, `_label`), as the Linked Art
+schema requires; the points are in the two place records below. 404 when the object has no origin
+with a country or no institution.
+
+### `GET /linked-data/place-records?country=&site=`
+A Linked Art `Place` for an origin place: the country (no `site`) or a site inside it. `defined_by` is
+the WKT `POINT (lon lat)` the map draws (`COALESCE(manual, geocoded)`), `referred_to_by` states the point
+precision and how many objects name the place, `part_of` points to the country record for a site.
+The record's `id` is its own URL. The same place as Linked Places GeoJSON is `/linked-data/places`.
+
+### `GET /linked-data/institution-places?institution=`
+A Linked Art `Place` for where a holding institution is (its point only).
 
 Point precision values: `country` (country centre point, a country or a region the source files as one; not a site), `named_place`, `precise_place`, `cultural_area`, `archaeological_micro_location`, `none`.
-Rows with `review_status = rejected` or `origin_type = invalid` have no `defined_by`; a
+Rows with `review_status = rejected` or `origin_type = invalid` have no point; a
 `geocoding_status` other than `ok` and a `review_status` of `verified`/`pending` are stated in the note.
 
 ```
-GET /api/linked-data/objects/42
-{"@context":"https://linked.art/ns/v1/linked-art.json","id":"https://exsitu.org/object/42",
- "type":"HumanMadeObject","_label":"Vorderasiatisches Museum, VA 1234",
- "identified_by":[{"type":"Identifier","classified_as":[{"id":"http://vocab.getty.edu/aat/300312355",
-   "type":"Type","_label":"Accession Number"}],"content":"VA 1234"}],
- "encountered_by":[{"type":"Encounter","took_place_at":[{"type":"Place","_label":"Assur",
-   "defined_by":"POINT (43.26 35.458)",
-   "referred_to_by":[{"type":"LinguisticObject","content":"Point precision: named_place (…); reviewed: verified"}],
-   "part_of":[{"type":"Place","_label":"Iraq"}]}]}],
- "current_owner":[{"type":"Group","id":"https://exsitu.org/collection/vorderasiatisches-museum",
-   "_label":"Vorderasiatisches Museum"}],
- "subject_of":[{"type":"LinguisticObject","digitally_carried_by":[{"type":"DigitalObject",
-   "access_point":[{"id":"https://recherche.smb.museum/detail/1","type":"DigitalObject"}]}]}]}
+GET /api/linked-data/movements/42
+{"@context":"https://linked.art/ns/v1/linked-art.json",
+ "id":"https://exsitu.org/api/linked-data/movements/42","type":"Activity",
+ "_label":"Movement of Vorderasiatisches Museum, VA 1234",
+ "classified_as":[{"id":"http://vocab.getty.edu/aat/300055863","type":"Type","_label":"Provenance Activity"}],
+ "part":[{"type":"Move",
+   "moved":[{"id":"https://exsitu.org/object/42","type":"HumanMadeObject","_label":"Vorderasiatisches Museum, VA 1234"}],
+   "moved_from":{"id":"https://exsitu.org/api/linked-data/place-records?country=Iraq&site=Assur","type":"Place","_label":"Assur"},
+   "moved_to":{"id":"https://exsitu.org/api/linked-data/institution-places?institution=Vorderasiatisches%20Museum","type":"Place","_label":"Vorderasiatisches Museum"}}]}
+
+GET /api/linked-data/place-records?country=Iraq&site=Assur
+{"@context":"https://linked.art/ns/v1/linked-art.json","id":"https://exsitu.org/api/linked-data/place-records?country=Iraq&site=Assur",
+ "type":"Place","_label":"Assur","defined_by":"POINT (43.26 35.458)", …}
 ```
-(Abridged: `classified_as` entries and the `Description` note type are left out above.)
+(Abridged: the `referred_to_by` notes and `classified_as` entries are left out above.) The object,
+movement and place records validate against the Linked Art 1.0 JSON schemas
+(`linked.art/api/1.0/schema/`).
 
 ### `GET /linked-data/object-ids`
 

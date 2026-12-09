@@ -11,7 +11,11 @@
  *  - the point is the one the map draws, COALESCE(manual, geocoded); a country-level
  *    point is labelled as the country's, never presented as a site;
  *  - a rejected or invalid geocode carries no coordinates;
- *  - nothing is invented: no Wikidata id (the data holds none), no dates, no images.
+ *  - nothing is invented: no Wikidata id (the data holds none), no dates, no images;
+ *  - the origin is not called a find or a production: the museum's origin field mixes places
+ *    of making, finding and use, so the object carries no encountered_by / produced_by.
+ *    The origin → institution link is a Move (a Provenance Activity, linked.art/model/provenance/
+ *    movement), served as its own record, and says only that, with no date, route or actor.
  */
 
 const { AAT, uris } = require('./config');
@@ -21,6 +25,7 @@ const LPF_CONTEXT = 'https://raw.githubusercontent.com/LinkedPasts/linked-places
 
 const ACCESSION_NUMBER = { id: `${AAT}300312355`, type: 'Type', _label: 'Accession Number' };
 const DESCRIPTION = { id: `${AAT}300435416`, type: 'Type', _label: 'Description' };
+const PROVENANCE_ACTIVITY = { id: `${AAT}300055863`, type: 'Type', _label: 'Provenance Activity' };
 const WEB_PAGE = { id: `${AAT}300264578`, type: 'Type', _label: 'Web Page' };
 
 const clean = (v) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
@@ -104,6 +109,133 @@ function mapOriginPlace({ label, country, lat, lon, precise_place, origin_type, 
   return { place, precision };
 }
 
+/** The origin places a record names: its several origins when listed, else its own place. */
+function originCandidates(row, origins = []) {
+  const placeLabel = clean(row.place_name_normalized) || clean(row.city_en) || clean(row.country_en);
+  const list = origins.length
+    ? origins.map((o) => ({
+      label: o.label, country: o.country_en, lat: o.latitude, lon: o.longitude,
+      precise_place: null, origin_type: row.origin_type,
+      geocoding_status: row.geocoding_status, review_status: row.review_status,
+    }))
+    : [{
+      label: placeLabel, country: row.country_en, lat: row.latitude, lon: row.longitude,
+      precise_place: row.precise_place, origin_type: row.origin_type,
+      geocoding_status: row.geocoding_status, review_status: row.review_status,
+    }];
+  return list.filter((c) => clean(c.label) || clean(c.country));
+}
+
+/** A reference to the Place where the holding institution is (the record has the point). */
+function institutionPlaceRef(row) {
+  const institution = clean(row.institution_name);
+  return institution ? { id: uris.institutionPlace(institution), type: 'Place', _label: institution } : null;
+}
+
+/** A Move may reference only places that have an identifier: origins need a country. */
+const movableCandidates = (row, origins) => originCandidates(row, origins).filter((c) => clean(c.country));
+
+/**
+ * A reference to an origin Place: a country-level origin is the country's record, any other the site's
+ * record. The site's point and precision are in that record.
+ */
+function originPlaceRef(c) {
+  const precision = pointPrecision({
+    label: c.label, country: c.country, precisePlace: c.precise_place, originType: c.origin_type,
+    hasPoint: Boolean(pointAllowed({ review_status: c.review_status, origin_type: c.origin_type }) && validPoint(c.lat, c.lon)),
+  });
+  const countryLevel = !clean(c.label) || clean(c.label).toLowerCase() === clean(c.country).toLowerCase();
+  const site = countryLevel ? null : clean(c.label);
+  return {
+    ref: { id: uris.placeRecord(clean(c.country), site), type: 'Place', _label: site || clean(c.country) },
+    precision,
+  };
+}
+
+const objectLabel = (row) => {
+  const inventory = clean(row.inventory_number);
+  const institution = clean(row.institution_name);
+  return inventory ? `${institution ? `${institution}, ` : ''}${inventory}` : `Object ${row.id}`;
+};
+
+/** Whether movementRecord can be built for this row (an origin with a country, and an institution). */
+const hasMovement = (row, origins = []) => Boolean(clean(row.institution_name)) && movableCandidates(row, origins).length > 0;
+
+/**
+ * The origin → institution link as a Linked Art Move inside a Provenance Activity
+ * (https://linked.art/model/provenance/movement/). It states the two places only: no date, route,
+ * actor or reason. A record naming several origins gets one Move per named origin. The places are
+ * references; their points are in the Place records (place-records, institution-places).
+ */
+function mapMovementToLinkedArt(row, origins = []) {
+  if (!hasMovement(row, origins)) return null;
+  const candidates = movableCandidates(row, origins);
+  const to = institutionPlaceRef(row);
+  const subject = { id: uris.object(row.id), type: 'HumanMadeObject', _label: objectLabel(row) };
+  const text = candidates.length > 1
+    ? 'The holding institution\u2019s record names several possible origins; there is one Move per named origin and none is asserted over the others. No date, route or actor is stated.'
+    : 'Derived by Ex Situ from the origin named in the holding institution\u2019s record and the institution\u2019s location. No date, route or actor is stated.';
+  return {
+    '@context': LINKED_ART_CONTEXT,
+    id: uris.movement(row.id),
+    type: 'Activity',
+    _label: `Movement of ${subject._label}`,
+    classified_as: [PROVENANCE_ACTIVITY],
+    referred_to_by: [note(text)],
+    part: candidates.map((c) => {
+      const { ref, precision } = originPlaceRef(c);
+      return {
+        type: 'Move',
+        moved: [subject],
+        moved_from: ref,
+        moved_to: to,
+        referred_to_by: [note(`Origin point precision: ${precision} (${PRECISION_NOTE[precision]})`)],
+      };
+    }),
+  };
+}
+
+/** A Linked Art Place record from the first feature of a Linked Places response. */
+function mapPlaceRecord(feature, { id, countryId }) {
+  const coords = feature.geometry && feature.geometry.coordinates;
+  const point = coords ? validPoint(coords[1], coords[0]) : null;
+  const props = feature.properties || {};
+  const doc = {
+    '@context': LINKED_ART_CONTEXT,
+    id,
+    type: 'Place',
+    _label: props.title,
+    identified_by: [{ type: 'Name', content: props.title }],
+  };
+  if (point) doc.defined_by = wktPoint(point);
+  const parts = [];
+  if (props.point_precision) parts.push(`Point precision: ${props.point_precision} (${props.point_precision_note || PRECISION_NOTE[props.point_precision] || ''})`.replace(/ \(\)$/, ''));
+  if (props.object_count !== undefined) parts.push(`${props.object_count} objects in Ex Situ name this place`);
+  if (parts.length) doc.referred_to_by = [note(parts.join('; '))];
+  if (countryId && props.point_precision && props.point_precision !== 'country') {
+    doc.part_of = [{ id: countryId.id, type: 'Place', _label: countryId.label }];
+  }
+  return doc;
+}
+
+/** A Linked Art Place record for the place where an institution is. */
+function mapInstitutionPlaceRecord(feature, institution) {
+  const coords = feature.geometry && feature.geometry.coordinates;
+  const point = coords ? validPoint(coords[1], coords[0]) : null;
+  const doc = {
+    '@context': LINKED_ART_CONTEXT,
+    id: uris.institutionPlace(institution),
+    type: 'Place',
+    _label: (feature.properties && feature.properties.title) || institution,
+    identified_by: [{ type: 'Name', content: (feature.properties && feature.properties.title) || institution }],
+  };
+  if (point) doc.defined_by = wktPoint(point);
+  doc.referred_to_by = [note(point
+    ? 'Location of the holding institution, as Ex Situ draws it'
+    : 'Location of the holding institution; no point is held')];
+  return doc;
+}
+
 /**
  * Linked Art HumanMadeObject.
  * @param row     museum_objects row (point columns already COALESCE(manual, geocoded))
@@ -113,7 +245,7 @@ function mapOriginPlace({ label, country, lat, lon, precise_place, origin_type, 
 function mapObjectToLinkedArt(row, origins = []) {
   const inventory = clean(row.inventory_number);
   const institution = clean(row.institution_name);
-  const label = inventory ? `${institution ? `${institution}, ` : ''}${inventory}` : `Object ${row.id}`;
+  const label = objectLabel(row);
 
   const doc = {
     '@context': LINKED_ART_CONTEXT,
@@ -127,25 +259,13 @@ function mapObjectToLinkedArt(row, origins = []) {
     }] : [],
   };
 
-  const placeLabel = clean(row.place_name_normalized) || clean(row.city_en) || clean(row.country_en);
-  const candidates = origins.length
-    ? origins.map((o) => ({
-      label: o.label, country: o.country_en, lat: o.latitude, lon: o.longitude,
-      precise_place: null, origin_type: row.origin_type,
-      geocoding_status: row.geocoding_status, review_status: row.review_status,
-    }))
-    : [{
-      label: placeLabel, country: row.country_en, lat: row.latitude, lon: row.longitude,
-      precise_place: row.precise_place, origin_type: row.origin_type,
-      geocoding_status: row.geocoding_status, review_status: row.review_status,
-    }];
-
-  const encounters = [];
-  for (const c of candidates) {
-    if (!clean(c.label) && !clean(c.country)) continue;
-    encounters.push({ type: 'Encounter', took_place_at: [mapOriginPlace(c).place] });
+  const candidates = originCandidates(row, origins);
+  const originPlaces = candidates
+    .filter((c) => clean(c.label) || clean(c.country))
+    .map((c) => mapOriginPlace(c).place);
+  if (originPlaces.length) {
+    doc.referred_to_by = [note(`Origin in the holding institution's record: ${originPlaces.map((o) => o._label).join('; ')}`)];
   }
-  if (encounters.length) doc.encountered_by = encounters;
 
   if (institution) {
     doc.current_owner = [{
@@ -153,6 +273,7 @@ function mapObjectToLinkedArt(row, origins = []) {
       id: uris.collection(institution),
       _label: institution,
     }];
+    doc.current_location = institutionPlaceRef(row);
   }
 
   const link = httpUrl(row.source_link);
@@ -277,6 +398,7 @@ function paginationBlock({ page, pageSize, total }, of) {
 }
 
 module.exports = {
+  originCandidates, mapMovementToLinkedArt, mapPlaceRecord, mapInstitutionPlaceRecord, hasMovement,
   LINKED_ART_CONTEXT, LPF_CONTEXT,
   validPoint, wktPoint, pointPrecision, pointAllowed,
   mapOriginPlace, mapObjectToLinkedArt, mapPlaceToGeoJSON, mapCollectionToGeoJSON,

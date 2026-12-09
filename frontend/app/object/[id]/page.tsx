@@ -57,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, types: { "application/ld+json": siteUrl(`/api/linked-data/objects/${id}`) } },
     robots: isWithdrawn(result.object) ? { index: false } : undefined,
     openGraph: { title, description, url, siteName: "Ex Situ", type: "website", images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image.url] },

@@ -8,6 +8,7 @@ const m = require('../src/api/linked-data/lib/mapping');
 const p = require('../src/api/linked-data/lib/params');
 const { BASE_URL, slugify } = require('../src/api/linked-data/lib/config');
 
+
 const row = {
   id: 42, inventory_number: 'VA 1234', institution_name: 'Vorderasiatisches Museum',
   source_link: 'https://recherche.smb.museum/detail/1', place_name_normalized: 'Assur',
@@ -15,6 +16,10 @@ const row = {
   geocoding_status: 'ok', review_status: 'verified', latitude: 35.458, longitude: 43.26,
   title: 'Should never appear', origin_person_name: 'Should never appear',
 };
+
+const rowWithInstitution = { ...row, institution_latitude: 52.52, institution_longitude: 13.4 };
+/** The origin Place (label, point, precision note) the record names; Moves reference it by id. */
+const originOf = (patch = {}, origins = []) => m.mapOriginPlace(m.originCandidates({ ...rowWithInstitution, ...patch }, origins)[0]).place;
 
 test('object record: Linked Art core fields', () => {
   const d = m.mapObjectToLinkedArt(row);
@@ -29,7 +34,7 @@ test('object record: Linked Art core fields', () => {
 });
 
 test('object record: WKT is longitude first, with the place label and precision', () => {
-  const place = m.mapObjectToLinkedArt(row).encountered_by[0].took_place_at[0];
+  const place = originOf();
   assert.equal(place.defined_by, 'POINT (43.26 35.458)');
   assert.equal(place._label, 'Assur');
   assert.match(place.referred_to_by[0].content, /Point precision: named_place/);
@@ -39,40 +44,39 @@ test('object record: WKT is longitude first, with the place label and precision'
 test('object record: no title, person name, classification, authority id', () => {
   const json = JSON.stringify(m.mapObjectToLinkedArt(row));
   assert.doesNotMatch(json, /Should never appear/);
-  assert.doesNotMatch(json, /wikidata|produced_by|made_of|carried_out_by|current_keeper/i);
+  assert.doesNotMatch(json, /wikidata|produced_by|encountered_by|Encounter|made_of|carried_out_by|current_keeper/i);
   assert.equal(m.mapObjectToLinkedArt(row).classified_as, undefined);
 });
 
 test('country-level point is labelled as the country, not a site', () => {
-  const d = m.mapObjectToLinkedArt({ ...row, place_name_normalized: 'Iraq', city_en: null });
-  const place = d.encountered_by[0].took_place_at[0];
+  const place = originOf({ place_name_normalized: 'Iraq', city_en: null });
   assert.match(place.referred_to_by[0].content, /Point precision: country/);
   assert.equal(place.classified_as, undefined);
 });
 
 test('zero coordinates are kept; rejected and invalid geocodes carry none', () => {
-  assert.equal(m.mapObjectToLinkedArt({ ...row, latitude: 0, longitude: 0 })
-    .encountered_by[0].took_place_at[0].defined_by, 'POINT (0 0)');
+  assert.equal(originOf({ latitude: 0, longitude: 0 }).defined_by, 'POINT (0 0)');
   for (const patch of [{ review_status: 'rejected' }, { origin_type: 'invalid' }, { latitude: null }, { latitude: 91 }]) {
-    const place = m.mapObjectToLinkedArt({ ...row, ...patch }).encountered_by[0].took_place_at[0];
+    const place = originOf(patch);
     assert.equal(place.defined_by, undefined, JSON.stringify(patch));
     assert.match(place.referred_to_by[0].content, /Point precision: none/);
   }
 });
 
 test('ambiguous geocoding status is carried', () => {
-  const place = m.mapObjectToLinkedArt({ ...row, geocoding_status: 'ambiguous', review_status: 'pending' })
-    .encountered_by[0].took_place_at[0];
+  const place = originOf({ geocoding_status: 'ambiguous', review_status: 'pending' });
   assert.match(place.referred_to_by[0].content, /geocoding status: ambiguous; reviewed: pending/);
 });
 
-test('record naming several origins: one encounter each, own point not used', () => {
-  const d = m.mapObjectToLinkedArt(row, [
+test('record naming several origins: one Move each, own point not used', () => {
+  const d = m.mapMovementToLinkedArt(rowWithInstitution, [
     { label: 'Cairo', country_en: 'Egypt', latitude: 30.04, longitude: 31.23 },
     { label: 'Damascus', country_en: 'Syria', latitude: 33.51, longitude: 36.29 },
   ]);
-  assert.equal(d.encountered_by.length, 2);
-  assert.equal(d.encountered_by[1].took_place_at[0].defined_by, 'POINT (36.29 33.51)');
+  assert.equal(d.part.length, 2);
+  assert.equal(d.part[1].moved_from.id, `${BASE_URL}/api/linked-data/place-records?country=Syria&site=Damascus`);
+  assert.equal(d.part[0].moved_from._label, 'Cairo');
+  assert.match(d.referred_to_by[0].content, /several possible origins/);
 });
 
 test('non-http source links are dropped; missing fields do not break', () => {
@@ -153,4 +157,59 @@ test('object-ids params: defaults and bounds', () => {
   assert.throws(() => p.objectIdsParams({ limit: '0' }), p.ParamError);
   assert.throws(() => p.objectIdsParams({ limit: '50001' }), p.ParamError);
   assert.throws(() => p.objectIdsParams({ offset: '-1' }), p.ParamError);
+});
+
+test('object record: no encountered_by; current_location is the institution, origin is a plain note', () => {
+  const d = m.mapObjectToLinkedArt(rowWithInstitution);
+  assert.equal(d.encountered_by, undefined);
+  assert.equal(d.current_location.type, 'Place');
+  assert.equal(d.current_location.defined_by, undefined, 'a reference carries no geometry');
+  assert.equal(d.current_location.id, `${BASE_URL}/api/linked-data/institution-places?institution=Vorderasiatisches%20Museum`);
+  assert.match(d.referred_to_by[0].content, /Origin in the holding institution's record: Assur/);
+});
+
+test('movement record: Provenance Activity with a Move from origin to institution, nothing else', () => {
+  const d = m.mapMovementToLinkedArt(rowWithInstitution);
+  assert.equal(d.type, 'Activity');
+  assert.equal(d.id, `${BASE_URL}/api/linked-data/movements/42`);
+  assert.equal(d.classified_as[0].id, 'http://vocab.getty.edu/aat/300055863');
+  assert.equal(d.part.length, 1);
+  const mv = d.part[0];
+  assert.equal(mv.type, 'Move');
+  assert.equal(mv.moved[0].id, `${BASE_URL}/object/42`);
+  assert.equal(mv.moved_from._label, 'Assur');
+  assert.equal(mv.moved_from.id, `${BASE_URL}/api/linked-data/place-records?country=Iraq&site=Assur`);
+  assert.deepEqual(Object.keys(mv.moved_from).sort(), ['_label', 'id', 'type'], 'references only: id, type, _label');
+  assert.deepEqual(Object.keys(mv.moved_to).sort(), ['_label', 'id', 'type']);
+  assert.equal(mv.moved_to.id, `${BASE_URL}/api/linked-data/institution-places?institution=Vorderasiatisches%20Museum`);
+  assert.match(mv.referred_to_by[0].content, /Origin point precision: named_place/);
+  assert.equal(d.timespan, undefined);
+  assert.equal(mv.carried_out_by, undefined);
+  assert.doesNotMatch(JSON.stringify(d), /Should never appear/);
+});
+
+test('movement record: none without an origin or an institution', () => {
+  assert.equal(m.mapMovementToLinkedArt({ id: 1, institution_name: 'X' }), null);
+  assert.equal(m.mapMovementToLinkedArt({ id: 1, country_en: 'Iraq' }), null);
+  assert.equal(m.mapMovementToLinkedArt({ id: 1, institution_name: 'X', place_name_normalized: 'Assur' }), null, 'no country, no id for the place');
+  assert.equal(m.hasMovement(rowWithInstitution), true);
+});
+
+test('country-level origin refers to the country record', () => {
+  const d = m.mapMovementToLinkedArt({ ...rowWithInstitution, place_name_normalized: 'Iraq', city_en: null });
+  assert.equal(d.part[0].moved_from.id, `${BASE_URL}/api/linked-data/place-records?country=Iraq`);
+  assert.match(d.part[0].referred_to_by[0].content, /precision: country/);
+});
+
+test('place records: Linked Art Place with WKT (lon lat) from the Linked Places feature', () => {
+  const fc = m.mapPlaceToGeoJSON({ label: 'Assur', country: 'Iraq', site: 'Assur', point: { lat: 35.458, lon: 43.26 },
+    objectCount: 3, locatedCount: 3, historicalNames: [], review: { verified: 0, pending: 0 } }, [], { page: 1, pageSize: 1, total: 0 });
+  const rec = m.mapPlaceRecord(fc.features[0], { id: `${BASE_URL}/x`, countryId: { id: `${BASE_URL}/c`, label: 'Iraq' } });
+  assert.equal(rec.type, 'Place');
+  assert.equal(rec.defined_by, 'POINT (43.26 35.458)');
+  assert.equal(rec.part_of[0].id, `${BASE_URL}/c`);
+  assert.match(rec.referred_to_by[0].content, /Point precision: named_place/);
+  const inst = m.mapInstitutionPlaceRecord(m.mapCollectionToGeoJSON({ name: 'Vorderasiatisches Museum', lat: 52.52, lon: 13.4, objectCount: 1 }, [], { page: 1, pageSize: 1, total: 0 }).features[0], 'Vorderasiatisches Museum');
+  assert.equal(inst.defined_by, 'POINT (13.4 52.52)');
+  assert.equal(inst.id, `${BASE_URL}/api/linked-data/institution-places?institution=Vorderasiatisches%20Museum`);
 });

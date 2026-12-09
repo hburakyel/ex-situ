@@ -26,6 +26,12 @@ const uris = {
   object: (id) => `${BASE_URL}/object/${id}`,
   // The holding institution: /collection/{slug of institution_name}.
   collection: (institution) => `${BASE_URL}/collection/${slugify(institution)}`,
+  // The movement record is served by the API itself, so its id is the URL it answers at.
+  movement: (id) => `${BASE_URL}/api/linked-data/movements/${id}`,
+  // Linked Art Place records, also served by the API: an origin place (country, or country + site)
+  // and the place where an institution is. A Move references these; they carry the point.
+  placeRecord: (country, site) => `${BASE_URL}/api/linked-data/place-records?country=${encodeURIComponent(country)}${site ? `&site=${encodeURIComponent(site)}` : ''}`,
+  institutionPlace: (institution) => `${BASE_URL}/api/linked-data/institution-places?institution=${encodeURIComponent(institution)}`,
   // An origin place. The pages are per country (/place/{country slug}); a site inside a
   // country is the fragment #{site slug} of its country's page.
   place: (country, site) => `${BASE_URL}/place/${slugify(country)}${site ? `#${slugify(site)}` : ''}`,

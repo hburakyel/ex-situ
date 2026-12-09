@@ -6,7 +6,8 @@
  */
 
 const { PLACE_GROUP_KEY, PLACE_DISPLAY_EXPR, SITE_KEY, HISTORICAL_NAMES_AGG } = require('../../museum-object/services/place-group');
-const { mapObjectToLinkedArt, mapPlaceToGeoJSON, mapCollectionToGeoJSON } = require('../lib/mapping');
+const { uris } = require('../lib/config');
+const { mapObjectToLinkedArt, mapMovementToLinkedArt, mapPlaceRecord, mapInstitutionPlaceRecord, hasMovement, mapPlaceToGeoJSON, mapCollectionToGeoJSON } = require('../lib/mapping');
 
 const LAT = 'COALESCE(manual_latitude, latitude)';
 const LON = 'COALESCE(manual_longitude, longitude)';
@@ -16,10 +17,12 @@ const rows = (result) => (result && result.rows) || result || [];
 const int = (v) => (v === null || v === undefined ? 0 : Number(v));
 
 module.exports = ({ strapi }) => ({
-  async objectRecord(id) {
+  /** One object row with its listed origins, or null. */
+  async loadObject(id) {
     const db = strapi.db.connection;
     const found = rows(await db.raw(
-      `SELECT id, inventory_number, institution_name, source_link, place_name_normalized, city_en, country_en,
+      `SELECT id, inventory_number, institution_name, institution_latitude, institution_longitude, source_link,
+              place_name_normalized, city_en, country_en,
               precise_place, origin_type, geocoding_status, review_status,
               ${LAT} AS latitude, ${LON} AS longitude
          FROM museum_objects WHERE published_at IS NOT NULL AND id = :id LIMIT 1`, { id }));
@@ -27,7 +30,48 @@ module.exports = ({ strapi }) => ({
     const origins = rows(await db.raw(
       `SELECT label, country_en, latitude, longitude FROM museum_object_origins
         WHERE object_id = :id ORDER BY ordinal`, { id }));
-    return mapObjectToLinkedArt(found[0], origins);
+    return { row: found[0], origins };
+  },
+
+  async objectRecord(id) {
+    const loaded = await this.loadObject(id);
+    if (!loaded) return null;
+    const doc = mapObjectToLinkedArt(loaded.row, loaded.origins);
+    // Not serialised: tells the controller whether to point to the movement record (Link header).
+    Object.defineProperty(doc, '__movement', { value: hasMovement(loaded.row, loaded.origins), enumerable: false });
+    return doc;
+  },
+
+  async movementRecord(id) {
+    const loaded = await this.loadObject(id);
+    return loaded ? mapMovementToLinkedArt(loaded.row, loaded.origins) : null;
+  },
+
+  /** Linked Art Place record of an origin place (country, or country + site). */
+  async placeRecord({ country, site }) {
+    const fc = await this.placeCollection({ country, site, page: 1, pageSize: 1, light: true });
+    if (!fc || !fc.features.length) return null;
+    const feature = fc.features[0];
+    const label = feature.properties.title;
+    return mapPlaceRecord(feature, {
+      id: uris.placeRecord(country, site ? label : null),
+      countryId: site ? { id: uris.placeRecord(country, null), label: country } : null,
+    });
+  },
+
+  /** Linked Art Place record of where an institution is (its point only, no counts). */
+  async institutionPlaceRecord({ institution }) {
+    const db = strapi.db.connection;
+    const exists = rows(await db.raw(`SELECT 1 AS ok FROM pg_matviews WHERE matviewname = 'mv_city_institution_stats'`));
+    const head = rows(await db.raw(exists.length
+      ? `SELECT mode() WITHIN GROUP (ORDER BY institution_name) AS name, avg(inst_lat) AS lat, avg(inst_lon) AS lon
+           FROM mv_city_institution_stats WHERE LOWER(institution_name) = LOWER(:institution)`
+      : `SELECT mode() WITHIN GROUP (ORDER BY institution_name) AS name, avg(institution_latitude) AS lat, avg(institution_longitude) AS lon
+           FROM museum_objects WHERE published_at IS NOT NULL AND LOWER(institution_name) = LOWER(:institution)`,
+    { institution }))[0];
+    if (!head || !head.name) return null;
+    const point = head.lat !== null && head.lon !== null ? { type: 'Point', coordinates: [Number(head.lon), Number(head.lat)] } : null;
+    return mapInstitutionPlaceRecord({ properties: { title: head.name }, geometry: point }, head.name);
   },
 
   /** Published object ids in id order, for sitemaps: { total, offset, ids }. */
@@ -40,7 +84,7 @@ module.exports = ({ strapi }) => ({
     return { total: int(total && total.n), offset, ids: ids.map((r) => int(r.id)) };
   },
 
-  async placeCollection({ country, site, page, pageSize }) {
+  async placeCollection({ country, site, page, pageSize, light = false }) {
     const db = strapi.db.connection;
     const bindings = { country };
     let where = `WHERE published_at IS NOT NULL AND LOWER(country_en) = LOWER(:country)`;
@@ -67,7 +111,8 @@ module.exports = ({ strapi }) => ({
     const located = points.filter((p) => p.lat !== null && p.lon !== null);
     const historical = [...new Set(points.flatMap((p) => p.historical || []))];
     const top = located[0] || null;
-    const instRows = rows(await db.raw(
+    // A Place record needs the place only: skip the institution list.
+    const instRows = light ? [] : rows(await db.raw(
       `SELECT institution_name AS name, avg(institution_latitude) AS lat, avg(institution_longitude) AS lon,
               COUNT(DISTINCT ${DEDUP})::integer AS n, COUNT(*) OVER () AS total
          FROM museum_object_points ${where} AND institution_name IS NOT NULL
