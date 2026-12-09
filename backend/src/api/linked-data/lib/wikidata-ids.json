@@ -372,6 +372,13 @@
    "method": "iso-name+p297",
    "qid": "Q241"
   },
+  "Cyprus": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Cyprus",
+   "matched_on": "the island, not Q229 the Republic of Cyprus",
+   "method": "owner-decision",
+   "qid": "Q644636"
+  },
   "Czechia": {
    "confidence": "accepted",
    "label": "Czech Republic",
@@ -498,12 +505,26 @@
    "method": "iso-name+p297",
    "qid": "Q115"
   },
+  "Europe": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Europe",
+   "matched_on": "owner decision after desk review",
+   "method": "owner-decision",
+   "qid": "Q46"
+  },
   "Faroe Islands": {
    "confidence": "accepted",
    "label": "Faroe Islands",
    "matched_on": "name -> ISO FO (GeoNames countryInfo) -> Wikidata P297",
    "method": "iso-name+p297",
    "qid": "Q4628"
+  },
+  "Federated States of Micronesia": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Federated States of Micronesia",
+   "matched_on": "owner decision after desk review",
+   "method": "owner-decision",
+   "qid": "Q702"
   },
   "Fiji": {
    "confidence": "accepted",
@@ -539,6 +560,13 @@
    "matched_on": "name -> ISO GA (GeoNames countryInfo) -> Wikidata P297",
    "method": "iso-name+p297",
    "qid": "Q1000"
+  },
+  "Gandhara": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Gandhara",
+   "matched_on": "owner decision after desk review",
+   "method": "owner-decision",
+   "qid": "Q213651"
   },
   "Georgia": {
    "confidence": "accepted",
@@ -736,6 +764,13 @@
    "method": "iso-name+p297",
    "qid": "Q810"
   },
+  "Kashmir": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Kashmir",
+   "matched_on": "region item (disputed territory), not attached to a state",
+   "method": "owner-decision",
+   "qid": "Q43100"
+  },
   "Kazakhstan": {
    "confidence": "accepted",
    "label": "Kazakhstan",
@@ -756,6 +791,13 @@
    "matched_on": "name -> ISO KI (GeoNames countryInfo) -> Wikidata P297",
    "method": "iso-name+p297",
    "qid": "Q710"
+  },
+  "Korea": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Korea",
+   "matched_on": "region, not either state",
+   "method": "owner-decision",
+   "qid": "Q18097"
   },
   "Kosovo": {
    "confidence": "accepted",
@@ -883,6 +925,13 @@
    "method": "iso-name+p297",
    "qid": "Q233"
   },
+  "Maritime Southeast Asia": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Maritime Southeast Asia",
+   "matched_on": "owner decision after desk review",
+   "method": "owner-decision",
+   "qid": "Q2919361"
+  },
   "Marshall Islands": {
    "confidence": "accepted",
    "label": "Marshall Islands",
@@ -910,6 +959,13 @@
    "matched_on": "name -> ISO MU (GeoNames countryInfo) -> Wikidata P297",
    "method": "iso-name+p297",
    "qid": "Q1027"
+  },
+  "Mediterranean": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Mediterranean Sea",
+   "matched_on": "the sea named Mediterranean (adjacent sea); Q2330715 is a culture/race item and is not used. Wikidata label is Mediterranean Sea",
+   "method": "owner-decision",
+   "qid": "Q4918"
   },
   "Melanesia": {
    "confidence": "accepted-desk-review",
@@ -974,6 +1030,13 @@
    "method": "iso-name+p297",
    "qid": "Q1029"
   },
+  "Mughal Empire": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Mughal Empire",
+   "matched_on": "owner decision after desk review",
+   "method": "owner-decision",
+   "qid": "Q33296"
+  },
   "Myanmar": {
    "confidence": "accepted",
    "label": "Myanmar",
@@ -1001,6 +1064,13 @@
    "matched_on": "name -> ISO NP (GeoNames countryInfo) -> Wikidata P297",
    "method": "iso-name+p297",
    "qid": "Q837"
+  },
+  "Netherlands": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Netherlands",
+   "matched_on": "owner decision after desk review",
+   "method": "owner-decision",
+   "qid": "Q55"
   },
   "New Caledonia": {
    "confidence": "accepted",
@@ -1051,6 +1121,13 @@
    "method": "wbsearch+class+area-radius",
    "qid": "Q27381"
   },
+  "North America": {
+   "confidence": "owner-decided-desk-review",
+   "label": "North America",
+   "matched_on": "owner decision after desk review",
+   "method": "owner-decision",
+   "qid": "Q49"
+  },
   "North Korea": {
    "confidence": "accepted",
    "label": "North Korea",
@@ -1085,6 +1162,13 @@
    "matched_on": "name -> ISO NO (GeoNames countryInfo) -> Wikidata P297",
    "method": "iso-name+p297",
    "qid": "Q20"
+  },
+  "Oceania": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Oceania",
+   "matched_on": "label and area (9 million km2) match Oceania; Q538 Insular Oceania is a different, smaller item",
+   "method": "owner-decision",
+   "qid": "Q55643"
   },
   "Oman": {
    "confidence": "accepted",
@@ -1156,6 +1240,13 @@
    "method": "iso-name+p297",
    "qid": "Q36"
   },
+  "Polynesia": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Polynesia",
+   "matched_on": "owner decision after desk review",
+   "method": "owner-decision",
+   "qid": "Q35942"
+  },
   "Portugal": {
    "confidence": "accepted",
    "label": "Portugal",
@@ -1190,6 +1281,13 @@
    "matched_on": "name -> ISO RE (GeoNames countryInfo) -> Wikidata P297",
    "method": "iso-name+p297",
    "qid": "Q17070"
+  },
+  "Roman Empire": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Roman Empire",
+   "matched_on": "owner decision after desk review",
+   "method": "owner-decision",
+   "qid": "Q2277"
   },
   "Romania": {
    "confidence": "accepted",
@@ -1380,6 +1478,13 @@
    "method": "iso-name+p297",
    "qid": "Q958"
   },
+  "Southeast Asia": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Southeast Asia",
+   "matched_on": "owner decision after desk review",
+   "method": "owner-decision",
+   "qid": "Q11708"
+  },
   "Southern Africa": {
    "confidence": "accepted-desk-review",
    "label": "Southern Africa",
@@ -1478,6 +1583,13 @@
    "method": "iso-name+p297",
    "qid": "Q1005"
   },
+  "Tierra del Fuego": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Tierra del Fuego",
+   "matched_on": "island group (archipelago); not Q117476938, a territory",
+   "method": "owner-decision",
+   "qid": "Q82601"
+  },
   "Timor-Leste": {
    "confidence": "accepted",
    "label": "Timor-Leste",
@@ -1506,6 +1618,13 @@
    "method": "iso-name+p297",
    "qid": "Q678"
   },
+  "Torres Strait": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Torres Strait",
+   "matched_on": "owner decision after desk review",
+   "method": "owner-decision",
+   "qid": "Q179188"
+  },
   "Trinidad and Tobago": {
    "confidence": "accepted",
    "label": "Trinidad and Tobago",
@@ -1519,6 +1638,13 @@
    "matched_on": "name -> ISO TN (GeoNames countryInfo) -> Wikidata P297",
    "method": "iso-name+p297",
    "qid": "Q948"
+  },
+  "Turkestan": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Turkestan",
+   "matched_on": "historical region, not Q848638 Turkistan the city",
+   "method": "owner-decision",
+   "qid": "Q1315785"
   },
   "Turkey": {
    "confidence": "accepted",
@@ -1582,6 +1708,13 @@
    "matched_on": "name -> ISO US (GeoNames countryInfo) -> Wikidata P297",
    "method": "iso-name+p297",
    "qid": "Q30"
+  },
+  "United States Virgin Islands": {
+   "confidence": "owner-decided-desk-review",
+   "label": "United States Virgin Islands",
+   "matched_on": "territory of the United States; the Ex Situ point lies more than the matcher's 500 km threshold from the item's coordinate",
+   "method": "owner-decision",
+   "qid": "Q11703"
   },
   "Uruguay": {
    "confidence": "accepted",
@@ -1662,6 +1795,13 @@
   }
  },
  "institutions": {
+  "ASTRA National Museum Complex": {
+   "confidence": "owner-decided-desk-review",
+   "label": "ASTRA National Museum Complex",
+   "matched_on": "name, type and country agree",
+   "method": "owner-decision",
+   "qid": "Q12053061"
+  },
   "Amsterdam Museum": {
    "confidence": "accepted",
    "label": "Amsterdam Museum",
@@ -1703,6 +1843,13 @@
    "matched_on": "type: national museum; country agrees (RO vs RO); website domain does not match source-link domains (cimec.ro); name equal to the Wikidata label; Wikidata coordinate 0.0 km from the stored institution",
    "method": "wbsearch+type+country+website",
    "qid": "Q850207"
+  },
+  "Chester Beatty": {
+   "confidence": "owner-decided-desk-review",
+   "label": "Chester Beatty Library",
+   "matched_on": "coordinate within 5 km; the name differs only by the word Library",
+   "method": "owner-decision",
+   "qid": "Q391976"
   },
   "Ethnologisches Museum": {
    "confidence": "accepted-desk-review",

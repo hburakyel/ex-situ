@@ -8,7 +8,8 @@ backend/src/api/linked-data/lib/wikidata-ids.json, which the Linked Art / Linked
 reads (backend/src/api/linked-data/lib/wikidata.js).
 
 What goes in: rows with confidence "accepted" (full run) and "accepted-desk-review" (phase A).
-Doubtful rows are never written. A phase A row replaces the full-run row of the same key.
+Doubtful rows are never written, except where the owner decided
+(etl/wikidata_owner_decisions.json, confidence "owner-decided-desk-review"). A phase A row replaces the full-run row of the same key.
 Sites are NOT exported unless --include-sites is given (the owner reviews site matches first).
 The matches are desk review, not verified; every entry says how it was made.
 
@@ -23,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS = ROOT / "etl" / "reports"
+DECISIONS = ROOT / "etl" / "wikidata_owner_decisions.json"
 STORE = ROOT / "backend" / "src" / "api" / "linked-data" / "lib" / "wikidata-ids.json"
 NOTE = ("Wikidata and GeoNames identifiers for Ex Situ places and institutions. Matched by desk review "
         "(etl/match_wikidata.py, etl/match_wikidata_phase_a.py), NOT verified by the institutions or the "
@@ -67,6 +69,14 @@ def build(include_sites):
             store["countries"][r["country"]] = entry(r)
     for r in insts.values():
         store["institutions"][r["site_or_name"]] = entry(r)
+    # owner decisions (etl/wikidata_owner_decisions.json): written with their own confidence and the reason
+    dec = json.loads(DECISIONS.read_text(encoding="utf-8")) if DECISIONS.exists() else {}
+    for d in dec.get("countries", []):
+        store["countries"][d["country"]] = {"qid": d["qid"], "label": d["label"], "method": "owner-decision",
+                                            "confidence": "owner-decided-desk-review", "matched_on": d["note"] or "owner decision after desk review"}
+    for d in dec.get("institutions", []):
+        store["institutions"][d["name"]] = {"qid": d["qid"], "label": d["label"], "method": "owner-decision",
+                                            "confidence": "owner-decided-desk-review", "matched_on": d["note"] or "owner decision after desk review"}
     return store
 
 

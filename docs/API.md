@@ -142,7 +142,7 @@ institution features: `{"type": "closeMatch", "identifier": "wd:Q…"}` (and `gn
 The matches are desk review: made by the scripts `etl/match_wikidata.py` and `etl/match_wikidata_phase_a.py`
 (exact label or alias equality, country and coordinate checks, no fuzzy matching) and written by
 `etl/export_wikidata_ids.py`. They are not verified by the institutions or by the Wikidata community. Every store
-entry names its method and confidence (`accepted`, `accepted-desk-review`). A top-level place (`country`) is a place of
+entry names its method and confidence (`accepted`, `accepted-desk-review`, `owner-decided-desk-review`). A top-level place (`country`) is a place of
 any geographic class, not necessarily a state: "Central Asia" or "Polynesia" are matched to a region item, not to a
 country. A place or institution without an entry carries no identifier. Sites are not in the store yet.
 

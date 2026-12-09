@@ -224,7 +224,7 @@ test('store: only desk-review matches with a Q-id and a stated method', () => {
   assert.ok(entries.length > 0);
   for (const e of entries) {
     assert.match(e.qid, /^Q\d+$/);
-    assert.match(e.confidence, /^accepted(-desk-review)?$/);
+    assert.match(e.confidence, /^(accepted(-desk-review)?|owner-decided-desk-review)$/);
     assert.ok(e.method);
     if (e.geonames_id) assert.match(String(e.geonames_id), /^\d+$/);
   }
