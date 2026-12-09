@@ -3,8 +3,9 @@ import { notFound } from "next/navigation"
 
 import type { MuseumObject } from "@/types"
 import { LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
-import { ARCS_PREVIEW_IMAGE, withSiteName } from "@/lib/map-title"
 import { SITE_URL } from "@/lib/site"
+import { objectMapUrl } from "@/lib/object-map-url"
+import { ARCS_PREVIEW_IMAGE, withSiteName } from "@/lib/map-title"
 
 import ArtifactRedirect from "./artifact-redirect"
 
@@ -67,46 +68,6 @@ function buildArtifactDescription(artifact: MuseumObject | null) {
 	return `${origin} to ${institution}. Explore this cultural heritage artifact and its provenance on Ex Situ.`
 }
 
-function hasValidCoordinates(lat?: number | null, lng?: number | null) {
-	if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-		return false
-	}
-
-	return Math.abs(lat as number) <= 90
-		&& Math.abs(lng as number) <= 180
-		&& !(Math.abs(lat as number) < 1e-6 && Math.abs(lng as number) < 1e-6)
-}
-
-function buildArtifactRedirectUrl(id: string, artifact: MuseumObject | null) {
-	const params = new URLSearchParams({ artifactId: id })
-
-	// The map draws COALESCE(manual_latitude, latitude): open it on that point
-	const manual = hasValidCoordinates(artifact?.attributes.manual_latitude, artifact?.attributes.manual_longitude)
-	const originLat = manual ? artifact?.attributes.manual_latitude : artifact?.attributes.latitude
-	const originLng = manual ? artifact?.attributes.manual_longitude : artifact?.attributes.longitude
-	const fallbackLat = artifact?.attributes.institution_latitude
-	const fallbackLng = artifact?.attributes.institution_longitude
-
-	const targetLat = hasValidCoordinates(originLat, originLng)
-		? originLat
-		: hasValidCoordinates(fallbackLat, fallbackLng)
-			? fallbackLat
-			: null
-	const targetLng = hasValidCoordinates(originLat, originLng)
-		? originLng
-		: hasValidCoordinates(fallbackLat, fallbackLng)
-			? fallbackLng
-			: null
-
-	if (targetLat !== null && targetLng !== null) {
-		params.set("lat", String(targetLat))
-		params.set("lng", String(targetLng))
-		params.set("zoom", "14")
-	}
-
-	return `/map?${params.toString()}`
-}
-
 export async function generateMetadata({
 	params,
 }: {
@@ -116,7 +77,7 @@ export async function generateMetadata({
 	const artifact = await fetchArtifact(id)
 	const title = buildArtifactTitle(artifact, id)
 	const description = buildArtifactDescription(artifact)
-	const canonicalUrl = `${SITE_URL}/artifact/${encodeURIComponent(id)}`
+	const canonicalUrl = `${SITE_URL}/object/${encodeURIComponent(id)}`
 	// The object's own photo, at a size link previews can fetch (Met web-large
 	// instead of multi-MB originals, AIC through our proxy). No photo → the
 	// site's map image.
@@ -151,7 +112,7 @@ export default async function ArtifactPage(
 ) {
 	const { id } = await params
 	const artifact = await fetchArtifact(id)
-	const redirectUrl = buildArtifactRedirectUrl(id, artifact)
+	const redirectUrl = objectMapUrl(id, artifact)
 
 	return (
 		<>

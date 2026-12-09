@@ -1,0 +1,38 @@
+import { notFound } from 'next/navigation'
+import { OBJECTS_PER_SITEMAP, collectionGroups, objectIdsInRange, objectSitemapCount, placeGroups } from '@/lib/entity-data'
+import { siteUrl } from '@/lib/site'
+import { slugify } from '@/lib/slug'
+
+// One sitemap file per request (/sitemap/0.xml, /sitemap/1.xml …), listed by the index at
+// /sitemap.xml (app/sitemap.xml/route.ts). Written by hand because Next's sitemap.ts
+// takes over /sitemap.xml and leaves no room for an index.
+//   0.xml     home, map, every place and collection page
+//   1.xml …   object pages, OBJECTS_PER_SITEMAP ids each (the limit is 50,000 URLs)
+export const revalidate = 86400
+
+const xml = (urls: { url: string; changefreq: string; priority: number }[]) =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls
+    .map((u) => `<url><loc>${u.url}</loc><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`)
+    .join('')}</urlset>\n`
+
+export async function GET(_req: Request, { params }: { params: Promise<{ file: string }> }) {
+  const match = /^(\d+)\.xml$/.exec((await params).file)
+  if (!match) notFound()
+  const id = Number(match[1])
+  let urls: { url: string; changefreq: string; priority: number }[]
+  if (id === 0) {
+    const [places, collections] = await Promise.all([placeGroups(), collectionGroups()])
+    urls = [
+      { url: siteUrl('/'), changefreq: 'weekly', priority: 1 },
+      { url: siteUrl('/map'), changefreq: 'daily', priority: 0.9 },
+      ...places.filter((g) => slugify(g.name)).map((g) => ({ url: siteUrl(`/place/${slugify(g.name)}`), changefreq: 'weekly', priority: 0.7 })),
+      ...collections.filter((g) => slugify(g.name)).map((g) => ({ url: siteUrl(`/collection/${slugify(g.name)}`), changefreq: 'weekly', priority: 0.7 })),
+    ]
+  } else {
+    if (id > (await objectSitemapCount())) notFound()
+    const start = (id - 1) * OBJECTS_PER_SITEMAP
+    const ids = await objectIdsInRange(start, start + OBJECTS_PER_SITEMAP)
+    urls = ids.map((objectId) => ({ url: siteUrl(`/object/${objectId}`), changefreq: 'yearly', priority: 0.4 }))
+  }
+  return new Response(xml(urls), { headers: { 'Content-Type': 'application/xml', 'Cache-Control': 'public, max-age=3600' } })
+}

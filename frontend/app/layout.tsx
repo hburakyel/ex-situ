@@ -3,8 +3,8 @@ import type React from "react"
 import ClientMapLibreCSS from "@/components/client-maplibre-css"
 import AnalyticsScript from "@/components/analytics-script"
 import { Noto_Sans_Mono } from "next/font/google"
-import { MAP_DEFAULT_TITLE, SITE_PREVIEW_IMAGE } from "@/lib/map-title"
 import { SITE_URL } from "@/lib/site"
+import { MAP_DEFAULT_TITLE, SITE_PREVIEW_IMAGE } from "@/lib/map-title"
 
 // The map labels are Noto Sans Mono Regular (lib/protomaps-dark-style.ts); the
 // interface uses the same open-licence (OFL) font, served from this site.

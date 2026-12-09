@@ -17,3 +17,5 @@ export const SITE_ORIGINS = [
   "https://www.exsitu.app",
 ]
 export const SITE_HOST = new URL(SITE_URL).host
+
+export const siteUrl = (path = "") => `${SITE_URL}${path}`
