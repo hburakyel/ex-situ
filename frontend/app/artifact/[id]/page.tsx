@@ -4,11 +4,11 @@ import { notFound } from "next/navigation"
 import type { MuseumObject } from "@/types"
 import { LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
 import { ARCS_PREVIEW_IMAGE, withSiteName } from "@/lib/map-title"
+import { SITE_URL } from "@/lib/site"
 
 import ArtifactRedirect from "./artifact-redirect"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:1337/api"
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://exsitu.app"
 
 function fixLocalhost(url: string) {
 	return url.replace("localhost", "127.0.0.1")

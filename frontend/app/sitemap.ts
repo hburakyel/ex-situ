@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next'
+import { SITE_URL } from '@/lib/site'
 import { fetchArcTotals, groupByInstitution, groupByPlace } from '@/lib/arc-index'
 
-const SITE = 'https://exsitu.app'
+const SITE = SITE_URL
 
 // Rebuilt daily, like the arc totals it lists.
 export const revalidate = 86400

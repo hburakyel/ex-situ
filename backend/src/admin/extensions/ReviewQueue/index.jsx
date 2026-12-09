@@ -15,7 +15,7 @@ import {
 } from '@strapi/design-system';
 import { useFetchClient, useNotification } from '@strapi/helper-plugin';
 
-const SITE = 'https://exsitu.app';
+const SITE = 'https://exsitu.org';
 const REASONS = ['all', 'desk reviewed', 'flagged', 'country centroid'];
 
 // "40.43, 29.72" (as copied from Wikidata, GeoNames or a map) → [40.43, 29.72]

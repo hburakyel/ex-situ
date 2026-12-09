@@ -99,7 +99,7 @@ logger = logging.getLogger("walters_scraper")
 
 def session() -> requests.Session:
     s = requests.Session()
-    s.headers.update({"User-Agent": "ExSitu-resolver (https://exsitu.app; open-source spatial index)"})
+    s.headers.update({"User-Agent": "ExSitu-resolver (https://exsitu.org; open-source spatial index)"})
     return s
 
 

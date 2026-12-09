@@ -99,7 +99,7 @@ async function loadImage(src: string): Promise<Buffer | null> {
       cache: "no-store",
       signal: AbortSignal.timeout(IMAGE_BUDGET_MS),
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; ExSitu/1.0; +https://exsitu.app)",
+        "User-Agent": "Mozilla/5.0 (compatible; ExSitu/1.0; +https://exsitu.org)",
         "Referer": new URL(url).origin + "/",
       },
     })
@@ -152,7 +152,7 @@ async function render(q: Record<string, string>): Promise<Buffer | null> {
   const to = list(shown.map((c) => c.o.institution_city_en), 4)
   const credits = new Map<string, string>()
   for (const c of shown) credits.set(c.credit!.name, c.credit!.licence)
-  const imageCredit = `Images: ${[...credits].map(([name, licence]) => `${name} (${licence})`).join(" · ")} · via exsitu.app`
+  const imageCredit = `Images: ${[...credits].map(([name, licence]) => `${name} (${licence})`).join(" · ")} · via exsitu.org`
   const lineStyle = { display: "flex", alignItems: "center", whiteSpace: "nowrap", overflow: "hidden", maxWidth: "100%" } as const
 
   const font = await readFile(path.join(process.cwd(), "app/og/NotoSansMono-Regular.ttf"))

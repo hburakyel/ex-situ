@@ -63,7 +63,7 @@ export function FacetedFilter({ filters, onFiltersChange }: FacetedFilterProps) 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch('https://www.exsitu.app/api/stats')
+        const response = await fetch('/api/stats')
         const data = await response.json()
         if (Array.isArray(data)) {
           setRawData(data)

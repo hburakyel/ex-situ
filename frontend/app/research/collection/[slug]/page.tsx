@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { SITE_URL } from "@/lib/site"
 import CollectionDetailClient from "./collection-client"
 import { objectsAcrossPlaces } from "@/lib/arc-total"
 
@@ -80,7 +81,7 @@ export async function generateMetadata({
       ? `${displayName} holds ${totalObjects.toLocaleString()} cultural heritage artifacts from ${origins.join(", ")}${origins.length > 0 ? " and other origins" : ""}. Explore the collection on Ex Situ.`
       : `Explore the ${displayName} collection and its provenance data on Ex Situ.`
 
-  const canonicalUrl = `https://exsitu.app/research/collection/${encodeURIComponent(decodedSlug.toLowerCase())}`
+  const canonicalUrl = `${SITE_URL}/research/collection/${encodeURIComponent(decodedSlug.toLowerCase())}`
 
   return {
     title: `${displayName} Collection | Ex Situ`,

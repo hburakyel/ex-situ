@@ -56,7 +56,20 @@ const nextConfig = {
     return config
   },
   async headers() {
-    const allowedOrigin = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+    // Hosts allowed to call /api/* from a browser: the canonical site (NEXT_PUBLIC_SITE_URL,
+    // default https://exsitu.org), its www and the older exsitu.app hosts, plus localhost in dev.
+    const allowedApiOrigins = [
+      ...new Set(
+        [
+          process.env.NEXT_PUBLIC_SITE_URL,
+          "https://exsitu.org",
+          "https://www.exsitu.org",
+          "https://exsitu.app",
+          "https://www.exsitu.app",
+          isDev ? "http://localhost:3000" : null,
+        ].filter(Boolean).map((o) => o.replace(/\/+$/, "")),
+      ),
+    ]
     return [
       // ── Security headers for all routes ──
       {
@@ -71,11 +84,16 @@ const nextConfig = {
           { key: "Content-Security-Policy", value: contentSecurityPolicy },
         ],
       },
-      // ── CORS for API routes — restricted to our own origin ──
-      {
+      // ── CORS for API routes — our own hosts only (docs/DOMAIN-MIGRATION.md) ──
+      // exsitu.org is canonical; exsitu.app keeps serving /api/* during the move, so the
+      // browser origin that sent the request is echoed back when it is one of ours.
+      // (One rule per origin: a header value cannot list several.)
+      ...allowedApiOrigins.map((origin) => ({
         source: "/api/:path*",
+        has: [{ type: "header", key: "origin", value: origin }],
         headers: [
-          { key: "Access-Control-Allow-Origin", value: allowedOrigin },
+          { key: "Access-Control-Allow-Origin", value: origin },
+          { key: "Vary", value: "Origin" },
           { key: "Access-Control-Allow-Methods", value: "GET,POST,OPTIONS" },
           {
             key: "Access-Control-Allow-Headers",
@@ -83,7 +101,7 @@ const nextConfig = {
               "X-Requested-With, Accept, Content-Type, Authorization",
           },
         ],
-      },
+      })),
     ]
   },
   async redirects() {

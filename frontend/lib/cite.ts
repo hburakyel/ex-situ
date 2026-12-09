@@ -1,7 +1,8 @@
 // "Cite this": the record is cited as the institution's own object, with Ex Situ named as the
 // index it was found in. Only fields the record already has; nothing is added or interpreted.
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://exsitu.app"
+import { SITE_URL } from "./site"
+
 
 export interface CitableArtifact {
   id: string | number

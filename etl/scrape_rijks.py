@@ -444,7 +444,7 @@ def main():
     logger.info("Loading GeoNames gazetteer from %s", GAZETTEER_DIR)
     gaz = Gazetteer(GAZETTEER_DIR)
     session = requests.Session()
-    session.headers.update({"User-Agent": "ExSitu-resolver (https://exsitu.app; open-source spatial index)"})
+    session.headers.update({"User-Agent": "ExSitu-resolver (https://exsitu.org; open-source spatial index)"})
     hierarchy = PlaceHierarchy(session, gaz, GAZETTEER_DIR)
 
     # Each harvest is a queue of OAI sets ("" = whole collection); --apply streams

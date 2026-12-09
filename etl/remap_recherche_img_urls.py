@@ -26,7 +26,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-UA = {"User-Agent": "ExSitu/1.0 (+https://exsitu.app)"}
+UA = {"User-Agent": "ExSitu/1.0 (+https://exsitu.org)"}
 NOTE_TAG = "[img-remapped]"
 ASSET_RE = re.compile(r"/(\d+)(?:_\d+x\d+)?\.jpe?g$", re.I)
 

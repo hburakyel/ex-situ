@@ -288,7 +288,7 @@ def cmd_fetch(args):
     ok = gained = failed = 0
     start = time.time()
     session = requests.Session()
-    session.headers["User-Agent"] = "ExSitu-ETL/1.0 (https://exsitu.app)"
+    session.headers["User-Agent"] = "ExSitu-ETL/1.0 (https://exsitu.org)"
 
     with open(args.cache, "a", buffering=1, encoding="utf-8") as cache_f:  # line-buffered
         for i, row in enumerate(remaining, 1):

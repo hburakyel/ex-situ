@@ -65,8 +65,8 @@ import zipfile
 ETL_DIR = os.path.dirname(os.path.abspath(__file__))
 GAZETTEER_DIR = os.path.join(ETL_DIR, "data", "gazetteer")
 BASE = "https://www.weltmuseumwien.at"
-EXSITU_API = "https://exsitu.app/api"
-UA = "ExSitu-index (https://exsitu.app; indexer, links back to Weltmuseum Wien records)"
+EXSITU_API = "https://exsitu.org/api"
+UA = "ExSitu-index (https://exsitu.org; indexer, links back to Weltmuseum Wien records)"
 PAUSE_SECONDS = 1.0
 NOTE_TAG = "[wmw]"
 INSTITUTION = {

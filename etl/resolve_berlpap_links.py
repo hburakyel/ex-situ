@@ -38,7 +38,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "reports", "berlpap_lookup.jsonl")
-UA = {"User-Agent": "ExSitu/1.0 (+https://exsitu.app)"}
+UA = {"User-Agent": "ExSitu/1.0 (+https://exsitu.org)"}
 NOTE_TAG = "[berlpap]"
 ENTRY = re.compile(
     r'<h2 class="entry-title"><a href="(https://berlpap\.smb\.museum/\d{5}/)".*?<div class="entry-summary">\s*<p>(.*?)<a ',

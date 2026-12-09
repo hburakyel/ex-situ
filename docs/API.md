@@ -1,6 +1,8 @@
 # Ex Situ public API (read-only reference)
 
-Base URL: `https://exsitu.app/api` (production) · `http://localhost:1337/api` (local Strapi).
+Base URL: `https://exsitu.org/api` (production) · `http://localhost:1337/api` (local Strapi).
+
+`https://exsitu.app/api` keeps answering with identical behaviour (the MCP endpoint `/api/proxy/mcp` too), so existing clients and connector configs need no change; new clients should use exsitu.org. See [DOMAIN-MIGRATION.md](DOMAIN-MIGRATION.md).
 All endpoints below are public `GET`s — no auth. Responses are JSON.
 
 Filter values are exact strings as stored, e.g. `country=Egypt`, `institution=Antikensammlung`,

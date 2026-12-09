@@ -1,8 +1,9 @@
 // "Suggest a correction": a prefilled GitHub issue, so nobody needs an account with us.
 // Only data the record already has goes into the issue; the reporter writes the rest.
 
+import { SITE_URL } from "./site"
+
 const ISSUES_NEW = "https://github.com/hburakyel/ex-situ/issues/new"
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://exsitu.app"
 
 export interface CorrectionArtifact {
   id: string | number

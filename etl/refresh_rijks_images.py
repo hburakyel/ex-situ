@@ -35,7 +35,7 @@ from collections import Counter
 from scrape_europeana import OPEN_RIGHTS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HEADERS = {"User-Agent": "ExSitu/1.0 (+https://exsitu.app)"}
+HEADERS = {"User-Agent": "ExSitu/1.0 (+https://exsitu.org)"}
 OAI_URL = "https://data.rijksmuseum.nl/oai"
 IMAGE_WIDTH = 1000  # as in scrape_rijks.py
 NOTE_TAG = "[rijks-img-added]"

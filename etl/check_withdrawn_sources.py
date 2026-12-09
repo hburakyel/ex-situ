@@ -48,7 +48,7 @@ from datetime import date
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORTS = os.path.join(HERE, "reports")
 REPORT = os.path.join(REPORTS, "withdrawn_sources.csv")
-UA = {"User-Agent": "ExSitu/1.0 (+https://exsitu.app)"}
+UA = {"User-Agent": "ExSitu/1.0 (+https://exsitu.org)"}
 NOTE_TAG = "[source-withdrawn]"
 
 # museum-digital institution ids (https://smb.museum-digital.de/json/institutions)

@@ -3,7 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
 
 // Acceptance cases for the MCP server, run through a real MCP client against a
-// running server (local dev by default; MCP_URL=https://exsitu.app/api/proxy/mcp
+// running server (local dev by default; MCP_URL=https://exsitu.org/api/proxy/mcp
 // to check production). Skipped when the server isn't reachable. Counts are
 // pinned to the 2026-10-04 Antikensammlung data.
 const MCP_URL = process.env.MCP_URL ?? "http://localhost:3000/api/proxy/mcp"
@@ -116,7 +116,7 @@ describe(`MCP get_origins / count_objects for Antikensammlung (${MCP_URL})`, () 
 })
 
 // One layer down: the backend view itself must already group Olympia, so the
-// MCP merge is only a fallback. API_URL=https://exsitu.app/api to check production.
+// MCP merge is only a fallback. API_URL=https://exsitu.org/api to check production.
 const API_URL = process.env.API_URL ?? "http://127.0.0.1:1337/api"
 
 describe(`geospatial place grouping for Antikensammlung (${API_URL})`, () => {
