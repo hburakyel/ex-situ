@@ -104,6 +104,8 @@ function FadedAccordionList({ children }: { children: React.ReactNode }) {
 }
 
 interface InfoPanelProps {
+  /** Text before the count on the same line (the closed side panel's name). */
+  countPrefix?: string
   isMobile: boolean
   containerSize: "default" | "expanded" | "minimized"
   breadcrumb: BreadcrumbSegment[]
@@ -197,6 +199,7 @@ export default function InfoPanel({
   aboutOpen,
   sectionColumns,
   mapToggle = "globe",
+  countPrefix,
 }: InfoPanelProps) {
   // Mobile sections are an accordion: one list open at a time keeps the card short
   // enough to fit above the half-height sheet without scrolling.
@@ -356,6 +359,7 @@ export default function InfoPanel({
                   <>
                     {/* Beside the buttons of a narrow desktop panel: the short form, on one line;
                         narrowest, the number alone. */}
+                    {countPrefix && <span className="font-medium text-black" style={{ marginRight: 12 }}>{countPrefix}</span>}
                     <span className="inline-block max-w-full truncate align-bottom" title={`${formatCount(totalCount)} indexed artifact${totalCount !== 1 ? "s" : ""}`}>
                       <span className="text-black font-medium">{formatCount(totalCount)}</span>
                       <span className="ml-1 min-[769px]:max-[999px]:hidden"><span className="min-[769px]:max-[1399px]:hidden">indexed </span>artifact{totalCount !== 1 ? "s" : ""}</span>

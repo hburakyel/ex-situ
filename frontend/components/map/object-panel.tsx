@@ -1546,11 +1546,11 @@ export default function ObjectPanel({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             {/* Below 1200px the word gives way to an icon, so the header stays on one line. */}
-            <Button variant="outline" size="sm" className="h-8 gap-1 px-2.5 rounded-md text-sm max-[1199px]:w-8 max-[1199px]:px-0 max-[1199px]:border-transparent max-[1199px]:bg-transparent max-[1199px]:shadow-none" title="Export options" aria-label="Export options">
+            <Button variant="outline" size="sm" className={`h-8 gap-1 px-2.5 rounded-md text-sm ${sideCollapsed ? "" : "max-[1199px]:w-8 max-[1199px]:px-0 max-[1199px]:border-transparent max-[1199px]:bg-transparent max-[1199px]:shadow-none"}`} title="Export options" aria-label="Export options">
               {isExporting ? <Loader2 className="h-4 w-4 animate-spin text-gray-500" /> : (
                 <>
-                  <span className="contents max-[1199px]:hidden">Export<ChevronDown className="h-4 w-4 text-gray-500" /></span>
-                  <Download className="hidden h-5 w-5 text-gray-500 max-[1199px]:block" />
+                  <span className={sideCollapsed ? "contents" : "contents max-[1199px]:hidden"}>Export<ChevronDown className="h-4 w-4 text-gray-500" /></span>
+                  <Download className={sideCollapsed ? "hidden" : "hidden h-5 w-5 text-gray-500 max-[1199px]:block"} />
                 </>
               )}
             </Button>
@@ -1639,10 +1639,6 @@ export default function ObjectPanel({
         ) : (
           // Grid view, side panel closed: the count clears the button that opens it.
           <div className="sticky top-0 z-30 flex flex-row items-start bg-white" style={gridView && sideCollapsed ? { paddingLeft: "var(--closed-side-room)" } : undefined}>
-            {/* Side panel closed (map or grid view): its "Ex Situ" name moves beside the count, on the same baseline. */}
-            {sideCollapsed && (
-              <span className={`shrink-0 pt-3 ${gridView ? "" : "pl-4"} text-sm leading-normal font-medium text-black`}>Ex Situ</span>
-            )}
             <div className="flex-1 min-w-0">
               <InfoPanel
                 isMobile={isMobile}
@@ -1650,6 +1646,8 @@ export default function ObjectPanel({
                 breadcrumb={[]}
                 onBreadcrumbClick={undefined}
                 onCommandPaletteOpen={undefined}
+                // Side panel closed: its "Ex Situ" name leads the count line; the chips start below it.
+                countPrefix={sideCollapsed ? "Ex Situ" : undefined}
                 totalCount={totalCount}
                 collectionCount={collectionCount}
                 isLoading={isLoading}
