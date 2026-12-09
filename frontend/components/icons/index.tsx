@@ -452,6 +452,16 @@ export const IconGridSize: React.FC<IconProps & { columns?: number }> = ({
 }
 IconGridSize.displayName = "IconGridSize"
 
+/* ── Group (the grouped view: a square with another square inside it, a set) ───── */
+
+export const IconGroupGrid: React.FC<IconProps> = ({ width = 24, height = 24, className, ...props }) => (
+  <svg width={width} height={height} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} {...props}>
+    <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+    <rect x="10" y="10" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+  </svg>
+)
+IconGroupGrid.displayName = "IconGroupGrid"
+
 /* ── Home (house outline, no door) ─────────────────────────────────────── */
 // The map's "back to the start" control. Lucide's house (ISC) without its door.
 

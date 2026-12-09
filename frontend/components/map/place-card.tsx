@@ -12,7 +12,7 @@ import { THUMB_WIDTH, resolveImageSrc } from "@/lib/image-src"
 /** Images a card needs for its layout: 3 large + 4 small. */
 export const PLACE_CARD_IMAGES = 7
 
-// Equal rows and columns whatever the images' own sizes.
+// Equal rows and columns: every slot is a square the image fills (cropped), so nothing spills over.
 const GRID_2X2 = { gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gridTemplateRows: "repeat(2, minmax(0, 1fr))" }
 
 const CARD_FRAME = "rounded-2xl bg-white ring-1 ring-gray-200 shadow-sm"
@@ -61,14 +61,14 @@ export function PlaceCard({
       title={(count ?? hoverCount) !== undefined ? `${label} · ${(count ?? hoverCount)!.toLocaleString("en-US")}` : label}
       className="group flex w-full min-w-0 flex-col items-stretch gap-1.5 text-left focus-visible:outline-none"
     >
-      <div className={`${CARD_FRAME} ${muted ? "!bg-gray-100/70" : ""} aspect-square p-2 transition-shadow group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-blue-500 ${active ? "ring-2 ring-black" : ""}`}>
+      <div className={`${CARD_FRAME} ${muted ? "!bg-gray-100/70" : ""} aspect-square overflow-hidden p-2 transition-shadow group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-blue-500 ${active ? "ring-2 ring-black" : ""}`}>
         <div className="grid h-full w-full gap-1.5" style={GRID_2X2}>
-          <div className="relative min-h-0 overflow-hidden rounded-lg"><Tile src={a} /></div>
-          <div className="relative min-h-0 overflow-hidden rounded-lg"><Tile src={b} /></div>
-          <div className="relative min-h-0 overflow-hidden rounded-lg"><Tile src={c} /></div>
-          <div className="grid gap-1" style={GRID_2X2}>
+          <div className="relative min-h-0 min-w-0 overflow-hidden rounded-lg"><Tile src={a} /></div>
+          <div className="relative min-h-0 min-w-0 overflow-hidden rounded-lg"><Tile src={b} /></div>
+          <div className="relative min-h-0 min-w-0 overflow-hidden rounded-lg"><Tile src={c} /></div>
+          <div className="grid min-h-0 min-w-0 gap-1" style={GRID_2X2}>
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="relative min-h-0 overflow-hidden rounded"><Tile src={small[i]} small /></div>
+              <div key={i} className="relative min-h-0 min-w-0 overflow-hidden rounded"><Tile src={small[i]} small /></div>
             ))}
           </div>
         </div>
@@ -91,6 +91,8 @@ export interface PlaceCardItem {
   loadImages: () => Promise<string[]>
   onClick?: () => void
   muted?: boolean
+  /** A group of one artifact: its own image, as in the normal grid, not a card. */
+  single?: boolean
   /** Spread on the card's wrapper, e.g. the list-hover handlers that tint the arcs. */
   hoverProps?: React.HTMLAttributes<HTMLDivElement>
 }
@@ -117,6 +119,20 @@ function LazyPlaceCard({ item, active }: { item: PlaceCardItem; active: boolean 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.key])
 
+  if (item.single) {
+    return (
+      <div ref={ref} className="min-w-0" {...item.hoverProps}>
+        <button type="button" onClick={item.onClick} title={item.label} aria-label={item.label} className="relative block aspect-square w-full overflow-hidden rounded-2xl">
+          {images[0] && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={resolveImageSrc(images[0], 300)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+              className="absolute inset-0 h-full w-full object-cover" />
+          )}
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div ref={ref} className="min-w-0" {...item.hoverProps}>
       <PlaceCard label={item.label} count={item.count} hoverCount={item.hoverCount} images={images} active={active} muted={item.muted} onClick={item.onClick} />
@@ -125,9 +141,9 @@ function LazyPlaceCard({ item, active }: { item: PlaceCardItem; active: boolean 
 }
 
 /** Two cards per row inside the side panel; images load as each card comes into view. */
-export function PlaceCardGrid({ items, activeKey, columns = 2, minWidth }: { items: PlaceCardItem[]; activeKey?: string | null; columns?: number; /** At least this wide, and at most four to a row; overrides columns. */ minWidth?: number }) {
+export function PlaceCardGrid({ items, activeKey, columns = 2, minWidth, phone }: { items: PlaceCardItem[]; activeKey?: string | null; columns?: number; /** At least this wide (two to a row on a phone), and at most four to a row; overrides columns. */ minWidth?: number; /** Phones: always two to a row. */ phone?: boolean }) {
   return (
-    <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: minWidth ? `repeat(auto-fill, minmax(max(${minWidth}px, 23%), 1fr))` : `repeat(${columns}, minmax(0, 1fr))` }}>
+    <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: phone ? "repeat(2, minmax(0, 1fr))" : minWidth ? `repeat(auto-fill, minmax(max(min(${minWidth}px, calc(50% - 12px)), 23%), 1fr))` : `repeat(${columns}, minmax(0, 1fr))` }}>
       {items.map((item) => (
         <LazyPlaceCard key={item.key} item={item} active={activeKey === item.key} />
       ))}

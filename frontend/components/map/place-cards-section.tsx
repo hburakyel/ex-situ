@@ -1,7 +1,6 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
-import { ArrowLeft, ChevronDown, ChevronUp } from "lucide-react"
+import React, { useMemo } from "react"
 import { siteRowLabel, placeDisplayLabels } from "@/lib/place-label"
 import type { PrecisePlace } from "@/lib/api"
 import { PlaceCardGrid, loadPlaceImages, type PlaceCardItem } from "./place-card"
@@ -9,13 +8,13 @@ import { PlaceCardGrid, loadPlaceImages, type PlaceCardItem } from "./place-card
 // The object panel's drill-down: the country's sites as image cards above the objects,
 // and the precise places inside the chosen site beneath them.
 
-const FIRST = 8
 const CARD_MIN_WIDTH = 150
+
 
 export default function PlaceCardsSection({
   origins,
   onOriginClick,
-  onBackToGlobal,
+  phone = false,
   sites,
   country,
   activeSite,
@@ -27,7 +26,8 @@ export default function PlaceCardsSection({
   /** Global level: the countries, as the first row of boxes. */
   origins?: { country: string; totalCount: number; lat?: number; lng?: number }[]
   onOriginClick?: (country: string, lat?: number, lng?: number) => void
-  onBackToGlobal?: () => void
+  /** Phones: two cards to a row. */
+  phone?: boolean
   sites: { name: string; totalCount: number; lat?: number; lng?: number }[]
   country: string | null
   activeSite: string | null
@@ -36,11 +36,10 @@ export default function PlaceCardsSection({
   onToggleSite?: (site: string, lat?: number, lng?: number) => void
   onTogglePrecise?: (place: PrecisePlace) => void
 }) {
-  const [all, setAll] = useState(false)
   const labels = useMemo(() => placeDisplayLabels(sites.map((s) => s.name)), [sites])
   const sameName = (a?: string | null, b?: string | null) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase()
 
-  const shown = all ? sites : sites.slice(0, FIRST)
+  const shown = sites
   const visible = shown
 
   const siteItems: PlaceCardItem[] = visible.map((site) => ({
@@ -48,6 +47,7 @@ export default function PlaceCardsSection({
     label: siteRowLabel(site.name, country, labels),
     // No number under the card (the side panel and the header already count); on hover only.
     hoverCount: site.totalCount,
+    single: site.totalCount === 1,
     // The country's own "No site" group sits back on a faint grey.
     muted: sameName(site.name, country),
     loadImages: () => loadPlaceImages(country, site.name),
@@ -56,24 +56,18 @@ export default function PlaceCardsSection({
 
   // Global: the countries first, box by box; a country opens its sites, a site its places.
   if (origins && origins.length > 0 && !country) {
-    const list = all ? origins : origins.slice(0, FIRST)
+    const list = origins
     return (
       <div className="px-4 pb-4 pt-4 bg-white">
-        <PlaceCardGrid
-          minWidth={CARD_MIN_WIDTH}
-          items={list.map((o) => ({
+        <PlaceCardGrid phone={phone} minWidth={CARD_MIN_WIDTH} items={list.map((o) => ({
             key: o.country,
             label: o.country,
             hoverCount: o.totalCount,
+            single: o.totalCount === 1,
             loadImages: () => loadPlaceImages(o.country),
             onClick: () => onOriginClick?.(o.country, o.lat, o.lng),
           }))}
         />
-        {origins.length > FIRST && (
-          <button type="button" className="mt-3 flex h-8 w-8 items-center justify-center rounded-md hover:bg-gray-200" onClick={() => setAll(!all)} aria-label={all ? "Show fewer" : "Show all"} title={all ? "Show fewer" : "Show all"}>
-            {all ? <ChevronUp className="h-5 w-5 text-gray-600" /> : <ChevronDown className="h-5 w-5 text-gray-600" />}
-          </button>
-        )}
       </div>
     )
   }
@@ -83,16 +77,12 @@ export default function PlaceCardsSection({
     if (precisePlaces.length === 0) return null
     return (
       <div className="px-4 pb-4 pt-4 bg-white">
-        <button type="button" className="mb-2 flex h-8 w-8 items-center justify-center rounded-md hover:bg-gray-200" onClick={() => onToggleSite?.(activeSite)} aria-label="Back" title="Back">
-          <ArrowLeft className="h-5 w-5 text-gray-600" />
-        </button>
-        <PlaceCardGrid
-          activeKey={activePrecise}
-          minWidth={CARD_MIN_WIDTH}
+        <PlaceCardGrid phone={phone} minWidth={CARD_MIN_WIDTH} activeKey={activePrecise}
           items={precisePlaces.map((place) => ({
             key: place.name,
             label: place.name,
             hoverCount: place.count,
+            single: place.count === 1,
             loadImages: () => loadPlaceImages(country, activeSite, place.name),
             onClick: () => onTogglePrecise?.(place),
           }))}
@@ -103,17 +93,7 @@ export default function PlaceCardsSection({
 
   return (
     <div className="px-4 pb-4 pt-4 bg-white">
-      {onBackToGlobal && (
-        <button type="button" className="mb-2 flex h-8 w-8 items-center justify-center rounded-md hover:bg-gray-200" onClick={onBackToGlobal} aria-label="Back" title="Back">
-          <ArrowLeft className="h-5 w-5 text-gray-600" />
-        </button>
-      )}
-      <PlaceCardGrid items={siteItems} activeKey={null} minWidth={CARD_MIN_WIDTH} />
-      {sites.length > FIRST && (
-        <button type="button" className="mt-3 flex h-8 w-8 items-center justify-center rounded-md hover:bg-gray-200" onClick={() => setAll(!all)} aria-label={all ? "Show fewer" : "Show all"} title={all ? "Show fewer" : "Show all"}>
-            {all ? <ChevronUp className="h-5 w-5 text-gray-600" /> : <ChevronDown className="h-5 w-5 text-gray-600" />}
-          </button>
-      )}
+      <PlaceCardGrid phone={phone} minWidth={CARD_MIN_WIDTH} items={siteItems} />
     </div>
   )
 }

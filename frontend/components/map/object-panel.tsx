@@ -2,8 +2,8 @@
 
 import { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import { createPortal } from "react-dom"
-import { ChevronDown, ChevronUp, Check, Download, FileText, FileJson, Globe, Loader2, List, MapPin } from "lucide-react"
-import { IconArtifacts, IconSearch, IconClose, IconDownloadCsv, IconShare, IconGridSize } from "@/components/icons"
+import { ChevronDown, ChevronUp, Check, Download, FileText, FileJson, Globe, Loader2, List } from "lucide-react"
+import { IconArtifacts, IconSearch, IconClose, IconDownloadCsv, IconShare, IconGridSize, IconGroupGrid } from "@/components/icons"
 import { fetchMuseumObjectByImage, fetchObjectsByCountry } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import {
@@ -298,31 +298,35 @@ export default function ObjectPanel({
     try { localStorage.setItem("exsitu:object-view", next) } catch {}
   }
   const isGrid = objectView === "grid"
-  // Phones: Places, the drill-down as image cards above the objects (remembered per browser).
-  const [placesMode, setPlacesMode] = useState(false)
+  // Phones: the drill-down as image cards (remembered per browser).
+  const [placesStyle, setPlacesStyle] = useState<"off" | "cards">("off")
   useEffect(() => {
-    try { if (localStorage.getItem("exsitu:places-view") === "1") setPlacesMode(true) } catch {}
+    try {
+      const saved = localStorage.getItem("exsitu:places-view")
+      if (saved === "1" || saved === "cards") setPlacesStyle("cards")
+    } catch {}
   }, [])
-  const showPlaces = (on: boolean) => {
-    setPlacesMode(on)
-    try { localStorage.setItem("exsitu:places-view", on ? "1" : "0") } catch {}
+  const showPlaces = (next: "off" | "cards") => {
+    setPlacesStyle(next)
+    try { localStorage.setItem("exsitu:places-view", next) } catch {}
   }
+  const placesMode = placesStyle !== "off"
   // One Display menu, as on Are.na. Phones: Feed (one per row), Grid (three per row),
   // List. Desktop grid view: Grid (three per row, as beside the map), List.
   // Desktop grid view: Grid (three per row) beside the map card; with the card closed,
   // Grid (four per row) or Dense (the full page's columns).
   type DisplayKey = "feed" | "grid" | "spacious" | "dense" | "list" | "places"
   const displayMode: DisplayKey = !isGrid ? "list"
-    : isMobile && placesMode ? "places"
+    : isMobile && placesStyle === "cards" ? "places"
     : isMobile ? (activeGridColumns === 1 ? "feed" : "grid")
     : !denseGrid ? "grid"
     : activeGridColumns === 4 ? "spacious" : "dense"
-  const showGrid = (n: number | null) => { setGridSize(n); showObjectView("grid"); showPlaces(false) }
-  const listOption = { key: "list" as DisplayKey, label: "List", icon: <List className="w-5 h-5" />, pick: () => { showObjectView("list"); showPlaces(false) } }
+  const showGrid = (n: number | null) => { setGridSize(n); showObjectView("grid"); showPlaces("off") }
+  const listOption = { key: "list" as DisplayKey, label: "List", icon: <List className="w-5 h-5" />, pick: () => { showObjectView("list"); showPlaces("off") } }
   const displayOptions = isMobile ? [
     { key: "feed" as DisplayKey, label: "Feed", icon: <IconGridSize className="w-5 h-5" columns={1} />, pick: () => showGrid(1) },
     { key: "grid" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={2} />, pick: () => showGrid(2) },
-    { key: "places" as DisplayKey, label: "Places", icon: <MapPin className="w-5 h-5" />, pick: () => { showObjectView("grid"); showPlaces(true) } },
+    { key: "places" as DisplayKey, label: "Group", icon: <IconGroupGrid className="w-5 h-5" />, pick: () => { showObjectView("grid"); showPlaces("cards") } },
     listOption,
   ] : denseGrid ? [
     { key: "spacious" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={3} />, pick: () => showGrid(4) },
@@ -1602,9 +1606,9 @@ export default function ObjectPanel({
 
   const placeCards = (drillLevel === "global" ? groupedOrigins.length > 0 : groupedSites.length > 0) ? (
     <PlaceCardsSection
+      phone={isMobile}
       origins={drillLevel === "global" ? groupedOrigins : undefined}
       onOriginClick={onOriginClick}
-      onBackToGlobal={onBreadcrumbClick ? () => onBreadcrumbClick("global") : undefined}
       sites={groupedSites}
       country={activeCountry}
       activeSite={activeSite}
