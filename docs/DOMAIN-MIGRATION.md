@@ -193,7 +193,7 @@ server {
 
 #### Linked-data routes (`/api/linked-data/*`)
 
-New public routes: Linked Art objects, Linked Places GeoJSON for places and collections, and `object-ids` for sitemaps (docs/API.md). They are read-only and change only with an import, and Strapi already sends `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *`. Treat them like the other cached read-only API routes; add them in block (1) and in the `/api/` location of block (2) (same upstream as the existing Strapi routes, same cache zone and keys as the other read-only routes):
+New public routes: Linked Art objects, movements (origin → institution Provenance Activities), place records and institution places, Linked Places GeoJSON for places and collections, and `object-ids` for sitemaps (docs/API.md). The one `location /api/linked-data/` block below covers all of them; the Linked Art ids of movements and Place records are these API URLs, so they must answer on the canonical host (`https://exsitu.org/api/linked-data/...`), query strings included, with the query string part of the cache key. They are read-only and change only with an import, and Strapi already sends `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *`. Treat them like the other cached read-only API routes; add them in block (1) and in the `/api/` location of block (2) (same upstream as the existing Strapi routes, same cache zone and keys as the other read-only routes):
 
 ```nginx
     location /api/linked-data/ {
@@ -206,7 +206,9 @@ New public routes: Linked Art objects, Linked Places GeoJSON for places and coll
     }
 ```
 
-Notes: the Linked Art responses use `application/ld+json` and the GeoJSON ones `application/geo+json`, so check that gzip compression covers those types (`gzip_types application/ld+json application/geo+json application/json;`). `object-ids` answers with up to 50,000 ids per request; the frontend asks for 40,000 once per sitemap file and caches the result for a day, so it needs no special rate rule.
+Notes: the movement and place-record routes are read by their query string (`?country=…&site=…`, `?institution=…`), so the cache key must include `$args` (`$scheme$host$request_uri` does). The first request for a large country's place record can take 1 to 3 seconds; the cache absorbs repeats. Objects answer with a `Link: <…/movements/{id}>; rel="related"` header, so nginx must pass upstream response headers through (no `proxy_hide_header Link`).
+
+The Linked Art responses use `application/ld+json` and the GeoJSON ones `application/geo+json`, so check that gzip compression covers those types (`gzip_types application/ld+json application/geo+json application/json;`). `object-ids` answers with up to 50,000 ids per request; the frontend asks for 40,000 once per sitemap file and caches the result for a day, so it needs no special rate rule.
 
 Apply and test:
 
@@ -270,6 +272,11 @@ for h in exsitu.org exsitu.app; do
   curl -s -o /dev/null -w "$h place   %{http_code} %{content_type}\n" "https://$h/api/linked-data/places?country=Egypt"
   curl -s -o /dev/null -w "$h ids     %{http_code} %{content_type}\n" "https://$h/api/linked-data/object-ids?limit=3"
 done
+for r in "movements/1" "place-records?country=Egypt" "place-records?country=Iraq&site=Assur" "institution-places?institution=Vorderasiatisches%20Museum"; do
+  curl -s -o /dev/null -w "$r  %{http_code} %{content_type}\n" "https://exsitu.org/api/linked-data/$r"
+done                                                                        # expect 200 application/ld+json each (404 only for ids/places the data does not hold)
+curl -sI "https://exsitu.org/api/linked-data/objects/1" | grep -i '^link:'   # expect a Link header with rel="related" pointing at /movements/1
+curl -s "https://exsitu.org/api/linked-data/movements/1" | grep -o '"moved_from":{[^}]*}'   # id must be the place-records URL on exsitu.org, never exsitu.app
 curl -sI "https://exsitu.org/api/linked-data/object-ids?limit=3" | grep -iE '^(cache-control|access-control-allow-origin|x-cache-status)'
 #   expect cache-control: public, max-age=300 ; access-control-allow-origin: * ; second call x-cache-status: HIT
 curl -s -o /dev/null -w '%{http_code}\n' "https://exsitu.org/api/linked-data/places?country=https://evil.example"   # expect 400
