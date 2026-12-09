@@ -106,7 +106,7 @@ Replace `<NGINX_SITE_FILE>` with your site config. Everything below assumes sudo
 
 1. Baseline and backup (read-only, plus a config copy). **First step.**
 2. Certificate for exsitu.org + www.exsitu.org.
-3. Backend: confirm the CORS commit (beb9fdd) is live; deploy backend only if it is not.
+3. Backend deploy (required): it carries the CORS commit (beb9fdd) **and** the new `/api/linked-data/*` routes. The frontend build reads `/api/linked-data/object-ids` for the object sitemaps, so the backend must be live and reachable before the frontend is built. Check it first: `curl -s 'http://127.0.0.1:1337/api/linked-data/object-ids?limit=3'` on the server.
 4. Frontend deploy of this branch (canonical → .org), with env checked. Verify canonical tags on both hosts.
 5. nginx: 5a `/api/` served on every host, 5b page redirects on .app / www, www.exsitu.org → apex.
 6. Verification checklist (§4).
@@ -191,6 +191,23 @@ server {
 # (3) Port 80 stays as it is today (redirect to https; keep the ACME location), for all four names.
 ```
 
+#### Linked-data routes (`/api/linked-data/*`)
+
+New public routes: Linked Art objects, Linked Places GeoJSON for places and collections, and `object-ids` for sitemaps (docs/API.md). They are read-only and change only with an import, and Strapi already sends `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *`. Treat them like the other cached read-only API routes; add them in block (1) and in the `/api/` location of block (2) (same upstream as the existing Strapi routes, same cache zone and keys as the other read-only routes):
+
+```nginx
+    location /api/linked-data/ {
+        # <same proxy_pass / proxy_set_header / timeouts as the existing Strapi API routes>
+        # <same proxy_cache zone, proxy_cache_key and proxy_cache_valid as the other cached read-only routes>
+        proxy_cache_valid 200 5m;
+        proxy_cache_valid 404 1m;
+        # do not strip or add CORS headers here: Strapi sets `Access-Control-Allow-Origin: *`
+        add_header X-Cache-Status $upstream_cache_status always;
+    }
+```
+
+Notes: the Linked Art responses use `application/ld+json` and the GeoJSON ones `application/geo+json`, so check that gzip compression covers those types (`gzip_types application/ld+json application/geo+json application/json;`). `object-ids` answers with up to 50,000 ids per request; the frontend asks for 40,000 once per sitemap file and caches the result for a day, so it needs no special rate rule.
+
 Apply and test:
 
 ```bash
@@ -246,6 +263,20 @@ curl -s https://exsitu.org/sitemap.xml | grep -c 'exsitu\.app'              # 0
 for h in exsitu.org exsitu.app www.exsitu.app www.exsitu.org; do
   printf '%s  ' $h; curl -s -o /dev/null -w '%{http_code}\n' "https://$h/api/museum-objects/geospatial?zoom=4"
 done                                                                        # expect 200 four times
+
+# 5b. Linked data routes (expect 200 on each host; content-type application/ld+json / application/geo+json / application/json)
+for h in exsitu.org exsitu.app; do
+  curl -s -o /dev/null -w "$h object  %{http_code} %{content_type}\n" "https://$h/api/linked-data/objects/1"
+  curl -s -o /dev/null -w "$h place   %{http_code} %{content_type}\n" "https://$h/api/linked-data/places?country=Egypt"
+  curl -s -o /dev/null -w "$h ids     %{http_code} %{content_type}\n" "https://$h/api/linked-data/object-ids?limit=3"
+done
+curl -sI "https://exsitu.org/api/linked-data/object-ids?limit=3" | grep -iE '^(cache-control|access-control-allow-origin|x-cache-status)'
+#   expect cache-control: public, max-age=300 ; access-control-allow-origin: * ; second call x-cache-status: HIT
+curl -s -o /dev/null -w '%{http_code}\n' "https://exsitu.org/api/linked-data/places?country=https://evil.example"   # expect 400
+
+# 5c. Object sitemap files (built from object-ids): the index lists them, and the first one has ~40,000 URLs
+curl -s https://exsitu.org/sitemap.xml | grep -c '<loc>'
+curl -s https://exsitu.org/sitemap/1.xml | grep -o '<loc>' | wc -l
 
 # 6. CORS preflight from each origin against each host (no redirect, origin echoed back)
 for host in exsitu.org exsitu.app; do for origin in https://exsitu.org https://www.exsitu.org https://exsitu.app https://www.exsitu.app; do
