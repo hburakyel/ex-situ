@@ -117,6 +117,9 @@ Backend before frontend (the frontend build prerenders research pages from the A
 
 ### 3.1 Baseline and backup (first server step)
 
+Baseline of 2026-12-09 (read-only; the nginx config was copied to a dated backup directory in root's home first): one `server` block serves all four host names with the shared certificate (valid to 2027-02-04, covers all four names); every host answers 200 with no redirects; `location /api` proxies to Strapi and `/api/proxy`, `/api/stats`, `/api/geocode` to Next, so `/api/linked-data/*` reaches Strapi without a new `location`; `NEXT_PUBLIC_SITE_URL` is unset (the new default, https://exsitu.org, applies); no `idle in transaction` sessions; disk 23 percent used; swap about two thirds used during a frontend build.
+
+
 ```bash
 # Timestamped copy of the nginx config you are about to change, then confirm it parses.
 sudo cp -a <NGINX_SITE_FILE> <NGINX_SITE_FILE>.bak-$(date +%Y%m%d-%H%M)
@@ -144,8 +147,8 @@ Check that DNS has A/AAAA for exsitu.org and www and that CAA (if set) permits y
 Before building:
 
 - `NEXT_PUBLIC_SITE_URL`: unset it, or set `https://exsitu.org`.
-- `NEXT_PUBLIC_UMAMI_DOMAINS`: `exsitu.org` (add `www.exsitu.org` only if www ever serves pages; it will not).
-- `PUBLIC_URL` / `FRONTEND_URL` (Strapi): `https://exsitu.org` or unset (the CORS list already has all four hosts).
+- `NEXT_PUBLIC_UMAMI_DOMAINS`: `exsitu.app,exsitu.org`. The baseline found it set to `exsitu.app` only, so visits on exsitu.org were not being counted by Umami. Keep both until the .app redirect is live and the old host no longer serves pages; then `exsitu.org` is enough. It is read at build time: rebuild the frontend after changing it.
+- `PUBLIC_URL` / `FRONTEND_URL` (Strapi): the baseline found both at `https://exsitu.app`. They set Strapi's admin and upload URLs, not the public site's canonical address, so they are left alone for the first deploy; change them in a separate step and check `/admin` and an upload URL afterwards (the CORS list already has all four hosts).
 - Leave `NEXT_PUBLIC_UMAMI_SRC` on its current stats host.
 
 Then deploy with the usual script (backend first if it changed). After it, both hosts still serve the app with no redirects, but the pages say .org. Check (§4 items 4-5) before moving on.
@@ -193,7 +196,7 @@ server {
 
 #### Linked-data routes (`/api/linked-data/*`)
 
-New public routes: Linked Art objects, movements (origin → institution Provenance Activities), place records and institution places, Linked Places GeoJSON for places and collections, and `object-ids` for sitemaps (docs/API.md). The one `location /api/linked-data/` block below covers all of them; the Linked Art ids of movements and Place records are these API URLs, so they must answer on the canonical host (`https://exsitu.org/api/linked-data/...`), query strings included, with the query string part of the cache key. They are read-only and change only with an import, and Strapi already sends `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *`. Treat them like the other cached read-only API routes; add them in block (1) and in the `/api/` location of block (2) (same upstream as the existing Strapi routes, same cache zone and keys as the other read-only routes):
+New public routes: Linked Art objects, movements (origin → institution Provenance Activities), place records and institution places, Linked Places GeoJSON for places and collections, and `object-ids` for sitemaps (docs/API.md). The existing `location /api` (Strapi) already routes all of them, so the block below is only needed to add a proxy cache;  the Linked Art ids of movements and Place records are these API URLs, so they must answer on the canonical host (`https://exsitu.org/api/linked-data/...`), query strings included, with the query string part of the cache key. They are read-only and change only with an import, and Strapi already sends `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *`. Treat them like the other cached read-only API routes; add them in block (1) and in the `/api/` location of block (2) (same upstream as the existing Strapi routes, same cache zone and keys as the other read-only routes):
 
 ```nginx
     location /api/linked-data/ {
