@@ -18,8 +18,10 @@ module.exports = ({ strapi }) => {
       if (body === null) return ctx.notFound('Not found');
       ctx.set('Cache-Control', CACHE);
       ctx.set('Access-Control-Allow-Origin', '*');
-      ctx.type = type;
       ctx.body = body;
+      // Set after the body: Koa's `ctx.type` setter drops a value with a quoted profile parameter,
+      // and an object body then falls back to application/json.
+      ctx.set('Content-Type', type);
       if (extra) extra(ctx, body);
     } catch (error) {
       if (error instanceof params.ParamError) return ctx.badRequest(error.message);
