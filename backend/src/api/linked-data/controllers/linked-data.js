@@ -1,0 +1,34 @@
+'use strict';
+
+const params = require('../lib/params');
+
+const LINKED_ART_TYPE = 'application/ld+json; profile="https://linked.art/ns/v1/linked-art.json"; charset=utf-8';
+const GEOJSON_TYPE = 'application/geo+json; charset=utf-8';
+
+// Read-only data that changes only with an import; nginx may cache it for the same time.
+const CACHE = 'public, max-age=300';
+
+module.exports = ({ strapi }) => {
+  const service = () => strapi.service('api::linked-data.linked-data');
+
+  async function respond(ctx, type, build) {
+    try {
+      const body = await build();
+      if (body === null) return ctx.notFound('Not found');
+      ctx.set('Cache-Control', CACHE);
+      ctx.set('Access-Control-Allow-Origin', '*');
+      ctx.type = type;
+      ctx.body = body;
+    } catch (error) {
+      if (error instanceof params.ParamError) return ctx.badRequest(error.message);
+      strapi.log.error(`linked-data endpoint error: ${error.message}`);
+      return ctx.internalServerError('Query failed');
+    }
+  }
+
+  return {
+    object: (ctx) => respond(ctx, LINKED_ART_TYPE, () => service().objectRecord(params.objectId(ctx.params.id))),
+    place: (ctx) => respond(ctx, GEOJSON_TYPE, () => service().placeCollection(params.placeParams(ctx.query))),
+    collection: (ctx) => respond(ctx, GEOJSON_TYPE, () => service().collectionCollection(params.collectionParams(ctx.query))),
+  };
+};
