@@ -103,7 +103,8 @@ number, AAT 300312355), `current_owner` (`Group`), `current_location` (a `Place`
 the institution's place record, see `institution-places`), `referred_to_by` (a note naming the origin
 in the institution's record) and `subject_of` → the institution's own catalogue page (`source_link`).
 The response has a `Link: <…/movements/{id}>; rel="related"` header when the record has a movement.
-Nothing else is emitted: no object type, makers, donors, dates or Wikidata ids (the data holds none).
+Nothing else is emitted: no object type, makers, donors or dates. The holding institution's `Group` carries an
+`equivalent` Wikidata entity where a match is held (see "Wikidata and GeoNames identifiers" below).
 
 The origin is **not** written as `encountered_by` or `produced_by`: the origin field of the source
 records mixes places of making, finding and use, and Linked Art reserves `Encounter` for a
@@ -127,7 +128,23 @@ precision and how many objects name the place, `part_of` points to the country r
 The record's `id` is its own URL. The same place as Linked Places GeoJSON is `/linked-data/places`.
 
 ### `GET /linked-data/institution-places?institution=`
-A Linked Art `Place` for where a holding institution is (its point only).
+A Linked Art `Place` for where a holding institution is (its point only). It carries an `equivalent` for the institution's Wikidata item where a match is held.
+
+#### Wikidata and GeoNames identifiers
+
+Place records, institution-place records and the object's `current_owner` carry `equivalent` references
+(`http://www.wikidata.org/entity/Q…`, and `https://sws.geonames.org/<id>/` for a place where a GeoNames id
+is known) **only** where the curated store `backend/src/api/linked-data/lib/wikidata-ids.json` holds a match.
+The Linked Places GeoJSON (`/linked-data/places`, `/linked-data/collections`) adds `links` to the place and
+institution features: `{"type": "closeMatch", "identifier": "wd:Q…"}` (and `gn:<id>`). Move references stay
+`id`/`type`/`_label` only.
+
+The matches are desk review: made by the scripts `etl/match_wikidata.py` and `etl/match_wikidata_phase_a.py`
+(exact label or alias equality, country and coordinate checks, no fuzzy matching) and written by
+`etl/export_wikidata_ids.py`. They are not verified by the institutions or by the Wikidata community. Every store
+entry names its method and confidence (`accepted`, `accepted-desk-review`). A top-level place (`country`) is a place of
+any geographic class, not necessarily a state: "Central Asia" or "Polynesia" are matched to a region item, not to a
+country. A place or institution without an entry carries no identifier. Sites are not in the store yet.
 
 Point precision values: `country` (country centre point, a country or a region the source files as one; not a site), `named_place`, `precise_place`, `cultural_area`, `archaeological_micro_location`, `none`.
 Rows with `review_status = rejected` or `origin_type = invalid` have no point; a

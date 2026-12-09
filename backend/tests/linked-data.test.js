@@ -41,10 +41,10 @@ test('object record: WKT is longitude first, with the place label and precision'
   assert.match(place.referred_to_by[0].content, /reviewed: verified/);
 });
 
-test('object record: no title, person name, classification, authority id', () => {
+test('object record: no title, person name, classification', () => {
   const json = JSON.stringify(m.mapObjectToLinkedArt(row));
   assert.doesNotMatch(json, /Should never appear/);
-  assert.doesNotMatch(json, /wikidata|produced_by|encountered_by|Encounter|made_of|carried_out_by|current_keeper/i);
+  assert.doesNotMatch(json, /produced_by|encountered_by|Encounter|made_of|carried_out_by|current_keeper/i);
   assert.equal(m.mapObjectToLinkedArt(row).classified_as, undefined);
 });
 
@@ -212,4 +212,66 @@ test('place records: Linked Art Place with WKT (lon lat) from the Linked Places 
   const inst = m.mapInstitutionPlaceRecord(m.mapCollectionToGeoJSON({ name: 'Vorderasiatisches Museum', lat: 52.52, lon: 13.4, objectCount: 1 }, [], { page: 1, pageSize: 1, total: 0 }).features[0], 'Vorderasiatisches Museum');
   assert.equal(inst.defined_by, 'POINT (13.4 52.52)');
   assert.equal(inst.id, `${BASE_URL}/api/linked-data/institution-places?institution=Vorderasiatisches%20Museum`);
+});
+
+// ---- Wikidata / GeoNames identifiers (curated store, desk review) ----
+const wd = require('../src/api/linked-data/lib/wikidata');
+const store = require('../src/api/linked-data/lib/wikidata-ids.json');
+
+test('store: only desk-review matches with a Q-id and a stated method', () => {
+  const entries = [...Object.values(store.countries), ...Object.values(store.institutions),
+    ...Object.values(store.sites).flatMap((b) => Object.values(b))];
+  assert.ok(entries.length > 0);
+  for (const e of entries) {
+    assert.match(e.qid, /^Q\d+$/);
+    assert.match(e.confidence, /^accepted(-desk-review)?$/);
+    assert.ok(e.method);
+    if (e.geonames_id) assert.match(String(e.geonames_id), /^\d+$/);
+  }
+  assert.match(store._note, /not verified/i);
+});
+
+test('wikidata lookups: case-insensitive, site spellings share one key', () => {
+  const sites = wd.index({ sites: { Iraq: { Assur: { qid: 'Q1' } } }, countries: { Egypt: { qid: 'Q79' } }, institutions: { Rijksmuseum: { qid: 'Q2' } } });
+  assert.equal(sites.sites.get(`iraq\u0000${wd.siteKey('Assur?')}`).qid, 'Q1');
+  assert.equal(sites.sites.get(`iraq\u0000${wd.siteKey('ASSUR (city)')}`).qid, 'Q1');
+  assert.equal(wd.forCountry('EGYPT').qid, 'Q79');
+  assert.equal(wd.forCountry('Atlantis'), null);
+  assert.equal(wd.forInstitution('no such museum'), null);
+  assert.deepEqual(wd.equivalents(null), []);
+  assert.deepEqual(wd.equivalents({ qid: 'Q5', label: 'X', geonames_id: '12' }), [
+    { id: 'http://www.wikidata.org/entity/Q5', type: 'Place', _label: 'X' }, { id: 'https://sws.geonames.org/12/', type: 'Place' }]);
+  assert.deepEqual(wd.equivalents({ qid: 'Q5', label: 'X', geonames_id: '12' }, 'Group'), [
+    { id: 'http://www.wikidata.org/entity/Q5', type: 'Group', _label: 'X' }]);
+  assert.deepEqual(wd.links({ qid: 'Q5', geonames_id: '12' }), [
+    { type: 'closeMatch', identifier: 'wd:Q5' }, { type: 'closeMatch', identifier: 'gn:12' }]);
+});
+
+test('place record: top-level place carries equivalent Wikidata; unmatched site carries none', () => {
+  const egypt = m.mapPlaceToGeoJSON({ label: 'Egypt', country: 'Egypt', site: null, point: { lat: 26, lon: 30 },
+    objectCount: 3, locatedCount: 3, historicalNames: [], review: { verified: 0, pending: 0 } }, [], { page: 1, pageSize: 1, total: 0 });
+  const rec = m.mapPlaceRecord(egypt.features[0], { id: `${BASE_URL}/x`, countryId: null });
+  assert.equal(rec.equivalent[0].id, 'http://www.wikidata.org/entity/Q79');
+  assert.equal(rec.equivalent[0].type, 'Place');
+  assert.deepEqual(egypt.features[0].links[0], { type: 'closeMatch', identifier: 'wd:Q79' });
+  const site = m.mapPlaceToGeoJSON({ label: 'Nowhereville', country: 'Egypt', site: 'Nowhereville', point: { lat: 26, lon: 30 },
+    objectCount: 1, locatedCount: 1, historicalNames: [], review: { verified: 0, pending: 0 } }, [], { page: 1, pageSize: 1, total: 0 });
+  assert.equal(site.features[0].links, undefined);
+  assert.equal(m.mapPlaceRecord(site.features[0], { id: `${BASE_URL}/y`, countryId: { id: `${BASE_URL}/c`, label: 'Egypt' } }).equivalent, undefined);
+});
+
+test('institution: equivalent on the Place record, on the object owner Group and as GeoJSON links; Move refs stay plain', () => {
+  const name = Object.keys(store.institutions)[0];
+  const qid = store.institutions[name].qid;
+  const rec = m.mapInstitutionPlaceRecord(m.mapCollectionToGeoJSON({ name, lat: 52.5, lon: 13.4, objectCount: 1 }, [], { page: 1, pageSize: 1, total: 0 }).features[0], name);
+  assert.equal(rec.equivalent[0].id, `http://www.wikidata.org/entity/${qid}`);
+  const obj = m.mapObjectToLinkedArt({ ...rowWithInstitution, institution_name: name });
+  assert.equal(obj.current_owner[0].equivalent[0].type, 'Group');
+  assert.equal(obj.current_owner[0].equivalent[0].id, `http://www.wikidata.org/entity/${qid}`);
+  assert.equal(obj.current_location.equivalent, undefined);
+  const fc = m.mapCollectionToGeoJSON({ name, lat: 52.5, lon: 13.4, objectCount: 1 }, [], { page: 1, pageSize: 1, total: 0 });
+  assert.equal(fc.features[0].links[0].identifier, `wd:${qid}`);
+  const mv = m.mapMovementToLinkedArt({ ...rowWithInstitution, institution_name: name });
+  assert.equal(mv.part[0].moved_to.equivalent, undefined);
+  assert.equal(m.mapObjectToLinkedArt({ ...rowWithInstitution, institution_name: 'Unlisted museum' }).current_owner[0].equivalent, undefined);
 });

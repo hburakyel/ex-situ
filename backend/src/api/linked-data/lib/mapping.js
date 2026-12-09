@@ -11,7 +11,8 @@
  *  - the point is the one the map draws, COALESCE(manual, geocoded); a country-level
  *    point is labelled as the country's, never presented as a site;
  *  - a rejected or invalid geocode carries no coordinates;
- *  - nothing is invented: no Wikidata id (the data holds none), no dates, no images;
+ *  - nothing is invented: no dates, no images; Wikidata / GeoNames identifiers only from the curated
+ *    store (lib/wikidata.js), whose matches are desk review, not verified;
  *  - the origin is not called a find or a production: the museum's origin field mixes places
  *    of making, finding and use, so the object carries no encountered_by / produced_by.
  *    The origin → institution link is a Move (a Provenance Activity, linked.art/model/provenance/
@@ -19,6 +20,7 @@
  */
 
 const { AAT, uris } = require('./config');
+const wd = require('./wikidata');
 
 const LINKED_ART_CONTEXT = 'https://linked.art/ns/v1/linked-art.json';
 const LPF_CONTEXT = 'https://raw.githubusercontent.com/LinkedPasts/linked-places/master/linkedplaces-context-v1.1.jsonld';
@@ -208,6 +210,8 @@ function mapPlaceRecord(feature, { id, countryId }) {
     identified_by: [{ type: 'Name', content: props.title }],
   };
   if (point) doc.defined_by = wktPoint(point);
+  const equivalent = wd.equivalents(wd.forPlace(props.country, countryId ? props.title : null));
+  if (equivalent.length) doc.equivalent = equivalent;
   const parts = [];
   if (props.point_precision) parts.push(`Point precision: ${props.point_precision} (${props.point_precision_note || PRECISION_NOTE[props.point_precision] || ''})`.replace(/ \(\)$/, ''));
   if (props.object_count !== undefined) parts.push(`${props.object_count} objects in Ex Situ name this place`);
@@ -230,6 +234,8 @@ function mapInstitutionPlaceRecord(feature, institution) {
     identified_by: [{ type: 'Name', content: (feature.properties && feature.properties.title) || institution }],
   };
   if (point) doc.defined_by = wktPoint(point);
+  const equivalent = wd.equivalents(wd.forInstitution(institution));
+  if (equivalent.length) doc.equivalent = equivalent;
   doc.referred_to_by = [note(point
     ? 'Location of the holding institution, as Ex Situ draws it'
     : 'Location of the holding institution; no point is held')];
@@ -268,11 +274,14 @@ function mapObjectToLinkedArt(row, origins = []) {
   }
 
   if (institution) {
-    doc.current_owner = [{
+    const owner = {
       type: 'Group',
       id: uris.collection(institution),
       _label: institution,
-    }];
+    };
+    const equivalent = wd.equivalents(wd.forInstitution(institution), 'Group');
+    if (equivalent.length) owner.equivalent = equivalent;
+    doc.current_owner = [owner];
     doc.current_location = institutionPlaceRef(row);
   }
 
@@ -289,8 +298,15 @@ function mapObjectToLinkedArt(row, origins = []) {
     }];
   }
 
-  // No Wikidata (or other authority) identifier is held in the data; none is emitted.
+  // Identifiers (Wikidata) are emitted only where the curated store holds a match, on the institution.
   return doc;
+}
+
+/** Adds Linked Places `links` (closeMatch to Wikidata / GeoNames) to a feature when the store has a match. */
+function withLinks(feature, entry) {
+  const links = wd.links(entry);
+  if (links.length) feature.links = links;
+  return feature;
 }
 
 /** GeoJSON Point geometry, or null. */
@@ -330,13 +346,14 @@ function mapPlaceToGeoJSON(place, institutions, page) {
     geometry: geometry(point),
     names,
   }];
+  withLinks(features[0], wd.forPlace(place.country, place.site ? place.label : null));
   for (const inst of institutions) {
-    features.push({
+    features.push(withLinks({
       '@id': uris.collection(inst.name),
       type: 'Feature',
       properties: { title: inst.name, kind: 'holding_institution', object_count: inst.objectCount },
       geometry: geometry(validPoint(inst.lat, inst.lon)),
-    });
+    }, wd.forInstitution(inst.name)));
   }
   return {
     '@context': LPF_CONTEXT,
@@ -366,6 +383,7 @@ function mapCollectionToGeoJSON(institution, origins, page) {
     },
     geometry: geometry(validPoint(institution.lat, institution.lon)),
   }];
+  withLinks(features[0], wd.forInstitution(institution.name));
   for (const o of origins) {
     const point = validPoint(o.lat, o.lon);
     const countryLevel = pointPrecision({ label: o.label, country: o.country, hasPoint: Boolean(point) });
@@ -381,7 +399,10 @@ function mapCollectionToGeoJSON(institution, origins, page) {
       geometry: geometry(point),
     };
     // No page exists for places of unknown country ("N/A"): no identifier is minted for them.
-    if (o.country !== 'Unknown') feature['@id'] = uris.place(o.country, countryLevel === 'country' ? null : o.label);
+    if (o.country !== 'Unknown') {
+      feature['@id'] = uris.place(o.country, countryLevel === 'country' ? null : o.label);
+      withLinks(feature, wd.forPlace(o.country, countryLevel === 'country' ? null : o.label));
+    }
     features.push(feature);
   }
   return {
