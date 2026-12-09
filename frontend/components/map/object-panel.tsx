@@ -332,16 +332,16 @@ export default function ObjectPanel({
   const displayOptions = isMobile ? [
     { key: "feed" as DisplayKey, label: "Feed", icon: <IconGridSize className="w-5 h-5" columns={1} />, pick: () => showGrid(1) },
     { key: "grid" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={2} />, pick: () => showGrid(2) },
-    groupOption,
+    ...(groupsLeft ? [groupOption] : []),
     listOption,
   ] : denseGrid ? [
     { key: "spacious" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={3} />, pick: () => showGrid(4) },
     { key: "dense" as DisplayKey, label: "Dense", icon: <IconGridSize className="w-5 h-5" columns={5} />, pick: () => showGrid(null) },
-    groupOption,
+    ...(groupsLeft ? [groupOption] : []),
     listOption,
   ] : [
     { key: "grid" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={3} />, pick: () => { showObjectView("grid"); showPlaces("off") } },
-    groupOption,
+    ...(groupsLeft ? [groupOption] : []),
     listOption,
   ]
   const viewButtons = (
