@@ -8,7 +8,7 @@ import { originFromLabel } from "@/lib/place-label"
 import { Button } from "@/components/ui/button"
 import type { MuseumObject } from "../types"
 import ObjectImage from "@/components/object-image"
-import { Check, Globe, Quote, ArrowUpRight, MoreHorizontal, Pencil } from "lucide-react"
+import { Check, Globe, Quote, MoreHorizontal, Pencil } from "lucide-react"
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { INSTITUTION_CITIES } from "@/hooks/use-unified-search"
 import { LARGE_WIDTH, THUMB_WIDTH, resolveImageSrc } from "@/lib/image-src"
@@ -104,38 +104,6 @@ export default function ImageGallery({
       via,
     })
 
-  // The caption is part of the photo: it hangs directly under it and is exactly as wide as the
-  // photo as drawn (contain-fitted into the free area), not pinned to the bottom of the panel.
-  const areaRef = useRef<HTMLDivElement>(null)
-  const captionRef = useRef<HTMLDivElement>(null)
-  const [fit, setFit] = useState<{ w: number; h: number; aw: number } | null>(null)
-  // The caption is exactly as wide as the photo (never wider); only a very narrow photo gets a little more room.
-  // A photo that fills the panel runs edge to edge, so its caption is inset; a narrower photo (portrait) keeps the caption flush with its own edge.
-  const fullWidth = !fit || fit.w >= fit.aw - 2
-  const capW = fit ? Math.max(fit.w, Math.min(180, fit.aw - 16)) : undefined
-  const recomputeFit = useCallback(() => {
-    const area = areaRef.current
-    const img = area?.querySelector<HTMLImageElement>(".gallery-image-bg img")
-    if (!area || !img || !img.naturalWidth || !img.naturalHeight) { setFit(null); return }
-    const capH = captionRef.current?.offsetHeight ?? 0
-    const cw = area.clientWidth
-    const ch = area.clientHeight - capH
-    if (cw <= 0 || ch <= 0) return
-    const scale = Math.min(cw / img.naturalWidth, ch / img.naturalHeight)
-    const next = { w: Math.round(img.naturalWidth * scale), h: Math.round(img.naturalHeight * scale), aw: cw }
-    setFit((cur) => (cur && Math.abs(cur.w - next.w) < 2 && Math.abs(cur.h - next.h) < 2 && cur.aw === next.aw ? cur : next))
-  }, [])
-  // A new photo: forget the old photo's size, so the caption waits for the new one instead of jumping.
-  useEffect(() => { setFit(null) }, [currentObjectId])
-  useEffect(() => {
-    const area = areaRef.current
-    if (!area) return
-    const ro = new ResizeObserver(() => recomputeFit())
-    ro.observe(area)
-    if (captionRef.current) ro.observe(captionRef.current)
-    return () => ro.disconnect()
-  }, [recomputeFit, currentObjectId])
-
   // Log container width on mount and resize
   useEffect(() => {
     if (containerRef.current) {
@@ -193,7 +161,6 @@ export default function ImageGallery({
     skippedRef.current = 0
     if (currentImageUrl) loadedImages.add(currentImageUrl)
     setIsLoading(false)
-    requestAnimationFrame(() => recomputeFit())
   }
 
   // Image didn't load: show the inventory number in its place (same as the grid tile).
@@ -377,6 +344,22 @@ export default function ImageGallery({
                   >
                     <Quote className="h-4 w-4" /> Cite
                   </DropdownMenuItem>
+                  {(() => {
+                    const srcUrl = getLinkUrl()
+                    if (!srcUrl || !/^https?:\/\//i.test(srcUrl)) return null
+                    return (
+                      <DropdownMenuItem
+                        className="gap-2 cursor-pointer text-sm"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          trackOutbound(srcUrl, "menu_source")
+                          window.open(srcUrl, "_blank", "noopener,noreferrer")
+                        }}
+                      >
+                        <Globe className="h-4 w-4" /> Source
+                      </DropdownMenuItem>
+                    )
+                  })()}
                   <DropdownMenuItem
                     className="gap-2 cursor-pointer text-sm"
                     onClick={(e) => {
@@ -395,9 +378,40 @@ export default function ImageGallery({
           </div>
         </div>
 
+        {/* One line under the header: origin → museum city · time. The collection is
+            named in the image credit below. */}
+        <div
+          style={{
+            padding: "0 16px 8px",
+            backgroundColor: "white",
+            textAlign: "left",
+          }}
+        >
+          <span className="text-black break-words" style={{ fontSize: "0.875rem" }}>
+            {(() => {
+              const at = currentObject.attributes
+              // Precise place, then the present-day site and its former name:
+              // "Sanctuary of Athena, Bergama (Pergamon)", "Al-Shirqat (Assur)"
+              const from = originFromLabel(at)
+              const to = at.institution_city_en || INSTITUTION_CITIES[at.institution_name || ""] || at.institution_place
+              const time = displayObjectDate(at.object_date)
+              const route = from || to
+              return (
+                <>
+                  {from}
+                  {from && to && <IconArrowRight className="inline-block h-3.5 w-3.5 mx-1.5 align-[-2px]" aria-label="to" />}
+                  {to}
+                  {/* A short time stays on one line; a long one ("Qajar dynasty (1796–1925),
+                      dated …") wraps inside the frame. */}
+                  {time && <>{route && <span className="text-[#666]"> · </span>}<span className={time.length <= 24 ? "whitespace-nowrap" : undefined}>{time}</span></>}
+                </>
+              )
+            })()}
+          </span>
+        </div>
+
         {/* Main image container */}
         <div
-          ref={areaRef}
           style={{
             flex: "1 1 auto",
             display: "flex",
@@ -433,8 +447,6 @@ export default function ImageGallery({
             </>
           )}
 
-          <div style={{ display: "flex", flexDirection: "column", width: fit ? fit.w : "100%", height: fit ? undefined : "100%", maxWidth: "100%" }}>
-          <div style={{ position: "relative", width: "100%", height: fit ? fit.h : undefined, flex: fit ? "0 0 auto" : "1 1 auto", minHeight: 0 }}>
           {/* While the full-size image loads, show the grid thumbnail (already in
               the browser cache from the grid) instead of an empty frame. */}
           {isLoading && !imageError && (
@@ -493,36 +505,42 @@ export default function ImageGallery({
               </span>
             </div>
           )}
-          </div>
-        <div ref={captionRef} style={{ width: capW, visibility: imageError || (!isLoading && fit) ? "visible" : "hidden", padding: fullWidth ? "4px 16px 6px" : "4px 0 6px", boxSizing: "border-box", backgroundColor: "white", color: "#2a2a2a", fontSize: "9px", lineHeight: "normal" }}>
-          {/* One running line, as small as the old credit: Ex Situ · journey · time · credit · Correction. */}
-          {/* The mark stands apart, behind a hairline, so the credit reads as the museum's alone. */}
-          <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "9px" }}>
-          <span style={{ flexShrink: 0, fontSize: "9px", color: "#2a2a2a", paddingRight: "10px", borderRight: "1px solid #d4d4d4" }}>Ex Situ</span>
-          <div style={{ minWidth: 0, flex: "1 1 auto", overflowWrap: "anywhere", fontSize: "9px" }}>
-          {currentObject.attributes.inventory_number && <span style={{ fontSize: "9px", color: "#2a2a2a" }}>{currentObject.attributes.inventory_number}{" · "}</span>}
-          <span style={{ fontSize: "9px", color: "#2a2a2a" }}>
-            {(() => {
-              const at = currentObject.attributes
-              // Precise place, then the present-day site and its former name:
-              // "Sanctuary of Athena, Bergama (Pergamon)", "Al-Shirqat (Assur)"
-              const from = originFromLabel(at)
-              const to = at.institution_city_en || INSTITUTION_CITIES[at.institution_name || ""] || at.institution_place
-              const time = displayObjectDate(at.object_date)
-              const route = from || to
-              return (
-                <>
-                  {from}
-                  {from && to && <IconArrowRight className="inline-block mx-1 align-[-1px]" style={{ fontSize: "9px", color: "#2a2a2a", width: "1.1em", height: "1.1em" }} aria-label="to" />}
-                  {to}
-                  {/* A short time stays on one line; a long one ("Qajar dynasty (1796–1925),
-                      dated …") wraps inside the frame. */}
-                  {time && <>{route && <span style={{ fontSize: "9px", color: "#2a2a2a" }}>{" · "}</span>}<span className={time.length <= 24 ? "whitespace-nowrap" : undefined} style={{ fontSize: "9px", color: "#2a2a2a" }}>{time}</span></>}
-                </>
-              )
-            })()}
+        </div>
+
+
+        {/* The institution's own page: the full width, white with the link-blue text. */}
+        {(() => {
+          const pageUrl = getLinkUrl()
+          const showLink = !!pageUrl && /^https?:\/\//i.test(pageUrl)
+          if (!showLink) return null
+          const bar = "text-link flex w-full items-center gap-3 h-11 px-4 rounded-md border border-input bg-white shadow-sm hover:bg-accent transition-colors text-left"
+          return (
+            <div className="px-4 pt-2 pb-1 bg-white ">
+              {showLink && (
+                <a
+                  href={pageUrl!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={bar}
+                  style={{ color: "hsl(var(--link))" }}
+                  title={pageUrl!}
+                  aria-label={`Open the institution's page: ${pageUrl}`}
+                  onClick={() => trackOutbound(pageUrl, "link_bar")}
+                >
+                  <Globe className="h-5 w-5 flex-shrink-0" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate text-sm" style={{ color: "hsl(var(--link))" }}>{pageUrl}</span>
+                </a>
+              )}
+            </div>
+          )
+        })()}
+
+        {/* Site mark — bottom left; image credit, then the correction link — bottom right */}
+        <div style={{ padding: "4px 16px 6px", backgroundColor: "white", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
+          <span style={{ color: "#2a2a2a", fontSize: "9px", whiteSpace: "nowrap", flexShrink: 0 }}>
+            Ex Situ
           </span>
-          <span style={{ fontSize: "9px", color: "#2a2a2a" }}>{" · "}</span>
+          <span style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline", minWidth: 0, flex: "1 1 auto", overflow: "hidden", whiteSpace: "nowrap" }}>
           {(() => {
             // Image credit as each museum states it for its images (audited 2026-10-07):
             // - SMB: the licence search.smb.museum states for the image (image_rights), else
@@ -560,7 +578,7 @@ export default function ImageGallery({
                 : CREDITS[institution]
                   || (rightsText ? `${isPublicDomain(rights) ? "" : "© "}${institution} · ${rightsText}` : "")
                   || (institution ? `© ${institution}` : "")
-            const style = { fontSize: "9px", color: "#2a2a2a", textDecoration: "none" }
+            const style = { color: "#2a2a2a", fontSize: "9px", textDecoration: "none" }
 
             // One line always: the institution name shrinks with an ellipsis, the licence stays whole.
             const linkText = { fontSize: "9px", color: "#2a2a2a" }
@@ -569,49 +587,17 @@ export default function ImageGallery({
             const creditName = parts.join(" · ")
             if (sourceUrl) {
               return (
-                <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline" title={credit} style={{ fontSize: "9px", color: "#2a2a2a" }} onClick={() => trackOutbound(sourceUrl, "credit")}>
-                  <span style={linkText}>{creditName}</span>
-                  {licence && <span style={linkText}>{" · "}{licence}</span>}
+                <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline" title={credit} style={{ color: "#2a2a2a", fontSize: style.fontSize, display: "flex", justifyContent: "flex-end", minWidth: 0, whiteSpace: "nowrap" }} onClick={() => trackOutbound(sourceUrl, "credit")}>
+                  <span style={{ ...linkText, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{creditName}</span>
+                  <span style={{ ...linkText, flexShrink: 0 }}>{licence ? ` · ${licence}` : ""}</span>
                 </a>
               )
             }
             if (credit) return <span style={style}>{credit}</span>
             return null
           })()}
-          </div>
-          </div>
+          </span>
         </div>
-          </div>
-        </div>
-
-
-
-
-        {/* The institution's own page: the full width, white with the link-blue text. */}
-        {(() => {
-          const pageUrl = getLinkUrl()
-          const showLink = !!pageUrl && /^https?:\/\//i.test(pageUrl)
-          if (!showLink) return null
-          const bar = "text-link flex w-full items-center gap-3 h-11 px-4 rounded-md border border-input bg-white shadow-sm hover:bg-accent transition-colors text-left"
-          return (
-            <div className="px-4 pt-3 pb-4 bg-white ">
-              <a
-                href={pageUrl!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={bar}
-                style={{ color: "hsl(var(--link))" }}
-                title={pageUrl!}
-                aria-label={`Open the institution's page: ${pageUrl}`}
-                onClick={() => trackOutbound(pageUrl, "link_bar")}
-              >
-                <Globe className="h-5 w-5 flex-shrink-0" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate text-sm" style={{ color: "hsl(var(--link))" }}>{pageUrl}</span>
-                <ArrowUpRight className="h-5 w-5 flex-shrink-0" stroke="hsl(var(--link))" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
-              </a>
-            </div>
-          )
-        })()}
       </div>
     </>
   )
