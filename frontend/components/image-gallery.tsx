@@ -109,8 +109,6 @@ export default function ImageGallery({
   const areaRef = useRef<HTMLDivElement>(null)
   const captionRef = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState<{ w: number; h: number; aw: number } | null>(null)
-  // Side space only when the photo fills the panel width (landscape); a portrait photo keeps the caption flush with its own edge.
-  const fullWidth = !fit || fit.w >= (areaRef.current?.clientWidth ?? 0) - 2
   // The caption is exactly as wide as the photo (never wider); only a very narrow photo gets a little more room.
   const capW = fit ? Math.max(fit.w, Math.min(180, fit.aw - 16)) : undefined
   const recomputeFit = useCallback(() => {
@@ -494,7 +492,7 @@ export default function ImageGallery({
             </div>
           )}
           </div>
-        <div ref={captionRef} style={{ width: capW, visibility: imageError || (!isLoading && fit) ? "visible" : "hidden", padding: fullWidth ? "4px 16px 6px" : "4px 0 6px", boxSizing: "border-box", backgroundColor: "white", color: "#2a2a2a", fontSize: "9px", lineHeight: "normal" }}>
+        <div ref={captionRef} style={{ width: capW, visibility: imageError || (!isLoading && fit) ? "visible" : "hidden", padding: "4px 0 6px", boxSizing: "border-box", backgroundColor: "white", color: "#2a2a2a", fontSize: "9px", lineHeight: "normal" }}>
           {/* One running line, as small as the old credit: Ex Situ · journey · time · credit · Correction. */}
           <div style={{ overflowWrap: "anywhere", fontSize: "9px" }}>
           <span style={{ fontSize: "9px", color: "#2a2a2a" }}>Ex Situ · </span>
