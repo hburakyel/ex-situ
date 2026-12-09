@@ -37,6 +37,13 @@ const objectId = (value) => {
   return Number(value);
 };
 
+function objectIdsParams(query) {
+  return {
+    offset: integer(query.offset, 'offset', { min: 0, max: 100000000, fallback: 0 }),
+    limit: integer(query.limit, 'limit', { min: 1, max: 50000, fallback: 10000 }),
+  };
+}
+
 function placeParams(query) {
   return {
     country: text(query.country, 'country', { required: true }),
@@ -54,4 +61,4 @@ function collectionParams(query) {
   };
 }
 
-module.exports = { ParamError, text, integer, objectId, placeParams, collectionParams };
+module.exports = { ParamError, text, integer, objectId, objectIdsParams, placeParams, collectionParams };

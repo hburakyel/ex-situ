@@ -65,29 +65,26 @@ export async function institutionTotals(): Promise<{ name: string; total: number
 }
 
 export const OBJECTS_PER_SITEMAP = 40000
-const PAGE_SIZE = 200 // the API's maximum
+
+type ObjectIdsPage = { total: number; ids: number[] }
+
+async function objectIdsPage(offset: number, limit: number): Promise<ObjectIdsPage> {
+  try {
+    const res = await fetch(`${API_BASE}/linked-data/object-ids?offset=${offset}&limit=${limit}`, { next: { revalidate: 86400 } })
+    if (!res.ok) return { total: 0, ids: [] }
+    const json = await res.json()
+    return { total: Number(json.total) || 0, ids: Array.isArray(json.ids) ? json.ids : [] }
+  } catch {
+    return { total: 0, ids: [] }
+  }
+}
 
 export async function objectSitemapCount(): Promise<number> {
-  const total = (await institutionTotals()).reduce((sum, i) => sum + i.total, 0)
+  const { total } = await objectIdsPage(0, 1)
   return Math.ceil(total / OBJECTS_PER_SITEMAP)
 }
 
 export async function objectIdsInRange(start: number, end: number): Promise<string[]> {
-  const ids: string[] = []
-  let offset = 0
-  for (const inst of await institutionTotals()) {
-    const from = Math.max(start, offset)
-    const to = Math.min(end, offset + inst.total)
-    offset += inst.total
-    if (from >= to) continue
-    const firstPage = Math.floor((from - (offset - inst.total)) / PAGE_SIZE) + 1
-    const lastPage = Math.floor((to - 1 - (offset - inst.total)) / PAGE_SIZE) + 1
-    const pages = Array.from({ length: lastPage - firstPage + 1 }, (_, i) => firstPage + i)
-    for (let i = 0; i < pages.length; i += 8) {
-      const batch = await Promise.all(pages.slice(i, i + 8).map((p) => institutionObjectIds(inst.name, p, PAGE_SIZE)))
-      ids.push(...batch.flat())
-    }
-  }
-  return [...new Set(ids)]
+  const { ids } = await objectIdsPage(start, end - start)
+  return ids.map(String)
 }
-

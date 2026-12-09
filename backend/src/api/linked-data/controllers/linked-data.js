@@ -28,6 +28,7 @@ module.exports = ({ strapi }) => {
 
   return {
     object: (ctx) => respond(ctx, LINKED_ART_TYPE, () => service().objectRecord(params.objectId(ctx.params.id))),
+    objectIds: (ctx) => respond(ctx, 'application/json; charset=utf-8', () => service().objectIds(params.objectIdsParams(ctx.query))),
     place: (ctx) => respond(ctx, GEOJSON_TYPE, () => service().placeCollection(params.placeParams(ctx.query))),
     collection: (ctx) => respond(ctx, GEOJSON_TYPE, () => service().collectionCollection(params.collectionParams(ctx.query))),
   };

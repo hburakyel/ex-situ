@@ -146,3 +146,11 @@ test('places of unknown country get no identifier', () => {
   assert.equal(fc.features[1]['@id'], undefined);
   assert.equal(fc.features[1].geometry, null);
 });
+
+test('object-ids params: defaults and bounds', () => {
+  assert.deepEqual(p.objectIdsParams({}), { offset: 0, limit: 10000 });
+  assert.deepEqual(p.objectIdsParams({ offset: '40000', limit: '40000' }), { offset: 40000, limit: 40000 });
+  assert.throws(() => p.objectIdsParams({ limit: '0' }), p.ParamError);
+  assert.throws(() => p.objectIdsParams({ limit: '50001' }), p.ParamError);
+  assert.throws(() => p.objectIdsParams({ offset: '-1' }), p.ParamError);
+});

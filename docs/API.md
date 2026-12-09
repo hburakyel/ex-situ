@@ -127,6 +127,15 @@ GET /api/linked-data/objects/42
 ```
 (Abridged: `classified_as` entries and the `Description` note type are left out above.)
 
+### `GET /linked-data/object-ids`
+
+Published object ids in id order, for sitemaps and harvesters: `{ "total": n, "offset": n, "ids": [..] }`.
+Parameters: `offset` (default 0), `limit` (1 to 50000, default 10000).
+
+```
+GET /api/linked-data/object-ids?offset=0&limit=3
+```
+
 ### `GET /linked-data/places`
 [Linked Places Format](https://github.com/LinkedPasts/linked-places-format) GeoJSON
 `FeatureCollection` (`application/geo+json`) for one origin place. Params: `country` (required,

@@ -30,6 +30,16 @@ module.exports = ({ strapi }) => ({
     return mapObjectToLinkedArt(found[0], origins);
   },
 
+  /** Published object ids in id order, for sitemaps: { total, offset, ids }. */
+  async objectIds({ offset, limit }) {
+    const db = strapi.db.connection;
+    const total = rows(await db.raw(`SELECT COUNT(*)::integer AS n FROM museum_objects WHERE published_at IS NOT NULL`))[0];
+    const ids = rows(await db.raw(
+      `SELECT id FROM museum_objects WHERE published_at IS NOT NULL ORDER BY id OFFSET :offset LIMIT :limit`,
+      { offset, limit }));
+    return { total: int(total && total.n), offset, ids: ids.map((r) => int(r.id)) };
+  },
+
   async placeCollection({ country, site, page, pageSize }) {
     const db = strapi.db.connection;
     const bindings = { country };

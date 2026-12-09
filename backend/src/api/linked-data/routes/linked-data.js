@@ -12,6 +12,7 @@ const route = (path, handler) => ({
 module.exports = {
   routes: [
     route('/linked-data/objects/:id', 'linked-data.object'),
+    route('/linked-data/object-ids', 'linked-data.objectIds'),
     route('/linked-data/places', 'linked-data.place'),
     route('/linked-data/collections', 'linked-data.collection'),
   ],
