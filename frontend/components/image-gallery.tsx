@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react"
 import { ChevronLeftIcon, ChevronRightIcon } from "@radix-ui/react-icons"
-import { IconClose, IconArrowRight } from "@/components/icons"
+import { IconClose, IconArrowRight, IconShare } from "@/components/icons"
 import { displayObjectDate } from "@/lib/object-date"
 import { originFromLabel } from "@/lib/place-label"
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,7 @@ import { Check, Globe, Quote } from "lucide-react"
 import { INSTITUTION_CITIES } from "@/hooks/use-unified-search"
 import { LARGE_WIDTH, THUMB_WIDTH, resolveImageSrc } from "@/lib/image-src"
 import { isWithdrawn, withdrawnSourceUrl } from "@/lib/withdrawn"
-import { SMB_COLLECTIONS, isPublicDomain, rightsLabel } from "@/lib/image-rights"
+import { SMB_COLLECTIONS, isPublicDomain, rightsLabel, smbImageLicence } from "@/lib/image-rights"
 import { artifactCorrectionUrl } from "@/lib/correction-link"
 import { citationText } from "@/lib/cite"
 import { copyText } from "@/lib/clipboard"
@@ -45,6 +45,7 @@ export default function ImageGallery({
   const startsWithImage = hasImageUrl(objects[initialIndex]?.attributes?.img_url)
   const [imageError, setImageError] = useState(!startsWithImage)
   const [isLoading, setIsLoading] = useState(startsWithImage && !loadedImages.has(objects[initialIndex].attributes.img_url!))
+  const [shareCopied, setShareCopied] = useState(false)
   const [citeCopied, setCiteCopied] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const touchStartX = useRef<number | null>(null)
@@ -299,6 +300,55 @@ export default function ImageGallery({
             >
               <ChevronRightIcon className="h-5 w-5 text-gray-500" />
             </Button>
+            {Number(currentObject.id) > 0 && !String(currentObject.id).startsWith("wiki-") && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  title={shareCopied ? "Link copied!" : "Share"}
+                  aria-label="Share"
+                  onClick={async (e) => {
+                    e.stopPropagation()
+                    const url = `${window.location.origin}/artifact/${currentObject.id}`
+                    track("share_click", { target: "artifact", id: String(currentObject.id) })
+                    // Phones: the system share sheet; elsewhere the link is copied.
+                    if (isMobile && typeof navigator.share === "function") {
+                      try { await navigator.share({ url }); return } catch (err) {
+                        if ((err as Error)?.name === "AbortError") return
+                      }
+                    }
+                    if (await copyText(url)) {
+                      setShareCopied(true)
+                      setTimeout(() => setShareCopied(false), 2000)
+                    }
+                  }}
+                >
+                  {shareCopied
+                    ? <Check className="h-5 w-5 text-green-500" />
+                    : <IconShare className="h-5 w-5 text-gray-500" />}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  title={citeCopied ? "Citation copied!" : "Copy citation"}
+                  aria-label="Copy citation"
+                  onClick={async (e) => {
+                    e.stopPropagation()
+                    track("share_click", { target: "citation", id: String(currentObject.id) })
+                    if (await copyText(citationText({ id: currentObject.id, ...currentObject.attributes }))) {
+                      setCiteCopied(true)
+                      setTimeout(() => setCiteCopied(false), 2000)
+                    }
+                  }}
+                >
+                  {citeCopied
+                    ? <Check className="h-5 w-5 text-green-500" />
+                    : <Quote className="h-5 w-5 text-gray-500" />}
+                </Button>
+              </>
+            )}
             <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8" aria-label="Close gallery">
               <IconClose className="h-5 w-5 text-gray-500" />
             </Button>
@@ -435,16 +485,14 @@ export default function ImageGallery({
         </div>
 
 
-        {/* The institution's own page and the citation: two bars, the full width, link blue. */}
+        {/* The institution's own page: the full width, white with the link-blue text. */}
         {(() => {
           const pageUrl = getLinkUrl()
           const showLink = !!pageUrl && /^https?:\/\//i.test(pageUrl)
-          const showCite = Number(currentObject.id) > 0 && !String(currentObject.id).startsWith("wiki-")
-          if (!showLink && !showCite) return null
-          const bar = "flex w-full items-center gap-3 h-11 px-4 rounded-md border border-gray-200 bg-white shadow-sm hover:bg-gray-50 transition-colors text-left"
-          const cite = showCite ? citationText({ id: currentObject.id, ...currentObject.attributes }) : ""
+          if (!showLink) return null
+          const bar = "text-link flex w-full items-center gap-3 h-11 px-4 rounded-md border border-[hsl(var(--link)/0.4)] bg-white shadow-sm hover:bg-blue-50 transition-colors text-left"
           return (
-            <div className="px-4 pt-2 pb-1 bg-white flex flex-col gap-2">
+            <div className="px-4 pt-2 pb-1 bg-white ">
               {showLink && (
                 <a
                   href={pageUrl!}
@@ -456,29 +504,9 @@ export default function ImageGallery({
                   aria-label={`Open the institution's page: ${pageUrl}`}
                   onClick={() => trackOutbound(pageUrl, "link_bar")}
                 >
-                  <Globe className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate text-sm">{pageUrl}</span>
+                  <Globe className="h-5 w-5 flex-shrink-0" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate text-sm" style={{ color: "hsl(var(--link))" }}>{pageUrl}</span>
                 </a>
-              )}
-              {showCite && (
-                <button
-                  type="button"
-                  className={bar}
-                  style={{ color: "hsl(var(--link))" }}
-                  title={citeCopied ? "Citation copied" : cite}
-                  aria-label="Copy citation"
-                  onClick={async (e) => {
-                    e.stopPropagation()
-                    track("share_click", { target: "citation", id: String(currentObject.id) })
-                    if (await copyText(cite)) {
-                      setCiteCopied(true)
-                      setTimeout(() => setCiteCopied(false), 2000)
-                    }
-                  }}
-                >
-                  {citeCopied ? <Check className="h-5 w-5 flex-shrink-0" aria-hidden="true" /> : <Quote className="h-5 w-5 flex-shrink-0" aria-hidden="true" />}
-                  <span className="min-w-0 flex-1 truncate text-sm">{citeCopied ? "Citation copied" : cite}</span>
-                </button>
               )}
             </div>
           )
@@ -492,7 +520,8 @@ export default function ImageGallery({
           <span style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline", minWidth: 0, flex: "1 1 auto", overflow: "hidden", whiteSpace: "nowrap" }}>
           {(() => {
             // Image credit as each museum states it for its images (audited 2026-10-07):
-            // - SMB (museum-digital object_images[].rights): CC BY-NC-SA for every collection
+            // - SMB: the licence search.smb.museum states for the image (image_rights), else
+            //   CC BY-NC-SA, which museum-digital states for every collection
             // - Met Open Access images are public domain: CC0
             // - V&A image meta: "© Victoria and Albert Museum, London" (no open licence)
             // - AIC: CC0 only for public-domain works, which isn't stored per object yet,
@@ -522,20 +551,20 @@ export default function ImageGallery({
               ? `© ${institution} · No image licence`
               : SMB_COLLECTIONS.has(institution)
                 // Phones: SMB's own abbreviation, so the credit fits one line next to the mark.
-                ? `© ${institution}, ${isMobile ? "SMB" : "Staatliche Museen zu Berlin"} · CC BY-NC-SA`
+                ? `${isPublicDomain(rights) ? "" : "© "}${institution}, ${isMobile ? "SMB" : "Staatliche Museen zu Berlin"} · ${smbImageLicence(rights)}`
                 : CREDITS[institution]
                   || (rightsText ? `${isPublicDomain(rights) ? "" : "© "}${institution} · ${rightsText}` : "")
                   || (institution ? `© ${institution}` : "")
             const style = { color: "#2a2a2a", fontSize: "9px", textDecoration: "none" }
 
             // One line always: the institution name shrinks with an ellipsis, the licence stays whole.
-            const linkText = { fontSize: "9px", color: "hsl(var(--link))" }
+            const linkText = { fontSize: "9px", color: "#2a2a2a" }
             const parts = (credit || "View source").split(" · ")
             const licence = parts.length > 1 ? parts.pop() : ""
             const creditName = parts.join(" · ")
             if (sourceUrl) {
               return (
-                <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="text-link" title={credit} style={{ fontSize: style.fontSize, display: "flex", justifyContent: "flex-end", minWidth: 0, whiteSpace: "nowrap" }} onClick={() => trackOutbound(sourceUrl, "credit")}>
+                <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline" title={credit} style={{ color: "#2a2a2a", fontSize: style.fontSize, display: "flex", justifyContent: "flex-end", minWidth: 0, whiteSpace: "nowrap" }} onClick={() => trackOutbound(sourceUrl, "credit")}>
                   <span style={{ ...linkText, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{creditName}</span>
                   <span style={{ ...linkText, flexShrink: 0 }}>{licence ? ` · ${licence}` : ""}</span>
                 </a>
@@ -551,8 +580,8 @@ export default function ImageGallery({
                 href={artifactCorrectionUrl({ id: currentObject.id, ...currentObject.attributes })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-link"
-                style={{ fontSize: "9px" }}
+                className="hover:underline"
+                style={{ fontSize: "9px", color: "#2a2a2a" }}
               >
                 Correction
               </a>

@@ -5,10 +5,18 @@
 //   http://creativecommons.org/licenses/by-sa/4.0/   → "CC BY-SA 4.0"
 //   http://creativecommons.org/publicdomain/zero/1.0/ → "CC0"
 //   http://creativecommons.org/publicdomain/mark/1.0/ → "Public Domain"
+//
+// SMB's own labels, as search.smb.museum states them per image, are read too
+// ("CC BY-NC-SA 4.0", "Public Domain Mark 1.0"): the 2026-10 import stored them as text.
 
 export function rightsLabel(uri: string | null | undefined): string | null {
   if (!uri) return null
-  const m = uri.trim().match(/creativecommons\.org\/(licenses|publicdomain)\/([a-z-]+)\/(\d+(?:\.\d+)?)/i)
+  const text = uri.trim()
+  const cc = text.match(/^CC (BY(?:-[A-Z]{2})*) (\d+(?:\.\d+)?)$/i)
+  if (cc) return `CC ${cc[1].toUpperCase()} ${cc[2]}`
+  if (/^CC0\b/i.test(text)) return "CC0"
+  if (/^Public Domain Mark\b/i.test(text)) return "Public Domain"
+  const m = text.match(/creativecommons\.org\/(licenses|publicdomain)\/([a-z-]+)\/(\d+(?:\.\d+)?)/i)
   if (!m) return null
   const [, kind, code, version] = m
   if (kind.toLowerCase() === "publicdomain") {
@@ -26,7 +34,9 @@ export function isPublicDomain(uri: string | null | undefined): boolean {
 }
 
 // The six Staatliche Museen zu Berlin collections: museum-digital states CC BY-NC-SA
-// for their images (audited 2026-10-07).
+// for their images (audited 2026-10-07). An image taken from SMB's own record carries
+// SMB's licence for it in image_rights (CC BY-SA for the Museum für Islamische Kunst,
+// Public Domain Mark for papyri), which then applies instead.
 export const SMB_COLLECTIONS = new Set([
   "Ethnologisches Museum",
   "Antikensammlung",
@@ -35,6 +45,10 @@ export const SMB_COLLECTIONS = new Set([
   "Ägyptisches Museum und Papyrussammlung",
   "Museum für Asiatische Kunst",
 ])
+
+export function smbImageLicence(rights: string | null | undefined): string {
+  return rightsLabel(rights) ?? "CC BY-NC-SA"
+}
 
 const CC0_INSTITUTIONS = new Set(["The Metropolitan Museum of Art", "The Walters Art Museum"])
 
@@ -47,7 +61,10 @@ const NOT_OPEN = new Set(["Victoria and Albert Museum", "Art Institute of Chicag
 export function openImageCredit(institution: string, rights: string | null | undefined): { name: string; licence: string } | null {
   if (NOT_OPEN.has(institution)) return null
   if (CC0_INSTITUTIONS.has(institution)) return { name: institution, licence: "CC0" }
-  if (SMB_COLLECTIONS.has(institution)) return { name: "Staatliche Museen zu Berlin", licence: "CC BY-NC-SA" }
+  if (SMB_COLLECTIONS.has(institution)) {
+    const licence = smbImageLicence(rights)
+    return licence.includes("ND") ? null : { name: "Staatliche Museen zu Berlin", licence }
+  }
   const label = rightsLabel(rights)
   if (!label || label.includes("ND")) return null
   return { name: institution, licence: label }
