@@ -377,6 +377,15 @@ export default function ImageGallery({
                   >
                     <Quote className="h-4 w-4" /> Cite
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="gap-2 cursor-pointer text-sm"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      window.open(artifactCorrectionUrl({ id: currentObject.id, ...currentObject.attributes }), "_blank", "noopener,noreferrer")
+                    }}
+                  >
+                    <ArrowUpRight className="h-4 w-4" /> Correction
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -566,20 +575,6 @@ export default function ImageGallery({
             if (credit) return <span style={style}>{credit}</span>
             return null
           })()}
-          {!String(currentObject.id).startsWith("wiki-") && (
-            <span style={{ fontSize: "9px", color: "#2a2a2a" }}>
-              {" · "}
-              <a
-                href={artifactCorrectionUrl({ id: currentObject.id, ...currentObject.attributes })}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:underline"
-                style={{ fontSize: "9px", color: "#2a2a2a" }}
-              >
-                Correction<ArrowUpRight stroke="currentColor" aria-hidden="true" style={{ fontSize: "9px", color: "#2a2a2a", display: "inline-block", width: "1.2em", height: "1.2em", marginLeft: "2px", verticalAlign: "-0.2em" }} />
-              </a>
-            </span>
-          )}
           </div>
         </div>
           </div>
