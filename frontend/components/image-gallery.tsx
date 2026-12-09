@@ -8,7 +8,8 @@ import { originFromLabel } from "@/lib/place-label"
 import { Button } from "@/components/ui/button"
 import type { MuseumObject } from "../types"
 import ObjectImage from "@/components/object-image"
-import { Check, Globe, Quote } from "lucide-react"
+import { Check, Globe, Quote, ArrowUpRight, MoreHorizontal } from "lucide-react"
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { INSTITUTION_CITIES } from "@/hooks/use-unified-search"
 import { LARGE_WIDTH, THUMB_WIDTH, resolveImageSrc } from "@/lib/image-src"
 import { isWithdrawn, withdrawnSourceUrl } from "@/lib/withdrawn"
@@ -103,6 +104,36 @@ export default function ImageGallery({
       via,
     })
 
+  // The caption is part of the photo: it hangs directly under it and is exactly as wide as the
+  // photo as drawn (contain-fitted into the free area), not pinned to the bottom of the panel.
+  const areaRef = useRef<HTMLDivElement>(null)
+  const captionRef = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState<{ w: number; h: number } | null>(null)
+  // Side space only when the photo fills the panel width (landscape); a portrait photo keeps the caption flush with its own edge.
+  const fullWidth = !fit || fit.w >= (areaRef.current?.clientWidth ?? 0) - 2
+  const recomputeFit = useCallback(() => {
+    const area = areaRef.current
+    const img = area?.querySelector<HTMLImageElement>(".gallery-image-bg img")
+    if (!area || !img || !img.naturalWidth || !img.naturalHeight) { setFit(null); return }
+    const capH = captionRef.current?.offsetHeight ?? 0
+    const cw = area.clientWidth
+    const ch = area.clientHeight - capH
+    if (cw <= 0 || ch <= 0) return
+    const scale = Math.min(cw / img.naturalWidth, ch / img.naturalHeight)
+    const next = { w: Math.round(img.naturalWidth * scale), h: Math.round(img.naturalHeight * scale) }
+    setFit((cur) => (cur && Math.abs(cur.w - next.w) < 2 && Math.abs(cur.h - next.h) < 2 ? cur : next))
+  }, [])
+  // A new photo: forget the old photo's size, so the caption waits for the new one instead of jumping.
+  useEffect(() => { setFit(null) }, [currentObjectId])
+  useEffect(() => {
+    const area = areaRef.current
+    if (!area) return
+    const ro = new ResizeObserver(() => recomputeFit())
+    ro.observe(area)
+    if (captionRef.current) ro.observe(captionRef.current)
+    return () => ro.disconnect()
+  }, [recomputeFit, currentObjectId])
+
   // Log container width on mount and resize
   useEffect(() => {
     if (containerRef.current) {
@@ -160,6 +191,7 @@ export default function ImageGallery({
     skippedRef.current = 0
     if (currentImageUrl) loadedImages.add(currentImageUrl)
     setIsLoading(false)
+    requestAnimationFrame(() => recomputeFit())
   }
 
   // Image didn't load: show the inventory number in its place (same as the grid tile).
@@ -301,53 +333,50 @@ export default function ImageGallery({
               <ChevronRightIcon className="h-5 w-5 text-gray-500" />
             </Button>
             {Number(currentObject.id) > 0 && !String(currentObject.id).startsWith("wiki-") && (
-              <>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  title={shareCopied ? "Link copied!" : "Share"}
-                  aria-label="Share"
-                  onClick={async (e) => {
-                    e.stopPropagation()
-                    const url = `${window.location.origin}/artifact/${currentObject.id}`
-                    track("share_click", { target: "artifact", id: String(currentObject.id) })
-                    // Phones: the system share sheet; elsewhere the link is copied.
-                    if (isMobile && typeof navigator.share === "function") {
-                      try { await navigator.share({ url }); return } catch (err) {
-                        if ((err as Error)?.name === "AbortError") return
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="More" onClick={(e) => e.stopPropagation()}>
+                    {shareCopied || citeCopied
+                      ? <Check className="h-5 w-5 text-green-500" />
+                      : <MoreHorizontal className="h-5 w-5 text-gray-500" />}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-[180px]" style={{ zIndex: 80 }}>
+                  <DropdownMenuItem
+                    className="gap-2 cursor-pointer text-sm"
+                    onClick={async (e) => {
+                      e.stopPropagation()
+                      const url = `${window.location.origin}/artifact/${currentObject.id}`
+                      track("share_click", { target: "artifact", id: String(currentObject.id) })
+                      // Phones: the system share sheet; elsewhere the link is copied.
+                      if (isMobile && typeof navigator.share === "function") {
+                        try { await navigator.share({ url }); return } catch (err) {
+                          if ((err as Error)?.name === "AbortError") return
+                        }
                       }
-                    }
-                    if (await copyText(url)) {
-                      setShareCopied(true)
-                      setTimeout(() => setShareCopied(false), 2000)
-                    }
-                  }}
-                >
-                  {shareCopied
-                    ? <Check className="h-5 w-5 text-green-500" />
-                    : <IconShare className="h-5 w-5 text-gray-500" />}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  title={citeCopied ? "Citation copied!" : "Copy citation"}
-                  aria-label="Copy citation"
-                  onClick={async (e) => {
-                    e.stopPropagation()
-                    track("share_click", { target: "citation", id: String(currentObject.id) })
-                    if (await copyText(citationText({ id: currentObject.id, ...currentObject.attributes }))) {
-                      setCiteCopied(true)
-                      setTimeout(() => setCiteCopied(false), 2000)
-                    }
-                  }}
-                >
-                  {citeCopied
-                    ? <Check className="h-5 w-5 text-green-500" />
-                    : <Quote className="h-5 w-5 text-gray-500" />}
-                </Button>
-              </>
+                      if (await copyText(url)) {
+                        setShareCopied(true)
+                        setTimeout(() => setShareCopied(false), 2000)
+                      }
+                    }}
+                  >
+                    <IconShare className="h-4 w-4" /> Share
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="gap-2 cursor-pointer text-sm"
+                    onClick={async (e) => {
+                      e.stopPropagation()
+                      track("share_click", { target: "citation", id: String(currentObject.id) })
+                      if (await copyText(citationText({ id: currentObject.id, ...currentObject.attributes }))) {
+                        setCiteCopied(true)
+                        setTimeout(() => setCiteCopied(false), 2000)
+                      }
+                    }}
+                  >
+                    <Quote className="h-4 w-4" /> Cite
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8" aria-label="Close gallery">
               <IconClose className="h-5 w-5 text-gray-500" />
@@ -355,40 +384,9 @@ export default function ImageGallery({
           </div>
         </div>
 
-        {/* One line under the header: origin → museum city · time. The collection is
-            named in the image credit below. */}
-        <div
-          style={{
-            padding: "0 16px 8px",
-            backgroundColor: "white",
-            textAlign: "left",
-          }}
-        >
-          <span className="text-black break-words" style={{ fontSize: "0.875rem" }}>
-            {(() => {
-              const at = currentObject.attributes
-              // Precise place, then the present-day site and its former name:
-              // "Sanctuary of Athena, Bergama (Pergamon)", "Al-Shirqat (Assur)"
-              const from = originFromLabel(at)
-              const to = at.institution_city_en || INSTITUTION_CITIES[at.institution_name || ""] || at.institution_place
-              const time = displayObjectDate(at.object_date)
-              const route = from || to
-              return (
-                <>
-                  {from}
-                  {from && to && <IconArrowRight className="inline-block h-3.5 w-3.5 mx-1.5 align-[-2px]" aria-label="to" />}
-                  {to}
-                  {/* A short time stays on one line; a long one ("Qajar dynasty (1796–1925),
-                      dated …") wraps inside the frame. */}
-                  {time && <>{route && <span className="text-[#666]"> · </span>}<span className={time.length <= 24 ? "whitespace-nowrap" : undefined}>{time}</span></>}
-                </>
-              )
-            })()}
-          </span>
-        </div>
-
         {/* Main image container */}
         <div
+          ref={areaRef}
           style={{
             flex: "1 1 auto",
             display: "flex",
@@ -424,6 +422,8 @@ export default function ImageGallery({
             </>
           )}
 
+          <div style={{ display: "flex", flexDirection: "column", width: fit ? fit.w : "100%", minWidth: "min(100%, 280px)", height: fit ? undefined : "100%", maxWidth: "100%" }}>
+          <div style={{ position: "relative", width: "100%", height: fit ? fit.h : undefined, flex: fit ? "0 0 auto" : "1 1 auto", minHeight: 0 }}>
           {/* While the full-size image loads, show the grid thumbnail (already in
               the browser cache from the grid) instead of an empty frame. */}
           {isLoading && !imageError && (
@@ -482,15 +482,35 @@ export default function ImageGallery({
               </span>
             </div>
           )}
-        </div>
-
-
-        {/* Straight under the photo: the site mark and the image credit, one quiet line. */}
-        <div style={{ padding: "4px 16px 6px", backgroundColor: "white", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
-          <span style={{ color: "#2a2a2a", fontSize: "9px", whiteSpace: "nowrap", flexShrink: 0 }}>
-            Ex Situ
-          </span>
-          <span style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline", minWidth: 0, flex: "1 1 auto", overflow: "hidden", whiteSpace: "nowrap" }}>
+          </div>
+        <div ref={captionRef} style={{ visibility: imageError || (!isLoading && fit) ? "visible" : "hidden", padding: fullWidth ? "4px 16px 6px" : "4px 0 6px", boxSizing: "border-box", backgroundColor: "white", color: "#2a2a2a", fontSize: "8px", lineHeight: "normal" }}>
+          {/* Like the two halves of a postcard: Ex Situ and the journey on the left, the image credit on the right. */}
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "4px 12px", overflowWrap: "anywhere" }}>
+          <div style={{ flex: "1 1 110px", minWidth: 0 }}>
+          <div>Ex Situ</div>
+          <div className="break-words">
+            {(() => {
+              const at = currentObject.attributes
+              // Precise place, then the present-day site and its former name:
+              // "Sanctuary of Athena, Bergama (Pergamon)", "Al-Shirqat (Assur)"
+              const from = originFromLabel(at)
+              const to = at.institution_city_en || INSTITUTION_CITIES[at.institution_name || ""] || at.institution_place
+              const time = displayObjectDate(at.object_date)
+              const route = from || to
+              return (
+                <>
+                  {from}
+                  {from && to && <IconArrowRight className="inline-block mx-1 align-[-1px]" style={{ width: "1.1em", height: "1.1em" }} aria-label="to" />}
+                  {to}
+                  {/* A short time stays on one line; a long one ("Qajar dynasty (1796–1925),
+                      dated …") wraps inside the frame. */}
+                  {time && <div className={time.length <= 24 ? "whitespace-nowrap" : undefined}>{time}</div>}
+                </>
+              )
+            })()}
+          </div>
+          </div>
+          <div style={{ flex: "1 1 110px", minWidth: 0, borderLeft: "1px solid #d4d4d4", paddingLeft: "12px" }}>
           {(() => {
             // Image credit as each museum states it for its images (audited 2026-10-07):
             // - SMB: the licence search.smb.museum states for the image (image_rights), else
@@ -528,18 +548,18 @@ export default function ImageGallery({
                 : CREDITS[institution]
                   || (rightsText ? `${isPublicDomain(rights) ? "" : "© "}${institution} · ${rightsText}` : "")
                   || (institution ? `© ${institution}` : "")
-            const style = { color: "#2a2a2a", fontSize: "9px", textDecoration: "none" }
+            const style = { color: "#2a2a2a", textDecoration: "none" }
 
             // One line always: the institution name shrinks with an ellipsis, the licence stays whole.
-            const linkText = { fontSize: "9px", color: "#2a2a2a" }
+            const linkText = { color: "#2a2a2a" }
             const parts = (credit || "View source").split(" · ")
             const licence = parts.length > 1 ? parts.pop() : ""
             const creditName = parts.join(" · ")
             if (sourceUrl) {
               return (
-                <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline" title={credit} style={{ color: "#2a2a2a", fontSize: style.fontSize, display: "flex", justifyContent: "flex-end", minWidth: 0, whiteSpace: "nowrap" }} onClick={() => trackOutbound(sourceUrl, "credit")}>
-                  <span style={{ ...linkText, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{creditName}</span>
-                  <span style={{ ...linkText, flexShrink: 0 }}>{licence ? ` · ${licence}` : ""}</span>
+                <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline" title={credit} style={{ color: "#2a2a2a" }} onClick={() => trackOutbound(sourceUrl, "credit")}>
+                  <span style={linkText}>{creditName}</span>
+                  {licence && <span style={{ ...linkText, display: "block" }}>{licence}</span>}
                 </a>
               )
             }
@@ -547,21 +567,25 @@ export default function ImageGallery({
             return null
           })()}
           {!String(currentObject.id).startsWith("wiki-") && (
-            <span style={{ fontSize: "9px", color: "#2a2a2a", flexShrink: 0 }}>
-              {"\u00a0· "}
+            <div>
               <a
                 href={artifactCorrectionUrl({ id: currentObject.id, ...currentObject.attributes })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:underline"
-                style={{ fontSize: "9px", color: "#2a2a2a" }}
+                style={{ color: "#2a2a2a" }}
               >
-                Correction
+                Correction<ArrowUpRight stroke="currentColor" aria-hidden="true" style={{ display: "inline-block", width: "1.2em", height: "1.2em", marginLeft: "2px", verticalAlign: "-0.2em" }} />
               </a>
-            </span>
+            </div>
           )}
-          </span>
+          </div>
+          </div>
         </div>
+          </div>
+        </div>
+
+
 
         {/* The institution's own page: the full width, white with the link-blue text. */}
         {(() => {
@@ -570,7 +594,7 @@ export default function ImageGallery({
           if (!showLink) return null
           const bar = "text-link flex w-full items-center gap-3 h-11 px-4 rounded-md border border-input bg-white shadow-sm hover:bg-accent transition-colors text-left"
           return (
-            <div className="px-4 pt-2 pb-1 bg-white ">
+            <div className="px-4 pt-3 pb-4 bg-white ">
               {showLink && (
                 <a
                   href={pageUrl!}
@@ -584,6 +608,7 @@ export default function ImageGallery({
                 >
                   <Globe className="h-5 w-5 flex-shrink-0" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate text-sm" style={{ color: "hsl(var(--link))" }}>{pageUrl}</span>
+                  <ArrowUpRight className="h-5 w-5 flex-shrink-0" stroke="hsl(var(--link))" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
                 </a>
               )}
             </div>

@@ -61,7 +61,7 @@ export function PlaceCard({
       title={(count ?? hoverCount) !== undefined ? `${label} · ${(count ?? hoverCount)!.toLocaleString("en-US")}` : label}
       className="group flex w-full min-w-0 flex-col items-stretch gap-1.5 text-left focus-visible:outline-none"
     >
-      <div className={`${CARD_FRAME} ${muted ? "!bg-gray-100/70" : ""} aspect-square overflow-hidden p-2 transition-shadow group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-blue-500 ${active ? "ring-2 ring-black" : ""}`}>
+      <div className={`${CARD_FRAME} ${muted ? "!bg-gray-100/70" : ""} aspect-square overflow-hidden p-2 group-hover:ring-2 group-hover:ring-blue-500 group-focus-visible:ring-2 group-focus-visible:ring-blue-500 ${active ? "ring-2 ring-blue-500" : ""}`}>
         <div className="grid h-full w-full gap-1.5" style={GRID_2X2}>
           <div className="relative min-h-0 min-w-0 overflow-hidden rounded-lg"><Tile src={a} /></div>
           <div className="relative min-h-0 min-w-0 overflow-hidden rounded-lg"><Tile src={b} /></div>
@@ -122,11 +122,14 @@ function LazyPlaceCard({ item, active }: { item: PlaceCardItem; active: boolean 
   if (item.single) {
     return (
       <div ref={ref} className="min-w-0" {...item.hoverProps}>
-        <button type="button" onClick={item.onClick} title={item.label} aria-label={item.label} className="relative block aspect-square w-full overflow-hidden rounded-2xl">
+        <button type="button" onClick={item.onClick} title={item.label} aria-label={item.label} className="group flex aspect-square w-full items-center justify-center p-1 focus-visible:outline-none">
           {images[0] && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={resolveImageSrc(images[0], 300)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
-              className="absolute inset-0 h-full w-full object-cover" />
+            // The artifact as it is, in its own proportions, with the grid tile's blue ring on hover.
+            <span className={`inline-flex max-h-full max-w-full overflow-hidden rounded-[10px] bg-white group-hover:ring-2 group-hover:ring-blue-500 group-focus-visible:ring-2 group-focus-visible:ring-blue-500 ${active ? "ring-2 ring-blue-500" : ""}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={resolveImageSrc(images[0], 300)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+                className="max-h-full max-w-full object-contain" />
+            </span>
           )}
         </button>
       </div>

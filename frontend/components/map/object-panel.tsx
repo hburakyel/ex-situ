@@ -298,7 +298,7 @@ export default function ObjectPanel({
     try { localStorage.setItem("exsitu:object-view", next) } catch {}
   }
   const isGrid = objectView === "grid"
-  // Phones: the drill-down as image cards (remembered per browser).
+  // The drill-down as image cards, only when Group is chosen in Display (remembered per browser).
   const [placesStyle, setPlacesStyle] = useState<"off" | "cards">("off")
   useEffect(() => {
     try {
@@ -311,29 +311,37 @@ export default function ObjectPanel({
     try { localStorage.setItem("exsitu:places-view", next) } catch {}
   }
   const placesMode = placesStyle !== "off"
+  // Is there still a level of groups to open? When the drill-down ends the cards give way to
+  // the objects, and the Display menu shows Grid (two to a row).
+  const groupsLeft = drillLevel === "global" && !activeCountry ? groupedOrigins.length > 0
+    : activeSite ? precisePlaces.length > 0 && !activePrecise
+    : groupedSites.length > 0
   // One Display menu, as on Are.na. Phones: Feed (one per row), Grid (three per row),
   // List. Desktop grid view: Grid (three per row, as beside the map), List.
   // Desktop grid view: Grid (three per row) beside the map card; with the card closed,
   // Grid (four per row) or Dense (the full page's columns).
   type DisplayKey = "feed" | "grid" | "spacious" | "dense" | "list" | "places"
   const displayMode: DisplayKey = !isGrid ? "list"
-    : isMobile && placesStyle === "cards" ? "places"
-    : isMobile ? (activeGridColumns === 1 ? "feed" : "grid")
+    : placesMode && groupsLeft ? "places"
+    : isMobile ? (placesMode ? "grid" : activeGridColumns === 1 ? "feed" : "grid")
     : !denseGrid ? "grid"
     : activeGridColumns === 4 ? "spacious" : "dense"
   const showGrid = (n: number | null) => { setGridSize(n); showObjectView("grid"); showPlaces("off") }
+  const groupOption = { key: "places" as DisplayKey, label: "Group", icon: <IconGroupGrid className="w-5 h-5" />, pick: () => { showObjectView("grid"); showPlaces("cards") } }
   const listOption = { key: "list" as DisplayKey, label: "List", icon: <List className="w-5 h-5" />, pick: () => { showObjectView("list"); showPlaces("off") } }
   const displayOptions = isMobile ? [
     { key: "feed" as DisplayKey, label: "Feed", icon: <IconGridSize className="w-5 h-5" columns={1} />, pick: () => showGrid(1) },
     { key: "grid" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={2} />, pick: () => showGrid(2) },
-    { key: "places" as DisplayKey, label: "Group", icon: <IconGroupGrid className="w-5 h-5" />, pick: () => { showObjectView("grid"); showPlaces("cards") } },
+    groupOption,
     listOption,
   ] : denseGrid ? [
     { key: "spacious" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={3} />, pick: () => showGrid(4) },
     { key: "dense" as DisplayKey, label: "Dense", icon: <IconGridSize className="w-5 h-5" columns={5} />, pick: () => showGrid(null) },
+    groupOption,
     listOption,
   ] : [
-    { key: "grid" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={3} />, pick: () => showObjectView("grid") },
+    { key: "grid" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={3} />, pick: () => { showObjectView("grid"); showPlaces("off") } },
+    groupOption,
     listOption,
   ]
   const viewButtons = (
@@ -1621,12 +1629,8 @@ export default function ObjectPanel({
 
   // Cards stand in for the objects while there is a level left to open; the objects (single
   // photos) come when the drill-down ends or there is no grouping.
-  const cardsLeft = !!placeCards && (
-    drillLevel === "global" && !activeCountry ? groupedOrigins.length > 0
-    : activeSite ? precisePlaces.length > 0 && !activePrecise
-    : groupedSites.length > 0
-  )
-  const cardsOnly = cardsLeft && (!isMobile || placesMode)
+  const cardsLeft = !!placeCards && groupsLeft
+  const cardsOnly = cardsLeft && placesMode
 
   const sheetInner = (
     <div className="h-full flex flex-col"
@@ -1718,7 +1722,7 @@ export default function ObjectPanel({
             </div>
             {/* Grid view: back up the 6px its header sits lower, so the buttons don't move. */}
             <div className="flex items-center gap-2 shrink-0 pt-2 pr-4" style={gridView ? { marginTop: -6 } : undefined}>
-              {denseGrid ? viewButtons : displaySwitch}
+              {denseGrid || displayOptions.length > 2 ? viewButtons : displaySwitch}
               {exportAndShare}
               <MapCardButtons onCard={gridView && !gridMapHidden}>
               {/* Grid view: the X closes the map card; the globe opens it again. */}
@@ -1772,7 +1776,7 @@ export default function ObjectPanel({
             isFullscreen={denseGrid}
             panelSize={denseGrid ? 100 : 40}
             mobileColumns={2}
-            // Group view on a phone: the objects at the end of the drill-down are two to a row, never one big photo.
+            // Group view on a phone: at the end of the drill-down the objects come as the two-column Grid.
             columns={isMobile && placesMode ? 2 : unifiedPanel || denseGrid ? activeGridColumns : null}
             view={isGrid ? "grid" : "list"}
             // Map card: 40dvh + its 12px bottom margin + safe area, plus a 12px gap.
@@ -1781,9 +1785,9 @@ export default function ObjectPanel({
               <>
                 {renderMobileInfo("drill")}
                 {renderMobileInfo("summary")}
-                {isMobile && placesMode && placeCards}
+                {placesMode && cardsLeft && placeCards}
               </>
-            ) : (!isMobile || placesMode ? placeCards : undefined)}
+            ) : (cardsLeft && placesMode ? placeCards : undefined)}
           />
           {/* Links section — paired museum image + wiki link cards */}
           {wikiLinks.length > 0 && (
