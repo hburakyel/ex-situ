@@ -92,6 +92,8 @@ interface ObjectGridProps {
   view?: "grid" | "list"
   /** Rendered above the tiles inside the scroll container, so it scrolls away with the grid (mobile info block). */
   header?: React.ReactNode
+  /** Only the header, no tiles: the drill-down cards stand in for the objects until it ends. */
+  hideObjects?: boolean
   /** Extra room below the last row (mobile: clears the map card floating over the grid). */
   bottomInset?: string
   /** Fires on every scroll of the grid's internal container, with its scrollTop and how far it can scroll. */
@@ -121,6 +123,7 @@ export default function ObjectGrid({
   view = "grid",
   onScroll,
   header,
+  hideObjects = false,
   bottomInset,
 }: ObjectGridProps) {
   const { ref: observerRef, inView } = useInView({
@@ -431,6 +434,16 @@ export default function ObjectGrid({
         )}
       </div>
     ) : null
+
+if (hideObjects) {
+  return (
+    <div className="relative h-full bg-white">
+      <div ref={containerRef} className="h-full overflow-auto px-4 pt-4 pb-4 bg-white">
+        {header && <div className="-mx-4 -mt-4 mb-2">{header}</div>}
+      </div>
+    </div>
+  )
+}
 
 return (
   <div className="relative h-full bg-white">

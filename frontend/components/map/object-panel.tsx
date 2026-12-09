@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import { createPortal } from "react-dom"
-import { ChevronDown, ChevronUp, Check, Download, FileText, FileJson, Globe, Loader2, List } from "lucide-react"
+import { ChevronDown, ChevronUp, Check, Download, FileText, FileJson, Globe, Loader2, List, MapPin } from "lucide-react"
 import { IconArtifacts, IconSearch, IconClose, IconDownloadCsv, IconShare, IconGridSize } from "@/components/icons"
 import { fetchMuseumObjectByImage, fetchObjectsByCountry } from "@/lib/api"
 import { Button } from "@/components/ui/button"
@@ -20,6 +20,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import PlaceCardsSection from "./place-cards-section"
 import ObjectGrid from "@/components/object-grid"
 import ObjectImage from "@/components/object-image"
 import type { MuseumObject } from "@/types"
@@ -297,20 +298,31 @@ export default function ObjectPanel({
     try { localStorage.setItem("exsitu:object-view", next) } catch {}
   }
   const isGrid = objectView === "grid"
+  // Phones: Places, the drill-down as image cards above the objects (remembered per browser).
+  const [placesMode, setPlacesMode] = useState(false)
+  useEffect(() => {
+    try { if (localStorage.getItem("exsitu:places-view") === "1") setPlacesMode(true) } catch {}
+  }, [])
+  const showPlaces = (on: boolean) => {
+    setPlacesMode(on)
+    try { localStorage.setItem("exsitu:places-view", on ? "1" : "0") } catch {}
+  }
   // One Display menu, as on Are.na. Phones: Feed (one per row), Grid (three per row),
   // List. Desktop grid view: Grid (three per row, as beside the map), List.
   // Desktop grid view: Grid (three per row) beside the map card; with the card closed,
   // Grid (four per row) or Dense (the full page's columns).
-  type DisplayKey = "feed" | "grid" | "spacious" | "dense" | "list"
+  type DisplayKey = "feed" | "grid" | "spacious" | "dense" | "list" | "places"
   const displayMode: DisplayKey = !isGrid ? "list"
+    : isMobile && placesMode ? "places"
     : isMobile ? (activeGridColumns === 1 ? "feed" : "grid")
     : !denseGrid ? "grid"
     : activeGridColumns === 4 ? "spacious" : "dense"
-  const showGrid = (n: number | null) => { setGridSize(n); showObjectView("grid") }
-  const listOption = { key: "list" as DisplayKey, label: "List", icon: <List className="w-5 h-5" />, pick: () => showObjectView("list") }
+  const showGrid = (n: number | null) => { setGridSize(n); showObjectView("grid"); showPlaces(false) }
+  const listOption = { key: "list" as DisplayKey, label: "List", icon: <List className="w-5 h-5" />, pick: () => { showObjectView("list"); showPlaces(false) } }
   const displayOptions = isMobile ? [
     { key: "feed" as DisplayKey, label: "Feed", icon: <IconGridSize className="w-5 h-5" columns={1} />, pick: () => showGrid(1) },
     { key: "grid" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={2} />, pick: () => showGrid(2) },
+    { key: "places" as DisplayKey, label: "Places", icon: <MapPin className="w-5 h-5" />, pick: () => { showObjectView("grid"); showPlaces(true) } },
     listOption,
   ] : denseGrid ? [
     { key: "spacious" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={3} />, pick: () => showGrid(4) },
@@ -1588,6 +1600,30 @@ export default function ObjectPanel({
     </>
   )
 
+  const placeCards = (drillLevel === "global" ? groupedOrigins.length > 0 : groupedSites.length > 0) ? (
+    <PlaceCardsSection
+      origins={drillLevel === "global" ? groupedOrigins : undefined}
+      onOriginClick={onOriginClick}
+      onBackToGlobal={onBreadcrumbClick ? () => onBreadcrumbClick("global") : undefined}
+      sites={groupedSites}
+      country={activeCountry}
+      activeSite={activeSite}
+      precisePlaces={precisePlaces}
+      activePrecise={activePrecise}
+      onToggleSite={onToggleSite}
+      onTogglePrecise={onTogglePrecise}
+    />
+  ) : undefined
+
+  // Cards stand in for the objects while there is a level left to open; the objects (single
+  // photos) come when the drill-down ends or there is no grouping.
+  const cardsLeft = !!placeCards && (
+    drillLevel === "global" && !activeCountry ? groupedOrigins.length > 0
+    : activeSite ? precisePlaces.length > 0 && !activePrecise
+    : groupedSites.length > 0
+  )
+  const cardsOnly = cardsLeft && (!isMobile || placesMode)
+
   const sheetInner = (
     <div className="h-full flex flex-col"
       // Grid view: header and grid between the side panel and the map card
@@ -1719,6 +1755,7 @@ export default function ObjectPanel({
           className="flex-1 overflow-auto bg-white"
           style={{ touchAction: "pan-y", overscrollBehaviorY: "contain" }}>
           <ObjectGrid
+            hideObjects={cardsOnly}
             objects={objects}
             onLoadMore={onLoadMore}
             hasMore={hasMore}
@@ -1739,8 +1776,9 @@ export default function ObjectPanel({
               <>
                 {renderMobileInfo("drill")}
                 {renderMobileInfo("summary")}
+                {isMobile && placesMode && placeCards}
               </>
-            ) : undefined}
+            ) : (!isMobile || placesMode ? placeCards : undefined)}
           />
           {/* Links section — paired museum image + wiki link cards */}
           {wikiLinks.length > 0 && (
