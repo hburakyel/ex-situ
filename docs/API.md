@@ -84,6 +84,73 @@ Counts by country / city / institution. Note: currently reflects a 100-object sa
 Single object by inventory number. Known issue (2026-10-04): returns a 500 for
 `VII OA 0237.008`, an object that exists.
 
+## Linked data (Linked Art, Linked Places GeoJSON)
+
+Public `GET`s under `/api/linked-data`. One representation per URL; there is no content
+negotiation and no `.json` suffix. Responses carry `Cache-Control: public, max-age=300`.
+Identifiers are minted from one base URL (`backend/src/api/linked-data/lib/config.js`):
+object `https://exsitu.org/object/{id}`, collection `https://exsitu.org/collection/{slug}`,
+place `https://exsitu.org/place/{country slug}` (a site inside it: `…/place/{country slug}#{site slug}`);
+slugs are those of the site's pages (lower case, accents dropped, hyphens). `{id}` is the numeric
+`museum-objects` id. Parameters are validated; a name containing a URL is refused (400).
+
+### `GET /linked-data/objects/:id`
+[Linked Art](https://linked.art) JSON-LD `HumanMadeObject` (`application/ld+json`). Fields: `id`,
+`_label` (institution and inventory number; titles are not public), `identified_by` (inventory
+number, AAT 300312355), `encountered_by` → `Encounter` → `took_place_at` `Place` (`_label` =
+present-day place label, `defined_by` = WKT `POINT (lon lat)` from `COALESCE(manual, geocoded)`,
+`referred_to_by` note `Point precision: …`), `current_owner` `Group`, `subject_of` → the
+institution's own catalogue page (`source_link`). A record that names several origins gets one
+`Encounter` per origin. Nothing else is emitted: no object type, makers, donors, dates or
+Wikidata ids (the data holds none).
+
+Point precision values: `country` (country centre point, a country or a region the source files as one; not a site), `named_place`, `precise_place`, `cultural_area`, `archaeological_micro_location`, `none`.
+Rows with `review_status = rejected` or `origin_type = invalid` have no `defined_by`; a
+`geocoding_status` other than `ok` and a `review_status` of `verified`/`pending` are stated in the note.
+
+```
+GET /api/linked-data/objects/42
+{"@context":"https://linked.art/ns/v1/linked-art.json","id":"https://exsitu.org/object/42",
+ "type":"HumanMadeObject","_label":"Vorderasiatisches Museum, VA 1234",
+ "identified_by":[{"type":"Identifier","classified_as":[{"id":"http://vocab.getty.edu/aat/300312355",
+   "type":"Type","_label":"Accession Number"}],"content":"VA 1234"}],
+ "encountered_by":[{"type":"Encounter","took_place_at":[{"type":"Place","_label":"Assur",
+   "defined_by":"POINT (43.26 35.458)",
+   "referred_to_by":[{"type":"LinguisticObject","content":"Point precision: named_place (…); reviewed: verified"}],
+   "part_of":[{"type":"Place","_label":"Iraq"}]}]}],
+ "current_owner":[{"type":"Group","id":"https://exsitu.org/collection/vorderasiatisches-museum",
+   "_label":"Vorderasiatisches Museum"}],
+ "subject_of":[{"type":"LinguisticObject","digitally_carried_by":[{"type":"DigitalObject",
+   "access_point":[{"id":"https://recherche.smb.museum/detail/1","type":"DigitalObject"}]}]}]}
+```
+(Abridged: `classified_as` entries and the `Description` note type are left out above.)
+
+### `GET /linked-data/places`
+[Linked Places Format](https://github.com/LinkedPasts/linked-places-format) GeoJSON
+`FeatureCollection` (`application/geo+json`) for one origin place. Params: `country` (required,
+exact, case-insensitive), `site` (the map's Sites-list name; omitted = the country itself),
+`page`, `pageSize` (1–100, default 50). First feature: the place (`properties`: `title`, `country`,
+`point_precision`, `object_count`, `located_object_count`, `institution_count`,
+`review_status_counts`; `names` with former names; the most common point of its objects).
+Further features: holding institutions, largest first (`properties.object_count`), paged;
+`pagination` gives `page, pageSize, pageCount, total`. 404 when nothing matches.
+
+```
+GET /api/linked-data/places?country=Iraq&site=Al-Shirqat
+```
+
+### `GET /linked-data/collections`
+`FeatureCollection` for one holding institution. Params: `institution` (required, exact,
+case-insensitive), `page`, `pageSize` (1–500, default 100). First feature: the institution
+(`object_count`, `located_object_count`, `origin_place_count`); then origin places largest first,
+each with `object_count` and `point_precision` (`country` / `named_place`), paged. It reads the
+map's own per-site table, so only origins with a point are listed. A place of unknown country has
+no `@id`. `site` is the label the map's Sites list shows (present-day name, e.g. `Al-Shirqat`, not `Assur`).
+
+```
+GET /api/linked-data/collections?institution=Vorderasiatisches%20Museum&pageSize=50
+```
+
 ## Not for querying
 
 These change data or need auth — never call them to answer a question:
