@@ -1,0 +1,54 @@
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+import { EntityPage, FactList, LinkList } from "@/components/entity-page"
+import { collectionBySlug, placeGroups } from "@/lib/entity-data"
+import { mapPreviewImage, mapTitle, withSiteName } from "@/lib/map-title"
+import { placeDisplayLabels } from "@/lib/place-label"
+import { siteUrl } from "@/lib/site"
+import { bySlug, slugify } from "@/lib/slug"
+
+export const revalidate = 86400
+
+type Props = { params: Promise<{ slug: string }> }
+
+function describe(group: { count: number; related: { name: string }[] }) {
+  const shown = group.related.slice(0, 3).map((r) => r.name).join(", ")
+  const more = group.related.length > 3 ? ` +${group.related.length - 3}` : ""
+  return `${group.count.toLocaleString("en-US")} artifacts · ${shown}${more}`
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const group = await collectionBySlug((await params).slug)
+  if (!group) return { robots: { index: false } }
+  const title = withSiteName(mapTitle({ institution: group.name })!)
+  const description = describe(group)
+  const url = siteUrl(`/collection/${slugify(group.name)}`)
+  const image = mapPreviewImage({ institution: group.name })
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, siteName: "Ex Situ", type: "website", images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
+  }
+}
+
+export default async function CollectionPage({ params }: Props) {
+  const group = await collectionBySlug((await params).slug)
+  if (!group) notFound()
+  const places = await placeGroups()
+  const labels = placeDisplayLabels(places.map((g) => g.name))
+
+  return (
+    <EntityPage kind="Collection" title={group.name} mapHref={`/map?institution=${encodeURIComponent(group.name)}`}>
+      <FactList rows={[["Artifacts", group.count.toLocaleString("en-US")], ["Places of origin", String(group.related.length)]]} />
+      <LinkList
+        heading="From"
+        items={group.related.flatMap((r) => {
+          const place = bySlug(places, slugify(r.name))
+          return place ? [{ href: `/place/${slugify(place.name)}`, label: labels.get(place.name) ?? place.name, count: r.count }] : []
+        })}
+      />
+    </EntityPage>
+  )
+}

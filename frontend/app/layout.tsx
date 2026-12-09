@@ -3,6 +3,7 @@ import type React from "react"
 import ClientMapLibreCSS from "@/components/client-maplibre-css"
 import AnalyticsScript from "@/components/analytics-script"
 import { Noto_Sans_Mono } from "next/font/google"
+import { SITE_URL } from "@/lib/site"
 import { MAP_DEFAULT_TITLE, SITE_PREVIEW_IMAGE } from "@/lib/map-title"
 
 // The map labels are Noto Sans Mono Regular (lib/protomaps-dark-style.ts); the
@@ -22,7 +23,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={notoSansMono.variable} suppressHydrationWarning>
       <head>
-        {/* Tells Google the site's name; without it the result header falls back to the domain ("exsitu.app"). */}
+        {/* Tells Google the site's name; without it the result header falls back to the domain (the domain). */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -30,7 +31,7 @@ export default function RootLayout({
               "@context": "https://schema.org",
               "@type": "WebSite",
               name: "Ex Situ",
-              url: "https://exsitu.app/",
+              url: `${SITE_URL}/`,
             }),
           }}
         />
@@ -63,13 +64,13 @@ export default function RootLayout({
 }
 
 export const metadata = {
-  metadataBase: new URL('https://exsitu.app'),
+  metadataBase: new URL(SITE_URL),
   title: MAP_DEFAULT_TITLE,
   description: 'Explore the global spatial index of cultural artifacts. Browse provenance arcs by place, time, and collection on an interactive map.',
   openGraph: {
     title: MAP_DEFAULT_TITLE,
     description: 'Explore the global spatial index of cultural artifacts. Browse provenance arcs by place, time, and collection on an interactive map.',
-    url: 'https://exsitu.app',
+    url: SITE_URL,
     siteName: 'Ex Situ',
     type: 'website',
     images: [SITE_PREVIEW_IMAGE],
