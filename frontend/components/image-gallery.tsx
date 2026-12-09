@@ -108,9 +108,11 @@ export default function ImageGallery({
   // photo as drawn (contain-fitted into the free area), not pinned to the bottom of the panel.
   const areaRef = useRef<HTMLDivElement>(null)
   const captionRef = useRef<HTMLDivElement>(null)
-  const [fit, setFit] = useState<{ w: number; h: number } | null>(null)
+  const [fit, setFit] = useState<{ w: number; h: number; aw: number } | null>(null)
   // Side space only when the photo fills the panel width (landscape); a portrait photo keeps the caption flush with its own edge.
   const fullWidth = !fit || fit.w >= (areaRef.current?.clientWidth ?? 0) - 2
+  // The caption is exactly as wide as the photo (never wider); only a very narrow photo gets a little more room.
+  const capW = fit ? Math.max(fit.w, Math.min(180, fit.aw - 16)) : undefined
   const recomputeFit = useCallback(() => {
     const area = areaRef.current
     const img = area?.querySelector<HTMLImageElement>(".gallery-image-bg img")
@@ -120,8 +122,8 @@ export default function ImageGallery({
     const ch = area.clientHeight - capH
     if (cw <= 0 || ch <= 0) return
     const scale = Math.min(cw / img.naturalWidth, ch / img.naturalHeight)
-    const next = { w: Math.round(img.naturalWidth * scale), h: Math.round(img.naturalHeight * scale) }
-    setFit((cur) => (cur && Math.abs(cur.w - next.w) < 2 && Math.abs(cur.h - next.h) < 2 ? cur : next))
+    const next = { w: Math.round(img.naturalWidth * scale), h: Math.round(img.naturalHeight * scale), aw: cw }
+    setFit((cur) => (cur && Math.abs(cur.w - next.w) < 2 && Math.abs(cur.h - next.h) < 2 && cur.aw === next.aw ? cur : next))
   }, [])
   // A new photo: forget the old photo's size, so the caption waits for the new one instead of jumping.
   useEffect(() => { setFit(null) }, [currentObjectId])
@@ -422,7 +424,7 @@ export default function ImageGallery({
             </>
           )}
 
-          <div style={{ display: "flex", flexDirection: "column", width: fit ? fit.w : "100%", minWidth: "min(100%, 280px)", height: fit ? undefined : "100%", maxWidth: "100%" }}>
+          <div style={{ display: "flex", flexDirection: "column", width: fit ? fit.w : "100%", height: fit ? undefined : "100%", maxWidth: "100%" }}>
           <div style={{ position: "relative", width: "100%", height: fit ? fit.h : undefined, flex: fit ? "0 0 auto" : "1 1 auto", minHeight: 0 }}>
           {/* While the full-size image loads, show the grid thumbnail (already in
               the browser cache from the grid) instead of an empty frame. */}
@@ -483,12 +485,11 @@ export default function ImageGallery({
             </div>
           )}
           </div>
-        <div ref={captionRef} style={{ visibility: imageError || (!isLoading && fit) ? "visible" : "hidden", padding: fullWidth ? "4px 16px 6px" : "4px 0 6px", boxSizing: "border-box", backgroundColor: "white", color: "#2a2a2a", fontSize: "8px", lineHeight: "normal" }}>
-          {/* Like the two halves of a postcard: Ex Situ and the journey on the left, the image credit on the right. */}
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "4px 12px", overflowWrap: "anywhere" }}>
-          <div style={{ flex: "1 1 110px", minWidth: 0 }}>
-          <div>Ex Situ</div>
-          <div className="break-words">
+        <div ref={captionRef} style={{ width: capW, visibility: imageError || (!isLoading && fit) ? "visible" : "hidden", padding: fullWidth ? "4px 16px 6px" : "4px 0 6px", boxSizing: "border-box", backgroundColor: "white", color: "#2a2a2a", fontSize: "9px", lineHeight: "normal" }}>
+          {/* One running line, as small as the old credit: Ex Situ · journey · time · credit · Correction. */}
+          <div style={{ overflowWrap: "anywhere", fontSize: "9px" }}>
+          <span style={{ fontSize: "9px", color: "#2a2a2a" }}>Ex Situ · </span>
+          <span style={{ fontSize: "9px", color: "#2a2a2a" }}>
             {(() => {
               const at = currentObject.attributes
               // Precise place, then the present-day site and its former name:
@@ -500,17 +501,16 @@ export default function ImageGallery({
               return (
                 <>
                   {from}
-                  {from && to && <IconArrowRight className="inline-block mx-1 align-[-1px]" style={{ width: "1.1em", height: "1.1em" }} aria-label="to" />}
+                  {from && to && <IconArrowRight className="inline-block mx-1 align-[-1px]" style={{ fontSize: "9px", color: "#2a2a2a", width: "1.1em", height: "1.1em" }} aria-label="to" />}
                   {to}
                   {/* A short time stays on one line; a long one ("Qajar dynasty (1796–1925),
                       dated …") wraps inside the frame. */}
-                  {time && <div className={time.length <= 24 ? "whitespace-nowrap" : undefined}>{time}</div>}
+                  {time && <>{route && <span style={{ fontSize: "9px", color: "#2a2a2a" }}>{" · "}</span>}<span className={time.length <= 24 ? "whitespace-nowrap" : undefined} style={{ fontSize: "9px", color: "#2a2a2a" }}>{time}</span></>}
                 </>
               )
             })()}
-          </div>
-          </div>
-          <div style={{ flex: "1 1 110px", minWidth: 0, borderLeft: "1px solid #d4d4d4", paddingLeft: "12px" }}>
+          </span>
+          <span style={{ fontSize: "9px", color: "#2a2a2a" }}>{" · "}</span>
           {(() => {
             // Image credit as each museum states it for its images (audited 2026-10-07):
             // - SMB: the licence search.smb.museum states for the image (image_rights), else
@@ -548,18 +548,18 @@ export default function ImageGallery({
                 : CREDITS[institution]
                   || (rightsText ? `${isPublicDomain(rights) ? "" : "© "}${institution} · ${rightsText}` : "")
                   || (institution ? `© ${institution}` : "")
-            const style = { color: "#2a2a2a", textDecoration: "none" }
+            const style = { fontSize: "9px", color: "#2a2a2a", textDecoration: "none" }
 
             // One line always: the institution name shrinks with an ellipsis, the licence stays whole.
-            const linkText = { color: "#2a2a2a" }
+            const linkText = { fontSize: "9px", color: "#2a2a2a" }
             const parts = (credit || "View source").split(" · ")
             const licence = parts.length > 1 ? parts.pop() : ""
             const creditName = parts.join(" · ")
             if (sourceUrl) {
               return (
-                <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline" title={credit} style={{ color: "#2a2a2a" }} onClick={() => trackOutbound(sourceUrl, "credit")}>
+                <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline" title={credit} style={{ fontSize: "9px", color: "#2a2a2a" }} onClick={() => trackOutbound(sourceUrl, "credit")}>
                   <span style={linkText}>{creditName}</span>
-                  {licence && <span style={{ ...linkText, display: "block" }}>{licence}</span>}
+                  {licence && <span style={linkText}>{" · "}{licence}</span>}
                 </a>
               )
             }
@@ -567,19 +567,19 @@ export default function ImageGallery({
             return null
           })()}
           {!String(currentObject.id).startsWith("wiki-") && (
-            <div>
+            <span style={{ fontSize: "9px", color: "#2a2a2a" }}>
+              {" · "}
               <a
                 href={artifactCorrectionUrl({ id: currentObject.id, ...currentObject.attributes })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:underline"
-                style={{ color: "#2a2a2a" }}
+                style={{ fontSize: "9px", color: "#2a2a2a" }}
               >
-                Correction<ArrowUpRight stroke="currentColor" aria-hidden="true" style={{ display: "inline-block", width: "1.2em", height: "1.2em", marginLeft: "2px", verticalAlign: "-0.2em" }} />
+                Correction<ArrowUpRight stroke="currentColor" aria-hidden="true" style={{ fontSize: "9px", color: "#2a2a2a", display: "inline-block", width: "1.2em", height: "1.2em", marginLeft: "2px", verticalAlign: "-0.2em" }} />
               </a>
-            </div>
+            </span>
           )}
-          </div>
           </div>
         </div>
           </div>
