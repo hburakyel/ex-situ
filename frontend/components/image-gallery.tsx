@@ -490,7 +490,7 @@ export default function ImageGallery({
           const pageUrl = getLinkUrl()
           const showLink = !!pageUrl && /^https?:\/\//i.test(pageUrl)
           if (!showLink) return null
-          const bar = "text-link flex w-full items-center gap-3 h-11 px-4 rounded-md border border-[hsl(var(--link)/0.4)] bg-white shadow-sm hover:bg-blue-50 transition-colors text-left"
+          const bar = "text-link flex w-full items-center gap-3 h-11 px-4 rounded-md border border-black bg-white shadow-sm hover:bg-blue-50 transition-colors text-left"
           return (
             <div className="px-4 pt-2 pb-1 bg-white ">
               {showLink && (
