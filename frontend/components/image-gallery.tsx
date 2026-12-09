@@ -8,7 +8,7 @@ import { originFromLabel } from "@/lib/place-label"
 import { Button } from "@/components/ui/button"
 import type { MuseumObject } from "../types"
 import ObjectImage from "@/components/object-image"
-import { Check, Globe, Quote, ArrowUpRight, MoreHorizontal } from "lucide-react"
+import { Check, Globe, Quote, ArrowUpRight, MoreHorizontal, Pencil } from "lucide-react"
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { INSTITUTION_CITIES } from "@/hooks/use-unified-search"
 import { LARGE_WIDTH, THUMB_WIDTH, resolveImageSrc } from "@/lib/image-src"
@@ -110,6 +110,8 @@ export default function ImageGallery({
   const captionRef = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState<{ w: number; h: number; aw: number } | null>(null)
   // The caption is exactly as wide as the photo (never wider); only a very narrow photo gets a little more room.
+  // A photo that fills the panel runs edge to edge, so its caption is inset; a narrower photo (portrait) keeps the caption flush with its own edge.
+  const fullWidth = !fit || fit.w >= fit.aw - 2
   const capW = fit ? Math.max(fit.w, Math.min(180, fit.aw - 16)) : undefined
   const recomputeFit = useCallback(() => {
     const area = areaRef.current
@@ -382,7 +384,7 @@ export default function ImageGallery({
                       window.open(artifactCorrectionUrl({ id: currentObject.id, ...currentObject.attributes }), "_blank", "noopener,noreferrer")
                     }}
                   >
-                    <ArrowUpRight className="h-4 w-4" /> Correction
+                    <Pencil className="h-4 w-4" /> Correction
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -492,10 +494,13 @@ export default function ImageGallery({
             </div>
           )}
           </div>
-        <div ref={captionRef} style={{ width: capW, visibility: imageError || (!isLoading && fit) ? "visible" : "hidden", padding: "4px 0 6px", boxSizing: "border-box", backgroundColor: "white", color: "#2a2a2a", fontSize: "9px", lineHeight: "normal" }}>
+        <div ref={captionRef} style={{ width: capW, visibility: imageError || (!isLoading && fit) ? "visible" : "hidden", padding: fullWidth ? "4px 16px 6px" : "4px 0 6px", boxSizing: "border-box", backgroundColor: "white", color: "#2a2a2a", fontSize: "9px", lineHeight: "normal" }}>
           {/* One running line, as small as the old credit: Ex Situ · journey · time · credit · Correction. */}
-          <div style={{ overflowWrap: "anywhere", fontSize: "9px" }}>
-          <span style={{ fontSize: "9px", color: "#2a2a2a" }}>Ex Situ · </span>
+          {/* The mark stands apart, behind a hairline, so the credit reads as the museum's alone. */}
+          <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "9px" }}>
+          <span style={{ flexShrink: 0, fontSize: "9px", color: "#2a2a2a", paddingRight: "10px", borderRight: "1px solid #d4d4d4" }}>Ex Situ</span>
+          <div style={{ minWidth: 0, flex: "1 1 auto", overflowWrap: "anywhere", fontSize: "9px" }}>
+          {currentObject.attributes.inventory_number && <span style={{ fontSize: "9px", color: "#2a2a2a" }}>{currentObject.attributes.inventory_number}{" · "}</span>}
           <span style={{ fontSize: "9px", color: "#2a2a2a" }}>
             {(() => {
               const at = currentObject.attributes
@@ -574,9 +579,11 @@ export default function ImageGallery({
             return null
           })()}
           </div>
+          </div>
         </div>
           </div>
         </div>
+
 
 
 
@@ -588,22 +595,20 @@ export default function ImageGallery({
           const bar = "text-link flex w-full items-center gap-3 h-11 px-4 rounded-md border border-input bg-white shadow-sm hover:bg-accent transition-colors text-left"
           return (
             <div className="px-4 pt-3 pb-4 bg-white ">
-              {showLink && (
-                <a
-                  href={pageUrl!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={bar}
-                  style={{ color: "hsl(var(--link))" }}
-                  title={pageUrl!}
-                  aria-label={`Open the institution's page: ${pageUrl}`}
-                  onClick={() => trackOutbound(pageUrl, "link_bar")}
-                >
-                  <Globe className="h-5 w-5 flex-shrink-0" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate text-sm" style={{ color: "hsl(var(--link))" }}>{pageUrl}</span>
-                  <ArrowUpRight className="h-5 w-5 flex-shrink-0" stroke="hsl(var(--link))" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
-                </a>
-              )}
+              <a
+                href={pageUrl!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={bar}
+                style={{ color: "hsl(var(--link))" }}
+                title={pageUrl!}
+                aria-label={`Open the institution's page: ${pageUrl}`}
+                onClick={() => trackOutbound(pageUrl, "link_bar")}
+              >
+                <Globe className="h-5 w-5 flex-shrink-0" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate text-sm" style={{ color: "hsl(var(--link))" }}>{pageUrl}</span>
+                <ArrowUpRight className="h-5 w-5 flex-shrink-0" stroke="hsl(var(--link))" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
+              </a>
             </div>
           )
         })()}
