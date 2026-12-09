@@ -555,7 +555,8 @@ export function FilterChips({
   return (
     <div className={`flex flex-wrap items-center gap-1 ${className ?? ""}`}>
       {facetedFilters.countries.map(c => chip(`c-${c}`, c, () => removeFilter("countries", c), place, "hover:bg-blue-100"))}
-      {facetedFilters.cities.map(c => chip(`s-${c}`, c, () => removeFilter("cities", c), place, "hover:bg-blue-100"))}
+      {/* The country's own "No site" group carries the country's name: one chip, not two. */}
+      {facetedFilters.cities.filter(c => !facetedFilters.countries.some(k => k.trim().toLowerCase() === c.trim().toLowerCase())).map(c => chip(`s-${c}`, c, () => removeFilter("cities", c), place, "hover:bg-blue-100"))}
       {precisePlace && chip("p", precisePlace.name, () => onTogglePrecise?.(precisePlace), place, "hover:bg-blue-100")}
       {facetedFilters.institutions.map(c => chip(`i-${c}`, c, () => removeFilter("institutions", c), "bg-orange-50 text-orange-700", "hover:bg-orange-100"))}
       {facetedFilters.era && chip("era", facetedFilters.era.label, () => removeEraFilter?.(), time, "hover:bg-gray-100")}

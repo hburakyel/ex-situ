@@ -485,34 +485,7 @@ export default function ImageGallery({
         </div>
 
 
-        {/* The institution's own page: the full width, white with the link-blue text. */}
-        {(() => {
-          const pageUrl = getLinkUrl()
-          const showLink = !!pageUrl && /^https?:\/\//i.test(pageUrl)
-          if (!showLink) return null
-          const bar = "text-link flex w-full items-center gap-3 h-11 px-4 rounded-md border border-input bg-white shadow-sm hover:bg-accent transition-colors text-left"
-          return (
-            <div className="px-4 pt-2 pb-1 bg-white ">
-              {showLink && (
-                <a
-                  href={pageUrl!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={bar}
-                  style={{ color: "hsl(var(--link))" }}
-                  title={pageUrl!}
-                  aria-label={`Open the institution's page: ${pageUrl}`}
-                  onClick={() => trackOutbound(pageUrl, "link_bar")}
-                >
-                  <Globe className="h-5 w-5 flex-shrink-0" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate text-sm" style={{ color: "hsl(var(--link))" }}>{pageUrl}</span>
-                </a>
-              )}
-            </div>
-          )
-        })()}
-
-        {/* Site mark — bottom left; image credit, then the correction link — bottom right */}
+        {/* Straight under the photo: the site mark and the image credit, one quiet line. */}
         <div style={{ padding: "4px 16px 6px", backgroundColor: "white", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
           <span style={{ color: "#2a2a2a", fontSize: "9px", whiteSpace: "nowrap", flexShrink: 0 }}>
             Ex Situ
@@ -589,6 +562,33 @@ export default function ImageGallery({
           )}
           </span>
         </div>
+
+        {/* The institution's own page: the full width, white with the link-blue text. */}
+        {(() => {
+          const pageUrl = getLinkUrl()
+          const showLink = !!pageUrl && /^https?:\/\//i.test(pageUrl)
+          if (!showLink) return null
+          const bar = "text-link flex w-full items-center gap-3 h-11 px-4 rounded-md border border-input bg-white shadow-sm hover:bg-accent transition-colors text-left"
+          return (
+            <div className="px-4 pt-2 pb-1 bg-white ">
+              {showLink && (
+                <a
+                  href={pageUrl!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={bar}
+                  style={{ color: "hsl(var(--link))" }}
+                  title={pageUrl!}
+                  aria-label={`Open the institution's page: ${pageUrl}`}
+                  onClick={() => trackOutbound(pageUrl, "link_bar")}
+                >
+                  <Globe className="h-5 w-5 flex-shrink-0" style={{ color: "hsl(var(--link))" }} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate text-sm" style={{ color: "hsl(var(--link))" }}>{pageUrl}</span>
+                </a>
+              )}
+            </div>
+          )
+        })()}
       </div>
     </>
   )

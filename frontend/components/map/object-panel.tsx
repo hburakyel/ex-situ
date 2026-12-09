@@ -1772,7 +1772,8 @@ export default function ObjectPanel({
             isFullscreen={denseGrid}
             panelSize={denseGrid ? 100 : 40}
             mobileColumns={2}
-            columns={unifiedPanel || denseGrid ? activeGridColumns : null}
+            // Group view on a phone: the objects at the end of the drill-down are two to a row, never one big photo.
+            columns={isMobile && placesMode ? 2 : unifiedPanel || denseGrid ? activeGridColumns : null}
             view={isGrid ? "grid" : "list"}
             // Map card: 40dvh + its 12px bottom margin + safe area, plus a 12px gap.
             bottomInset={isMobile && MOBILE_FULL_SCREEN && mapOpen ? "calc(40dvh + 24px + env(safe-area-inset-bottom))" : undefined}
