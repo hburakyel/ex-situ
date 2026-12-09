@@ -266,18 +266,19 @@ export default function ObjectPanel({
   const denseGrid = containerSize === "expanded" && (unifiedPanel || (gridView && gridMapHidden))
   const [showCopied, setShowCopied] = useState(false)
   // Grid density: null = the responsive default; otherwise a fixed column count
-  // (remembered per browser): 1 (Feed) or 3 (Grid) on phones, 4 (Spacious) on desktop.
+  // (remembered per browser): 1 (Feed) or 2 (Grid) on phones, 4 (Spacious) on desktop.
   const [gridColumns, setGridColumns] = useState<number | null>(null)
   useEffect(() => {
     try {
       const saved = Number(localStorage.getItem("exsitu:grid-columns"))
-      if (saved === 1 || saved === 3 || saved === 4) setGridColumns(saved)
+      if (saved === 1 || saved === 2 || saved === 4) setGridColumns(saved)
+      else if (saved === 3) setGridColumns(2) // phones used to have 3 per row
     } catch {}
   }, [])
   // A value saved on the other kind of screen is ignored.
   // Desktop: 4 (Spacious) only where the grid has the page to itself (map card closed).
   const activeGridColumns = isMobile
-    ? (gridColumns === 1 || gridColumns === 3 ? gridColumns : null)
+    ? (gridColumns === 1 || gridColumns === 2 ? gridColumns : null)
     : (denseGrid && gridColumns === 4 ? 4 : null)
   const setGridSize = (n: number | null) => {
     setGridColumns(n)
@@ -309,7 +310,7 @@ export default function ObjectPanel({
   const listOption = { key: "list" as DisplayKey, label: "List", icon: <List className="w-5 h-5" />, pick: () => showObjectView("list") }
   const displayOptions = isMobile ? [
     { key: "feed" as DisplayKey, label: "Feed", icon: <IconGridSize className="w-5 h-5" columns={1} />, pick: () => showGrid(1) },
-    { key: "grid" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={3} />, pick: () => showGrid(3) },
+    { key: "grid" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={2} />, pick: () => showGrid(2) },
     listOption,
   ] : denseGrid ? [
     { key: "spacious" as DisplayKey, label: "Grid", icon: <IconGridSize className="w-5 h-5" columns={3} />, pick: () => showGrid(4) },
@@ -1638,6 +1639,10 @@ export default function ObjectPanel({
         ) : (
           // Grid view, side panel closed: the count clears the button that opens it.
           <div className="sticky top-0 z-30 flex flex-row items-start bg-white" style={gridView && sideCollapsed ? { paddingLeft: "var(--closed-side-room)" } : undefined}>
+            {/* Side panel closed (map or grid view): its "Ex Situ" name moves beside the count, on the same baseline. */}
+            {sideCollapsed && (
+              <span className={`shrink-0 pt-3 ${gridView ? "" : "pl-4"} text-sm leading-normal font-medium text-black`}>Ex Situ</span>
+            )}
             <div className="flex-1 min-w-0">
               <InfoPanel
                 isMobile={isMobile}
@@ -1727,7 +1732,7 @@ export default function ObjectPanel({
             // three per row beside the map.
             isFullscreen={denseGrid}
             panelSize={denseGrid ? 100 : 40}
-            mobileColumns={3}
+            mobileColumns={2}
             columns={unifiedPanel || denseGrid ? activeGridColumns : null}
             view={isGrid ? "grid" : "list"}
             // Map card: 40dvh + its 12px bottom margin + safe area, plus a 12px gap.

@@ -8,7 +8,7 @@ import { originFromLabel } from "@/lib/place-label"
 import { Button } from "@/components/ui/button"
 import type { MuseumObject } from "../types"
 import ObjectImage from "@/components/object-image"
-import { Check, Link2, Quote } from "lucide-react"
+import { Check, ExternalLink, Globe, Link2, Quote } from "lucide-react"
 import { INSTITUTION_CITIES } from "@/hooks/use-unified-search"
 import { LARGE_WIDTH, THUMB_WIDTH, resolveImageSrc } from "@/lib/image-src"
 import { isWithdrawn, withdrawnSourceUrl } from "@/lib/withdrawn"
@@ -498,6 +498,30 @@ export default function ImageGallery({
           )}
         </div>
 
+
+        {/* The institution's own page for this artifact: one bar, the full width, link blue. */}
+        {(() => {
+          const pageUrl = getLinkUrl()
+          if (!pageUrl || !/^https?:\/\//i.test(pageUrl)) return null
+          return (
+            <div className="px-4 pt-2 pb-1 bg-white">
+              <a
+                href={pageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 h-11 px-4 rounded-md border border-gray-200 bg-white shadow-sm hover:bg-gray-50 transition-colors"
+                style={{ color: "hsl(var(--link))" }}
+                title={pageUrl}
+                aria-label={`Open the institution's page: ${pageUrl}`}
+                onClick={() => trackOutbound(pageUrl, "link_bar")}
+              >
+                <Globe className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate text-sm">{pageUrl}</span>
+                <ExternalLink className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              </a>
+            </div>
+          )
+        })()}
 
         {/* Site mark — bottom left; image credit, then the correction link — bottom right */}
         <div style={{ padding: "4px 16px 6px", backgroundColor: "white", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
