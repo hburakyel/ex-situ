@@ -2,13 +2,13 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react"
 import { ChevronLeftIcon, ChevronRightIcon } from "@radix-ui/react-icons"
-import { IconSource, IconClose, IconArrowRight } from "@/components/icons"
+import { IconClose, IconArrowRight } from "@/components/icons"
 import { displayObjectDate } from "@/lib/object-date"
 import { originFromLabel } from "@/lib/place-label"
 import { Button } from "@/components/ui/button"
 import type { MuseumObject } from "../types"
 import ObjectImage from "@/components/object-image"
-import { Check, ExternalLink, Globe, Link2, Quote } from "lucide-react"
+import { Check, Globe, Quote } from "lucide-react"
 import { INSTITUTION_CITIES } from "@/hooks/use-unified-search"
 import { LARGE_WIDTH, THUMB_WIDTH, resolveImageSrc } from "@/lib/image-src"
 import { isWithdrawn, withdrawnSourceUrl } from "@/lib/withdrawn"
@@ -45,7 +45,6 @@ export default function ImageGallery({
   const startsWithImage = hasImageUrl(objects[initialIndex]?.attributes?.img_url)
   const [imageError, setImageError] = useState(!startsWithImage)
   const [isLoading, setIsLoading] = useState(startsWithImage && !loadedImages.has(objects[initialIndex].attributes.img_url!))
-  const [linkCopied, setLinkCopied] = useState(false)
   const [citeCopied, setCiteCopied] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const touchStartX = useRef<number | null>(null)
@@ -300,69 +299,6 @@ export default function ImageGallery({
             >
               <ChevronRightIcon className="h-5 w-5 text-gray-500" />
             </Button>
-            {(() => {
-              const rawId = currentObject.id
-              const numId = Number(rawId)
-              const hasValidId = rawId && !String(rawId).startsWith('wiki-') && !isNaN(numId) && numId > 0
-              return hasValidId ? (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  title={linkCopied ? "Copied!" : "Copy link"}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    const url = `${window.location.origin}/artifact/${rawId}`
-                    track("share_click", { target: "artifact", id: String(rawId) })
-                    navigator.clipboard.writeText(url).catch(() => {})
-                    setLinkCopied(true)
-                    setTimeout(() => setLinkCopied(false), 2000)
-                  }}
-                >
-                  {linkCopied
-                    ? <Check className="h-5 w-5 text-green-500" />
-                    : <Link2 className="h-5 w-5 text-gray-500" />}
-                </Button>
-              ) : null
-            })()}
-            {Number(currentObject.id) > 0 && !String(currentObject.id).startsWith('wiki-') && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                title={citeCopied ? "Citation copied!" : "Copy citation"}
-                onClick={async (e) => {
-                  e.stopPropagation()
-                  track("share_click", { target: "citation", id: String(currentObject.id) })
-                  if (await copyText(citationText({ id: currentObject.id, ...currentObject.attributes }))) {
-                    setCiteCopied(true)
-                    setTimeout(() => setCiteCopied(false), 2000)
-                  }
-                }}
-              >
-                {citeCopied
-                  ? <Check className="h-5 w-5 text-green-500" />
-                  : <Quote className="h-5 w-5 text-gray-500" />}
-              </Button>
-            )}
-            {getLinkUrl() && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  const url = getLinkUrl()
-                  if (url) {
-                    trackOutbound(url, "button")
-                    window.open(url, "_blank", "noopener,noreferrer")
-                  }
-                }}
-                className="h-8 w-8"
-                title="View Source"
-              >
-                <IconSource className="h-5 w-5 text-gray-500" />
-              </Button>
-            )}
             <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8" aria-label="Close gallery">
               <IconClose className="h-5 w-5 text-gray-500" />
             </Button>
@@ -499,26 +435,51 @@ export default function ImageGallery({
         </div>
 
 
-        {/* The institution's own page for this artifact: one bar, the full width, link blue. */}
+        {/* The institution's own page and the citation: two bars, the full width, link blue. */}
         {(() => {
           const pageUrl = getLinkUrl()
-          if (!pageUrl || !/^https?:\/\//i.test(pageUrl)) return null
+          const showLink = !!pageUrl && /^https?:\/\//i.test(pageUrl)
+          const showCite = Number(currentObject.id) > 0 && !String(currentObject.id).startsWith("wiki-")
+          if (!showLink && !showCite) return null
+          const bar = "flex w-full items-center gap-3 h-11 px-4 rounded-md border border-gray-200 bg-white shadow-sm hover:bg-gray-50 transition-colors text-left"
+          const cite = showCite ? citationText({ id: currentObject.id, ...currentObject.attributes }) : ""
           return (
-            <div className="px-4 pt-2 pb-1 bg-white">
-              <a
-                href={pageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-3 h-11 px-4 rounded-md border border-gray-200 bg-white shadow-sm hover:bg-gray-50 transition-colors"
-                style={{ color: "hsl(var(--link))" }}
-                title={pageUrl}
-                aria-label={`Open the institution's page: ${pageUrl}`}
-                onClick={() => trackOutbound(pageUrl, "link_bar")}
-              >
-                <Globe className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate text-sm">{pageUrl}</span>
-                <ExternalLink className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-              </a>
+            <div className="px-4 pt-2 pb-1 bg-white flex flex-col gap-2">
+              {showLink && (
+                <a
+                  href={pageUrl!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={bar}
+                  style={{ color: "hsl(var(--link))" }}
+                  title={pageUrl!}
+                  aria-label={`Open the institution's page: ${pageUrl}`}
+                  onClick={() => trackOutbound(pageUrl, "link_bar")}
+                >
+                  <Globe className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate text-sm">{pageUrl}</span>
+                </a>
+              )}
+              {showCite && (
+                <button
+                  type="button"
+                  className={bar}
+                  style={{ color: "hsl(var(--link))" }}
+                  title={citeCopied ? "Citation copied" : cite}
+                  aria-label="Copy citation"
+                  onClick={async (e) => {
+                    e.stopPropagation()
+                    track("share_click", { target: "citation", id: String(currentObject.id) })
+                    if (await copyText(cite)) {
+                      setCiteCopied(true)
+                      setTimeout(() => setCiteCopied(false), 2000)
+                    }
+                  }}
+                >
+                  {citeCopied ? <Check className="h-5 w-5 flex-shrink-0" aria-hidden="true" /> : <Quote className="h-5 w-5 flex-shrink-0" aria-hidden="true" />}
+                  <span className="min-w-0 flex-1 truncate text-sm">{citeCopied ? "Citation copied" : cite}</span>
+                </button>
+              )}
             </div>
           )
         })()}
@@ -576,7 +537,7 @@ export default function ImageGallery({
               return (
                 <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="text-link" title={credit} style={{ fontSize: style.fontSize, display: "flex", justifyContent: "flex-end", minWidth: 0, whiteSpace: "nowrap" }} onClick={() => trackOutbound(sourceUrl, "credit")}>
                   <span style={{ ...linkText, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{creditName}</span>
-                  <span style={{ ...linkText, flexShrink: 0 }}>{licence ? ` · ${licence}` : ""} ↗</span>
+                  <span style={{ ...linkText, flexShrink: 0 }}>{licence ? ` · ${licence}` : ""}</span>
                 </a>
               )
             }
@@ -593,7 +554,7 @@ export default function ImageGallery({
                 className="text-link"
                 style={{ fontSize: "9px" }}
               >
-                Correction ↗
+                Correction
               </a>
             </span>
           )}
