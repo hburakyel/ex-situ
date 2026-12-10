@@ -61,8 +61,8 @@ export function PlaceCard({
       title={(count ?? hoverCount) !== undefined ? `${label} · ${(count ?? hoverCount)!.toLocaleString("en-US")}` : label}
       className="group flex w-full min-w-0 flex-col items-stretch gap-1.5 text-left focus-visible:outline-none"
     >
-      <div className={`${CARD_FRAME} ${muted ? "!bg-gray-100/70" : ""} aspect-square overflow-hidden p-2 group-hover:ring-2 group-hover:ring-blue-500 group-focus-visible:ring-2 group-focus-visible:ring-blue-500 ${active ? "ring-2 ring-blue-500" : ""}`}>
-        <div className="grid h-full w-full gap-1.5" style={GRID_2X2}>
+      <div className={`${CARD_FRAME} ${muted ? "!bg-gray-100/70" : ""} relative aspect-square overflow-hidden group-hover:ring-2 group-hover:ring-blue-500 group-focus-visible:ring-2 group-focus-visible:ring-blue-500 ${active ? "ring-2 ring-blue-500" : ""}`}>
+        <div className="absolute grid gap-1.5" style={{ ...GRID_2X2, inset: 8 }}>
           <div className="relative min-h-0 min-w-0 overflow-hidden rounded-lg"><Tile src={a} /></div>
           <div className="relative min-h-0 min-w-0 overflow-hidden rounded-lg"><Tile src={b} /></div>
           <div className="relative min-h-0 min-w-0 overflow-hidden rounded-lg"><Tile src={c} /></div>
@@ -146,7 +146,7 @@ function LazyPlaceCard({ item, active }: { item: PlaceCardItem; active: boolean 
 /** Two cards per row inside the side panel; images load as each card comes into view. */
 export function PlaceCardGrid({ items, activeKey, columns = 2, minWidth, phone }: { items: PlaceCardItem[]; activeKey?: string | null; columns?: number; /** At least this wide (two to a row on a phone), and at most four to a row; overrides columns. */ minWidth?: number; /** Phones: always two to a row. */ phone?: boolean }) {
   return (
-    <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: phone ? "repeat(2, minmax(0, 1fr))" : minWidth ? `repeat(auto-fill, minmax(max(min(${minWidth}px, calc(50% - 12px)), 23%), 1fr))` : `repeat(${columns}, minmax(0, 1fr))` }}>
+    <div className="grid" style={{ columnGap: 16, rowGap: 21, gridTemplateColumns: phone ? "repeat(2, minmax(0, 1fr))" : minWidth ? `repeat(auto-fill, minmax(max(min(${minWidth}px, calc(50% - 16px)), 23%), 1fr))` : `repeat(${columns}, minmax(0, 1fr))` }}>
       {items.map((item) => (
         <LazyPlaceCard key={item.key} item={item} active={activeKey === item.key} />
       ))}
