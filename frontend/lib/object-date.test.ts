@@ -24,6 +24,20 @@ describe("displayObjectDate", () => {
     expect(displayObjectDate("vor 1880")).toBe("before 1880")
   })
 
+  it("keeps the era apart from the century when the source has no space", () => {
+    expect(displayObjectDate("2. Jh.v.Chr.")).toBe("2nd century BCE")
+  })
+
+  it("shows the museum's English dating instead of German plus English", () => {
+    expect(displayObjectDate("19. Jh.; Datierung engl.: 19th century")).toBe("19th century")
+    expect(displayObjectDate("Inka 1450 - 1550; Datierung engl.: Inca 1450 - 1550")).toBe("Inca 1450–1550")
+  })
+
+  it("drops museum-digital's bracketed range notes after the dating", () => {
+    expect(displayObjectDate("2. Viertel 2. Jh.v.Chr. (1. Hälfte 2. Jh.v.Chr. -] 2. Jh.v.Chr. -] Datierung nach Jahrhunderten)"))
+      .toBe("second quarter of the 2nd century BCE")
+  })
+
   it("leaves English and unknown values alone", () => {
     expect(displayObjectDate("1450-1550")).toBe("1450–1550")
     expect(displayObjectDate("ca. 1st century BCE")).toBe("c. 1st century BCE")

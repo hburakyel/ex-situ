@@ -13,6 +13,8 @@ const ordinal = (n: number) => `${n}${ORDINAL_SUFFIX(n)}`
 const PART_WORDS: Record<string, string> = { "1": "first", "2": "second", "3": "third", "4": "fourth" }
 
 const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
+  // "2. Jh.v.Chr." (no space before the era) → "2. Jh. v.Chr."
+  [/\b(Jh\.?|Jhs\.?)(?=[vn]\.\s?Chr)/g, "$1 "],
   [/\bn\.\s?Chr\.?/g, "CE"],
   [/\bv\.\s?Chr\.?/g, "BCE"],
   // "1. Hälfte 6. Jh." → "first half of the 6. Jh." (century handled below)
@@ -36,6 +38,15 @@ const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
 export function displayObjectDate(raw: string | null | undefined): string {
   let s = (raw ?? "").trim()
   if (!s) return ""
+  // Some Berlin records carry the museum's own English dating after the German one
+  // ("19. Jh.; Datierung engl.: 19th century"): show that, not both.
+  const engl = s.match(/;?\s*Datierung engl\.:\s*(.+)$/)
+  if (engl) s = engl[1].trim()
+  // museum-digital appends its dating-range bookkeeping in brackets after "-]"
+  // ("2. Viertel 2. Jh. v. Chr. (1. Hälfte 2. Jh. v. Chr. -] 2. Jh. v. Chr. -] Datierung nach
+  // Jahrhunderten)"): the dating itself is what stands before the bracket.
+  const book = s.match(/^(.*?)\s*\(([^()]*-\][^()]*)\)\s*$/)
+  if (book && book[1]) s = book[1]
   for (const [re, to] of RULES) s = s.replace(re, to as any)
   return s.replace(/\s{2,}/g, " ").trim()
 }
