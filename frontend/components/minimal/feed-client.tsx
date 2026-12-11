@@ -411,7 +411,8 @@ export default function FeedClient({ country, site, institution, era, migration,
     return () => mq.removeEventListener("change", on)
   }, [])
   // On desktop the panel can be closed too; the Search link brings it back.
-  const [panelHidden, setPanelHidden] = useState(false)
+  // Closed at first: the pictures come first; Search (or ?search=1) opens it.
+  const [panelHidden, setPanelHidden] = useState(true)
   // Phone: the bottom menu steps away while you scroll down and returns as soon as you scroll up.
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 899px)")
@@ -550,7 +551,7 @@ export default function FeedClient({ country, site, institution, era, migration,
   }
   // Search opens as the drill-down side panel; typing opens the detailed palette on the same spot.
   const palette = panelOn && needle.length >= 2
-  const [drill, setDrill] = useState<Set<string>>(new Set(["places", "collections", "time", "migration"]))
+  const [drill, setDrill] = useState<Set<string>>(new Set(["places"])) // desktop opens all (effect below)
   const [shut, setShut] = useState<Set<string>>(new Set())
   const flip = (set: Set<string>, id: string) => { const n = new Set(set); if (n.has(id)) n.delete(id); else n.add(id); return n }
   // Phone: one section open at a time, so the panel fits the screen and only the open list scrolls.
@@ -572,6 +573,8 @@ export default function FeedClient({ country, site, institution, era, migration,
     for (const [k, val] of Object.entries(v)) if (val) p.set(k, val)
     if (!p.get("place") && !p.get("institution")) p.set("all", "1")
     if (mapOpen) p.set("map", mapFull ? "full" : "1")
+    // A pick from typed search clears the box, so every section shows again.
+    if (palette) setQ("")
     router.push(`/?${p.toString()}`)
   }
   // Phone: a choice that narrows the feed closes the search panel, so the result is in view.
@@ -751,6 +754,16 @@ export default function FeedClient({ country, site, institution, era, migration,
   }
 
   const [viewsOpen, setViewsOpen] = useState(false)
+  // Escape or a click elsewhere (Aa included) closes Export and the display list.
+  useEffect(() => {
+    if (!exportOpen && !viewsOpen) return
+    const close = () => { setExportOpen(false); setViewsOpen(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close() }
+    const away = (e: MouseEvent) => { if (!(e.target as Element | null)?.closest?.(".fd-view")) close() }
+    window.addEventListener("keydown", key)
+    window.addEventListener("mousedown", away)
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("mousedown", away) }
+  }, [exportOpen, viewsOpen])
   const viewButtons = (after: () => void) => VIEWS.filter((v) => v.id !== "group" || view === "group" || groupList.length > 0).map((v) =>
     v.id === view ? <button key={v.id} type="button" className="fd-on" aria-current="page" onClick={after}>{v.label}</button> : (
       <button key={v.id} type="button" onClick={() => { after(); go({ view: v.id === "column" ? null : v.id }) }}>{v.label}</button>
@@ -788,7 +801,7 @@ export default function FeedClient({ country, site, institution, era, migration,
         <div className={`fd-panel${palette ? " fd-palette" : ""}${desktop ? " fd-panel-static" : ""}`}>
           <a href="/?all=1" className="fd-panel-logo" aria-label="exsitu"><LogoLower /></a>
           <div className="fd-searchrow">
-            <input ref={searchInput} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false) }} placeholder="Search" aria-label="Search places, sites, collections" autoFocus={!desktop} autoComplete="off" enterKeyHint="search" />
+            <input ref={searchInput} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { if (q) setQ(""); else { setSearchOpen(false); setPanelHidden(true) } } }} placeholder="Search" aria-label="Search places, sites, collections" autoFocus={!desktop} autoComplete="off" enterKeyHint="search" />
             <button type="button" onClick={() => { setSearchOpen(false); setPanelHidden(true) }}>Close</button>
           </div>
           <div className="fd-here">

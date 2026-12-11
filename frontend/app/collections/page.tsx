@@ -80,7 +80,7 @@ export default async function CollectionsPage() {
         {all.length > 0 && (
           <section>
             <div className="scroll">
-              <table className="table">
+              <table className="table stack">
                 <thead>
                   <tr><th>Institution</th><th className="num">Artifacts</th><th className="num">Located</th><th>Source</th><th>Licence</th></tr>
                 </thead>
@@ -88,10 +88,10 @@ export default async function CollectionsPage() {
                   {all.map((i) => (
                     <tr key={i.name}>
                       <td><InstLink name={i.name} />{i.place ? <div className="side">{i.place}</div> : null}</td>
-                      <td className="num">{fmt(i.totalObjects)}</td>
-                      <td className="num">{pct(i.geocodedCount, i.totalObjects)}</td>
-                      <td>{DIRECT[i.name] ? DIRECT[i.name].how : "Europeana"}</td>
-                      <td>{DIRECT[i.name] ? DIRECT[i.name].licence : "As credited by Europeana"}</td>
+                      <td className="num" data-label="Artifacts">{fmt(i.totalObjects)}</td>
+                      <td className="num" data-label="Located">{pct(i.geocodedCount, i.totalObjects)}</td>
+                      <td data-label="Source">{DIRECT[i.name] ? DIRECT[i.name].how : "Europeana"}</td>
+                      <td data-label="Licence">{DIRECT[i.name] ? DIRECT[i.name].licence : "As credited by Europeana"}</td>
                     </tr>
                   ))}
                 </tbody>

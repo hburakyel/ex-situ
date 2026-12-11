@@ -814,3 +814,33 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 .fd .fd-noimg.fd-noimg-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 56px 32px; margin-top: 56px; }
 .fd .fd-noimg.fd-noimg-grid li { flex: none; width: 100%; aspect-ratio: 1 !important; font-size: 11px; }
 @media (max-width: 899px) { .fd .fd-noimg.fd-noimg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 20px; margin-top: 40px; } }
+
+/* ── Desktop search panel (2026-12-11): open sections share the height equally, but none is taller
+   than its own list; the room a short list leaves goes to the others. Only a list scrolls. ── */
+@media (min-width: 900px) {
+  .fd .fd-panel.fd-panel-static { display: flex; flex-direction: column; overflow: hidden; }
+  .fd .fd-panel.fd-panel-static > * { flex: 0 0 auto; }
+  .fd .fd-panel.fd-panel-static .fd-acc, .fd .fd-panel.fd-panel-static .fd-acc.fd-acc-open.fd-acc-places { margin-top: 10px; min-height: 0; }
+  .fd .fd-panel.fd-panel-static .fd-acc.fd-acc-open, .fd .fd-panel.fd-panel-static .fd-acc.fd-acc-open.fd-acc-places {
+    flex: 1 1 0; max-height: max-content; min-height: 0; display: flex; flex-direction: column;
+  }
+  .fd .fd-panel.fd-panel-static .fd-acc-body { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+}
+
+/* ── Phone audit fixes (2026-12-11): 44px targets, a framed Export menu, a readable List. ── */
+@media (max-width: 899px) {
+  .fd .fd-a-row button { min-width: 44px; min-height: 44px; padding: 0 8px; }
+  .fd .fd-badge button { min-width: 44px; min-height: 44px; }
+  .fd .fd-searchrow input { min-height: 44px; }
+  .fd .fd-searchrow button { min-height: 44px; }
+  .fd .fd-export { left: 8px; right: 8px; align-items: stretch; padding: 4px 12px; border: 1px solid var(--fd-g4); }
+  .fd .fd-export .fd-formats { flex-direction: row; justify-content: space-between; align-items: center; }
+  .fd .fd-export .fd-formats button, .fd .fd-export button { min-height: 44px; min-width: 64px; }
+  .fd .fd-export .fd-note { width: auto; text-align: left; }
+  .fd .fd-viewmenu { border: 1px solid var(--fd-g4); }
+  /* List: image, inventory, origin, date, institution and source; the rest are in the exports. */
+  .fd .fd-list th:nth-child(n+7), .fd .fd-list td:nth-child(n+7) { display: none; }
+  .fd .fd-list a { display: inline-block; min-height: 32px; line-height: 32px; }
+  .fd .fd-doc a { display: inline-block; min-height: 32px; line-height: 32px; }
+  .fd .fd-doc p a, .fd .fd-doc li a { display: inline; min-height: 0; line-height: inherit; padding: 6px 0; }
+}

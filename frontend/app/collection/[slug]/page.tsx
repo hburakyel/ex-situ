@@ -14,7 +14,7 @@ type Props = { params: Promise<{ slug: string }> }
 function describe(group: { count: number; related: { name: string }[] }) {
   const shown = group.related.slice(0, 3).map((r) => r.name).join(", ")
   const more = group.related.length > 3 ? ` +${group.related.length - 3}` : ""
-  return `${group.count.toLocaleString("en-US")} artifacts · ${shown}${more}`
+  return `${group.count.toLocaleString("en-US")} artifacts with a located origin · ${shown}${more}`
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -41,7 +41,7 @@ export default async function CollectionPage({ params }: Props) {
 
   return (
     <EntityPage kind="Collection" title={group.name} mapHref={`/?institution=${encodeURIComponent(group.name)}&map=1`}>
-      <FactList rows={[["Artifacts", group.count.toLocaleString("en-US")], ["Places of origin", String(group.related.length)]]} />
+      <FactList rows={[["Artifacts with a located origin", group.count.toLocaleString("en-US")], ["Places of origin", String(group.related.length)]]} />
       <LinkList
         heading="From"
         items={group.related.flatMap((r) => {
