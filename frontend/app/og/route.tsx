@@ -23,6 +23,7 @@ const TOP = 106
 const BOTTOM = 50
 const SIDE = 24
 const STRIP_WIDTH = 8
+const COLLAGE_WIDTH = W - 2 * STRIP_WIDTH
 // Link-preview crawlers give up after a few seconds (X shows no card at all, and keeps that
 // for the link): images not loaded by then are left out.
 const IMAGE_BUDGET_MS = 2000
@@ -64,9 +65,9 @@ async function frame(title: string, credit = "") {
 
 async function fallback(title: string) {
   const map = await sharp(path.join(process.cwd(), "public/og-arcs.jpg"))
-    .resize(W - 2 * SIDE, H - TOP - BOTTOM, { fit: "cover" }).toBuffer()
+    .resize(COLLAGE_WIDTH, H - TOP - BOTTOM, { fit: "cover" }).toBuffer()
   return jpeg(await sharp({ create: { width: W, height: H, channels: 3, background: "#ffffff" } })
-    .composite([{ input: map, left: SIDE, top: TOP }, { input: await frame(title), left: 0, top: 0 }])
+    .composite([{ input: map, left: STRIP_WIDTH, top: TOP }, { input: await frame(title), left: 0, top: 0 }])
     .jpeg({ quality: 88 }).toBuffer(), 60)
 }
 
@@ -147,12 +148,12 @@ async function render(q: Record<string, string>, title: string): Promise<Buffer 
   if (!cols) return null
   const shown = loaded.slice(0, cols * rows)
 
-  const cw = Math.floor((W - 2 * SIDE) / cols)
+  const cw = Math.floor(COLLAGE_WIDTH / cols)
   const ch = Math.floor((H - TOP - BOTTOM) / rows)
   const fit = rows === 2 ? "cover" : "contain"
   const tiles = await Promise.all(shown.map(async (c, i) => {
     const input = await sharp(c.img).resize(cw, ch, { fit, background: "#ffffff" }).toBuffer()
-    return { input, left: SIDE + (i % cols) * cw, top: TOP + Math.floor(i / cols) * ch }
+    return { input, left: STRIP_WIDTH + (i % cols) * cw, top: TOP + Math.floor(i / cols) * ch }
   }))
 
   const credits = new Set(shown.map(({ credit }) => `${credit.name} (${credit.licence})`))

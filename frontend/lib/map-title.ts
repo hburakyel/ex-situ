@@ -6,7 +6,7 @@ export const withSiteName = (title: string) => `${title} — ${MAP_DEFAULT_TITLE
 
 // Link-preview image for pages without a preview of their own.
 export const SITE_PREVIEW_IMAGE = {
-  url: "/og-image.jpg?v=2",
+  url: "/og-image.jpg?v=3",
   width: 1200,
   height: 630,
   alt: "exsitu and a collage of artifacts from The Metropolitan Museum of Art",
@@ -24,7 +24,7 @@ export const ARCS_PREVIEW_IMAGE = {
 
 // Link-preview image for a place or museum view: its objects as a grid (app/og/route.tsx).
 export function mapPreviewImage(view: { place?: string; site?: string; precise?: string; institution?: string }) {
-  const params = new URLSearchParams({ v: "2" })
+  const params = new URLSearchParams({ v: "3" })
   for (const [key, value] of Object.entries(view)) if (value) params.set(key, value)
   const title = mapTitle(view)
   return { url: `/og?${params}`, width: 1200, height: 630, alt: title ? `Artifacts from ${title}` : SITE_PREVIEW_IMAGE.alt }
