@@ -38,7 +38,7 @@ We do not shade countries by number of artifacts. Records name a place, and bord
 
 ## 4. Dates and migration
 
-- **Dates.** Object dates come from the institutions, at the precision they give: an exact year, a range, a century or nothing. Undated artifacts stay visible, and date filters never hide them silently.
+- **Dates.** Artifact dates come from the institutions, at the precision they give: an exact year, a range, a century or nothing. Undated artifacts stay visible, and date filters never hide them silently.
 - **Migration.** The year an artifact entered the holding institution, as a year only. How it got there is on the institution’s own page. Not every source states this year in its open data.
 
 ## 5. Gaps and limits
@@ -54,7 +54,7 @@ Use “Report a data issue” in the export menu on the map, or [open an issue o
 
 ## 7. Linked Art and CIDOC-CRM {#linked-art}
 
-The linked-data API describes records in Linked Art, which builds on CIDOC-CRM. It states only what the data holds: no object type, makers, donors, dates or Wikidata identifiers.
+The linked-data API describes records in Linked Art, which builds on CIDOC-CRM. It states only what the data holds: no artifact type, makers, donors, dates or Wikidata identifiers.
 
 {{linked-art}}
 

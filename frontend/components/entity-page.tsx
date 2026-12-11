@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
 import { MinimalShell } from "@/components/minimal/shell"
 import { inkFor, stripFor } from "@/components/minimal/palette"
@@ -18,7 +19,11 @@ export function EntityPage({ kind, title, mapHref, children }: {
       <main className="fd-doc fd-ent">
         <p className="fd-ent-kind"><Link href="/">exsitu</Link> · {kind}</p>
         <h1 className="fd-ent-title">{title}</h1>
-        <p><Link href={mapHref} className="fd-lk">Open on map →</Link></p>
+        <p>
+          <Link href={mapHref} className="fd-lk fd-ico">
+            Open on map <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden="true" />
+          </Link>
+        </p>
         <div className="fd-ent-body">{children}</div>
       </main>
     </MinimalShell>
@@ -38,7 +43,7 @@ export async function EntityArtifactGrid({ view, path, searchParams }: {
   const href = (next: number) => next === 1 ? `${path}#artifacts` : `${path}?page=${next}#artifacts`
   const artifacts = await Promise.all((result?.objects ?? []).map(async (object) => {
     const { attributes } = object
-    const label = attributes.inventory_number?.trim() || `Object ${object.id}`
+    const label = attributes.inventory_number?.trim() || `Artifact ${object.id}`
     const photo = isWithdrawn(object) ? null : displayImageUrl(attributes.img_url)
     const image = await louvreSoughtStatus(photo) ? null : photo
     return { id: object.id, label, image }

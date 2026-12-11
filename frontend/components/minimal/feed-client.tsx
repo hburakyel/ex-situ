@@ -88,7 +88,7 @@ function ListView({ items, sentinel }: { items: Item[]; sentinel: React.RefObjec
             <tr key={o.id}>
               <td className="fd-thumb">
                 {photo && (
-                  <a href={o.attributes.source_link ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={o.attributes.inventory_number ?? "object"}>
+                  <a href={o.attributes.source_link ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={o.attributes.inventory_number ?? "Artifact"}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={resolveImageSrc(photo, 160)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = "hidden" }} />
                   </a>

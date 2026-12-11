@@ -15,7 +15,7 @@ const ORIGINS: [string, string][] = [
   ["Art Institute of Chicago", "The place of origin field."],
   ["Victoria and Albert Museum", "The primary place. Where that is a country and the record names exactly one place inside it with the same association, that place."],
   ["Rijksmuseum", "The place of production. Places the artifact depicts are not used."],
-  ["Weltmuseum Wien", "“Geography” on the object page, the place of production. The last level is used where it names exactly one town, island, site or first- or second-level region in that country. Otherwise the country."],
+  ["Weltmuseum Wien", "“Geography” on the artifact page, the place of production. The last level is used where it names exactly one town, island, site or first- or second-level region in that country. Otherwise the country."],
   ["Swedish National Museums of World Culture", "The findspot on the record page, else the place of making, origin or use."],
   ["Other institutions, through Europeana", "The provider's own spatial and coverage fields. Europeana's place enrichment is used only where the provider gives none, and those records are marked."],
 ]

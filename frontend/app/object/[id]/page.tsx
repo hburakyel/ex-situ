@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const result = await fetchObject(id)
   if (result.status !== "ok") return { robots: { index: false } }
   const { a, originText, institution, inventory } = facts(result.object)
-  const label = inventory ?? `Object ${id}`
+  const label = inventory ?? `Artifact ${id}`
   const title = withSiteName(label)
   const description = [originText && institution ? `${originText} → ${institution}` : originText ?? institution, displayObjectDate(a.object_date)]
     .filter(Boolean).join(" · ") || undefined
@@ -64,14 +64,14 @@ export default async function ObjectPage({ params }: Props) {
   if (result.status === "missing") notFound()
   if (result.status === "error") {
     return (
-      <EntityPage kind="Object" title={`Object ${id}`} mapHref={objectFeedUrl(null)}>
+      <EntityPage kind="Artifact" title={`Artifact ${id}`} mapHref={objectFeedUrl(null)}>
         <p className="fd-muted">This record could not be loaded right now.</p>
       </EntityPage>
     )
   }
   const o = result.object
   const { a, originText, institution, institutionCity, inventory } = facts(o)
-  const label = inventory ?? `Object ${id}`
+  const label = inventory ?? `Artifact ${id}`
   const sought = await louvreSoughtStatus(a.img_url)
   const photo = isWithdrawn(o) || sought ? null : displayImage(a.img_url, a.image_rights)
   const sourceUrl = isWithdrawn(o) ? withdrawnSourceUrl(o) : clean(a.source_link)
@@ -82,7 +82,7 @@ export default async function ObjectPage({ params }: Props) {
   if (originText) rows.push(["Origin", originText])
   if (institution) {
     rows.push([
-      "Holding institution",
+      "Institution",
       <>
         <Link href={`/collection/${slugify(institution)}`} className="fd-lk">{institution}</Link>
         {institutionCity ? `, ${institutionCity}` : ""}
@@ -104,7 +104,7 @@ export default async function ObjectPage({ params }: Props) {
   }
 
   return (
-    <EntityPage kind="Object" title={label} mapHref={objectFeedUrl(o)}>
+    <EntityPage kind="Artifact" title={label} mapHref={objectFeedUrl(o)}>
       {photo && <img className="fd-ent-object-image" src={resolveImageSrc(photo.url, LARGE_WIDTH)} alt={label} decoding="async" />}
       <FactList rows={rows} />
     </EntityPage>

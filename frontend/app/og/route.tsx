@@ -188,7 +188,7 @@ export async function GET(request: NextRequest) {
   const result = objectRequest ? await fetchObject(objectId) : null
   if (result?.status === "missing") return new Response(null, { status: 404 })
   const attributes = result?.status === "ok" && !isWithdrawn(result.object) ? result.object.attributes : null
-  const title = objectRequest ? attributes?.inventory_number?.trim() || `Object ${objectId}` : viewTitle!
+  const title = objectRequest ? attributes?.inventory_number?.trim() || `Artifact ${objectId}` : viewTitle!
   // Crawlers often ask for the same image several times at once: render it once.
   let pending = rendering.get(key)
   if (!pending) {

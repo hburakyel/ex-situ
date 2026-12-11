@@ -45,7 +45,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
   return (
     <EntityPage kind="Place" title={label} mapHref={`/?place=${encodeURIComponent(group.name)}&map=1`}>
       <EntityArtifactGrid view={{ place: group.name }} path={path} searchParams={searchParams} />
-      <FactList rows={[["Artifacts", group.count.toLocaleString("en-US")], ["Holding institutions", String(group.related.length)]]} />
+      <FactList rows={[["Artifacts", group.count.toLocaleString("en-US")], ["Institutions", String(group.related.length)]]} />
       <LinkList heading="Sites" items={sites.flatMap((site) => {
         const slug = slugify(site.name)
         return slug && bySlug(sites, slug) === site ? [{ href: `${path}/site/${slug}`, label: site.name, count: site.count }] : []
