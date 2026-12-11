@@ -1,5 +1,6 @@
 import "./globals.css"
 import type React from "react"
+import type { Viewport } from "next"
 import ClientMapLibreCSS from "@/components/client-maplibre-css"
 import AnalyticsScript from "@/components/analytics-script"
 import { Noto_Sans_Mono } from "next/font/google"
@@ -35,6 +36,12 @@ export default function RootLayout({
             }),
           }}
         />
+        {/* The reader's Light/Dark choice (components/minimal/access.tsx) before the first paint, so the page never flashes. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=(JSON.parse(localStorage.getItem('exsitu-access')||'null')||{}).theme;if(t==='light'||t==='dark')document.documentElement.setAttribute('data-fd-theme',t)}catch(e){}`,
+          }}
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -63,13 +70,20 @@ export default function RootLayout({
   )
 }
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0b" },
+  ],
+}
+
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: MAP_DEFAULT_TITLE,
-  description: 'Explore the global spatial index of cultural artifacts. Browse provenance arcs by place, time, and collection on an interactive map.',
+  description: 'Ex Situ is an open-source spatial index that maps cultural artifacts from where they were made or found to the institution that holds them today.',
   openGraph: {
     title: MAP_DEFAULT_TITLE,
-    description: 'Explore the global spatial index of cultural artifacts. Browse provenance arcs by place, time, and collection on an interactive map.',
+    description: 'Ex Situ is an open-source spatial index that maps cultural artifacts from where they were made or found to the institution that holds them today.',
     url: SITE_URL,
     siteName: 'Ex Situ',
     type: 'website',
@@ -79,7 +93,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: MAP_DEFAULT_TITLE,
-    description: 'Explore the global spatial index of cultural artifacts. Browse provenance arcs by place, time, and collection on an interactive map.',
+    description: 'Ex Situ is an open-source spatial index that maps cultural artifacts from where they were made or found to the institution that holds them today.',
     images: [SITE_PREVIEW_IMAGE.url],
   },
 };

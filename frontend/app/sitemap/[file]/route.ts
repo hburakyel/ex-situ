@@ -6,7 +6,7 @@ import { slugify } from '@/lib/slug'
 // One sitemap file per request (/sitemap/0.xml, /sitemap/1.xml …), listed by the index at
 // /sitemap.xml (app/sitemap.xml/route.ts). Written by hand because Next's sitemap.ts
 // takes over /sitemap.xml and leaves no room for an index.
-//   0.xml     home, map, every place and collection page
+//   0.xml     home, the info pages, every place and collection page
 //   1.xml …   object pages, OBJECTS_PER_SITEMAP ids each (the limit is 50,000 URLs)
 export const revalidate = 86400
 
@@ -24,7 +24,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
     const [places, collections] = await Promise.all([placeGroups(), collectionGroups()])
     urls = [
       { url: siteUrl('/'), changefreq: 'weekly', priority: 1 },
-      { url: siteUrl('/map'), changefreq: 'daily', priority: 0.9 },
+      ...['/about', '/collections', '/methodology', '/developers'].map((path) => ({ url: siteUrl(path), changefreq: 'monthly', priority: 0.6 })),
       ...places.filter((g) => slugify(g.name)).map((g) => ({ url: siteUrl(`/place/${slugify(g.name)}`), changefreq: 'weekly', priority: 0.7 })),
       ...collections.filter((g) => slugify(g.name)).map((g) => ({ url: siteUrl(`/collection/${slugify(g.name)}`), changefreq: 'weekly', priority: 0.7 })),
     ]

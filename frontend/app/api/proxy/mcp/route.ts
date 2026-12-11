@@ -88,7 +88,7 @@ function mapUrl(filters: { country?: string; institution?: string }): string {
   if (filters.country) params.set("place", filters.country)
   if (filters.institution) params.set("institution", filters.institution)
   const query = params.toString()
-  return `${SITE_URL}/map${query ? `?${query}` : ""}`
+  return `${SITE_URL}/${query ? `?${query}&map=1` : "?all=1&map=1"}`
 }
 
 // resolveImageSrc returns a site-relative path for proxied hosts (AIC).
@@ -189,7 +189,7 @@ function buildServer(): McpServer {
           origin_countries: i.distinctCountries,
           located_origin_pct: i.resolvedPct,
         })),
-        map_url: `${SITE_URL}/map`,
+        map_url: `${SITE_URL}/?all=1&map=1`,
       })
     },
   )

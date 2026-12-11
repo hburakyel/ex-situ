@@ -1,0 +1,890 @@
+"use client"
+
+import { inkFor, ratioFor, stripFor } from "./palette"
+import Link from "next/link"
+import type React from "react"
+import { flushSync } from "react-dom"
+import { ArrowUpRight } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { fetchDateBucketCounts, fetchMuseumObjects, fetchObjectsByCountry, type DateBucket } from "@/lib/api"
+import { ERA_BUCKETS, eraToDateFilters, type EraBucket } from "@/lib/era-buckets"
+import { SITE_URL } from "@/lib/site"
+import { displayObjectDate } from "@/lib/object-date"
+import { originFromLabel } from "@/lib/place-label"
+import { LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
+import { siteKey } from "@/lib/site-key"
+import { isWithdrawn } from "@/lib/withdrawn"
+import { MinimalShell } from "@/components/minimal/shell"
+import { LogoLower } from "@/components/minimal/logo"
+import dynamic from "next/dynamic"
+import { GroupCards } from "@/components/minimal/group-cards"
+import { SpinnerMark } from "@/components/ui/spinner"
+import { EXPORT_ROW_CAP, buildGeoJson, buildCsv, buildJson, buildMarkdown, exportFilename, triggerDownload } from "@/lib/object-export"
+import type { MuseumObject } from "@/types"
+import { track } from "@/lib/analytics"
+
+const SplitMap = dynamic(() => import("@/components/minimal/split-map"), { ssr: false })
+
+const PAGE_SIZE = 60
+const PRELOAD_TIMEOUT_MS = 8000
+const STALL_MS = 12000 // a tile whose image is still empty after this long moves to the ID row
+const FIRST_SCREEN = 8
+const SLOW_SKIP_MS = 800
+
+type Item = { object: MuseumObject; ratio: number | null; width: number }
+type Measured = { ratio: number; width: number } | null
+
+// Images at or above this width are shown full size in Column; smaller ones keep their own size.
+const FULL_MIN_WIDTH = 700
+type Row = { name: string; count: number; label?: string }
+// The site that carries the country's own name has no specific location: shown last, as "Unlocated".
+const UNLOCATED = "Unlocated"
+type Hit = { id: number; inventory_number: string | null; institution_name: string | null; place_name: string | null; country_en: string | null; source_link: string | null; object_date: string | null }
+type SubArc = { place_name: string; place_name_normalized?: string; institution_name: string; object_count: number; sample_img_url: string | null }
+
+// An image's own proportions, known before its tile appears, so rows never move.
+function measure(src: string): Promise<Measured> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    const timer = setTimeout(() => resolve(null), PRELOAD_TIMEOUT_MS)
+    img.onload = () => { clearTimeout(timer); resolve(img.naturalWidth && img.naturalHeight ? { ratio: img.naturalWidth / img.naturalHeight, width: img.naturalWidth } : null) }
+    img.onerror = () => { clearTimeout(timer); resolve(null) }
+    img.src = src
+  })
+}
+
+// List: the database as a table, in the order and wording of the site's own views: the
+// object, where it comes from, when, who holds it, and the source first; the rest after.
+const LIST_COLUMNS = ["inventory_number", "place_name", "object_date", "institution_name", "source_link", "object_page", "country_en", "city_en", "acquisition_year", "institution_place", "linked_art", "latitude", "longitude", "institution_latitude", "institution_longitude", "img_url", "id"] as const
+const LIST_HEADS: Record<(typeof LIST_COLUMNS)[number], string> = {
+  inventory_number: "Inventory", place_name: "Origin", object_date: "Date", institution_name: "Institution", source_link: "Source", object_page: "Page",
+  country_en: "Country", city_en: "City", acquisition_year: "Acquired", institution_place: "Institution city", linked_art: "Linked Art",
+  latitude: "Latitude", longitude: "Longitude", institution_latitude: "Institution latitude", institution_longitude: "Institution longitude",
+  img_url: "Image URL", id: "ID",
+}
+const URL_COLUMNS: readonly string[] = ["source_link", "object_page", "img_url", "linked_art"]
+function cell(o: MuseumObject, col: (typeof LIST_COLUMNS)[number]) {
+  if (col === "object_page") return `${SITE_URL}/object/${o.id}`
+  if (col === "linked_art") return `${SITE_URL}/api/linked-data/objects/${o.id}`
+  const a = o.attributes as unknown as Record<string, string | number | null | undefined>
+  if (col === "place_name") return originFromLabel(o.attributes) || "—"
+  if (col === "object_date") return displayObjectDate(o.attributes.object_date) || "—"
+  const v = col === "id" ? o.id : a[col]
+  if (v === null || v === undefined || v === "") return "—"
+  if (typeof v === "number" && col.endsWith("itude")) return v.toFixed(4)
+  return String(v)
+}
+function ListView({ items, sentinel }: { items: Item[]; sentinel: React.RefObject<HTMLDivElement | null> }) {
+  return (
+    <div className="fd-listwrap" tabIndex={0} role="region" aria-label="Database table, scrolls in both directions">
+      <table className="fd-list">
+        <thead><tr><th>Image</th>{LIST_COLUMNS.map((c) => <th key={c}>{LIST_HEADS[c]}</th>)}</tr></thead>
+        <tbody>
+          {items.map(({ object: o }) => (
+            <tr key={o.id}>
+              <td className="fd-thumb">
+                {o.attributes.img_url && (
+                  <a href={o.attributes.source_link ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={o.attributes.inventory_number ?? "object"}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={resolveImageSrc(o.attributes.img_url, 160)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = "hidden" }} />
+                  </a>
+                )}
+              </td>
+              {LIST_COLUMNS.map((c) => {
+                const text = cell(o, c)
+                const href = URL_COLUMNS.includes(c) ? text : c === "inventory_number" ? cell(o, "source_link") : null
+                return <td key={c}>{href && href !== "—" ? <a href={href} target="_blank" rel="noopener noreferrer">{text}</a> : text}</td>
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div ref={sentinel} aria-hidden="true" />
+    </div>
+  )
+}
+
+function Tile({ item, onBroken, selected, onSelect, mapOpen }: { item: Item; onBroken: (id: MuseumObject["id"]) => void; mapOpen: boolean; selected: boolean; onSelect: (o: MuseumObject) => void }) {
+  const a = item.object.attributes
+  const label = [a.title || a.inventory_number, a.institution_name].filter(Boolean).join(", ")
+  const r = item.ratio ?? 1
+  // An image that errors, or has not shown anything after a while, drops to the plain-ID row at the end.
+  const imgRef = useRef<HTMLImageElement>(null)
+  // The strip colour fills the tile only until its picture has arrived once; scrolling back never flashes it.
+  const [loaded, setLoaded] = useState(false)
+  // Cached pictures are already complete on mount; decode() still gives the colour a moment before the fade-in.
+  useEffect(() => {
+    const el = imgRef.current
+    if (el && el.complete && el.naturalWidth > 0) el.decode().catch(() => {}).then(() => setLoaded(true))
+    // Safety net: a load event that was missed (Safari, hydration) must never leave a picture hidden behind its colour.
+    const t = window.setInterval(() => { const i = imgRef.current; if (i && i.complete && i.naturalWidth > 0) { setLoaded(true); window.clearInterval(t) } }, 400)
+    return () => window.clearInterval(t)
+  }, [])
+  useEffect(() => {
+    const el = imgRef.current
+    if (!item.ratio || !el || typeof IntersectionObserver === "undefined") return
+    let t: ReturnType<typeof setTimeout> | undefined
+    // The clock starts only when the tile is on screen (lazy images below the fold are not broken).
+    const io = new IntersectionObserver((e) => {
+      if (e.some((x) => x.isIntersecting)) {
+        if (!t) t = setTimeout(() => { if (!(el.complete && el.naturalWidth > 0)) onBroken(item.object.id) }, STALL_MS)
+      } else if (t) { clearTimeout(t); t = undefined }
+    })
+    io.observe(el)
+    return () => { io.disconnect(); if (t) clearTimeout(t) }
+  }, [item.ratio, item.object.id, onBroken])
+  const inner = item.ratio ? (
+    <img ref={imgRef} src={resolveImageSrc(a.img_url!, LARGE_WIDTH)} alt={a.title ?? ""} loading="lazy" decoding="async" style={{ opacity: loaded ? 1 : 0 }} onLoad={() => setLoaded(true)} onError={() => onBroken(item.object.id)} />
+  ) : (
+    <span className="fd-inv">{a.inventory_number}</span>
+  )
+  // Column: a sharp image fills the column, a small one stays at its own size.
+  // Feed pictures differ in width, as on a mood board: by a stable hash of the id, landscapes run wide, portraits narrower.
+  const pct = (() => { const w = r >= 1 ? [100, 100, 88, 76] : [86, 72, 60, 74]; let h = 3; for (const ch of String(item.object.id)) h = (h * 31 + ch.charCodeAt(0)) | 0; return w[Math.abs(h) % w.length] })()
+  const nw = !item.ratio ? "200px" : `min(${pct}%, ${item.width}px)`
+  const style = { background: stripFor(String(item.object.id)), flexGrow: r, flexBasis: `calc(var(--fd-h) * ${r})`, aspectRatio: String(r), "--fd-nw": nw } as React.CSSProperties
+  return a.source_link ? (
+    <a
+      className={`fd-tile${selected ? " fd-picked" : ""}`}
+      style={style}
+      href={a.source_link}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={label}
+      aria-label={label}
+      aria-current={selected ? "true" : undefined}
+      onClick={(e) => {
+        // Map open: the first click shows where it comes from. Map closed: straight to the source. Click again (or the Source link
+        // below, or a modified click) to open the museum's page.
+        if (!mapOpen || selected || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+        if (typeof a.latitude !== "number" || typeof a.longitude !== "number") return
+        e.preventDefault()
+        onSelect(item.object)
+      }}
+    >{inner}</a>
+  ) : (
+    <div className="fd-tile" style={style} title={label}>{inner}</div>
+  )
+}
+
+// "All": there is no unfiltered list in the API, so the feed mixes the countries: each batch
+// takes ten objects from each of six countries, in a shuffled order, then goes round again.
+const MIX_COUNTRIES = 6
+const MIX_PER_COUNTRY = 10
+type Pool = { name: string; count: number }[]
+// The country level of the index (the arcs the map draws at zoom 1, ~0.5 MB): fetched once per page load and shared.
+type WorldArc = { place_name: string; institution_name?: string; object_count: number; sample_img_url: string | null }
+let worldArcs: Promise<WorldArc[]> | null = null
+function loadWorld(): Promise<WorldArc[]> {
+  if (!worldArcs) {
+    worldArcs = fetch("/api/proxy/geospatial?zoom=1")
+      .then((r) => (r.ok ? r.json() : { data: [] }))
+      .then((d: { data?: WorldArc[] }) => d.data ?? [])
+      .catch(() => { worldArcs = null; return [] })
+  }
+  return worldArcs
+}
+async function loadPool(): Promise<Pool> {
+  const rows = await loadWorld()
+  const m = new Map<string, { count: number; img: boolean }>()
+  for (const r of rows) {
+    const e = m.get(r.place_name) ?? { count: 0, img: false }
+    e.count += r.object_count
+    e.img = e.img || !!r.sample_img_url
+    m.set(r.place_name, e)
+  }
+  const pool = [...m.entries()].filter(([, e]) => e.img).map(([name, e]) => ({ name, count: e.count }))
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]] }
+  return pool
+}
+
+async function fetchSubArcs(country: string, dates: ReturnType<typeof eraToDateFilters>): Promise<SubArc[]> {
+  try {
+    const params = new URLSearchParams({ zoom: "4", country })
+    if (dates.dateStart !== undefined) params.set("dateStart", String(dates.dateStart))
+    if (dates.dateEnd !== undefined) params.set("dateEnd", String(dates.dateEnd))
+    if (dates.undated) params.set("undated", "true")
+    const res = await fetch(`/api/proxy/geospatial?${params.toString()}`)
+    if (!res.ok) return []
+    return ((await res.json()).data || []) as SubArc[]
+  } catch { return [] }
+}
+
+function Section({ title, rows, active, onPick, nested, nestedActive, onNested }: { title: string; rows: Row[]; active?: string | null; onPick: (name: string) => void; nested?: Row[]; nestedActive?: string | null; onNested?: (name: string) => void }) {
+  if (rows.length === 0) return null
+  return (
+    <div className="fd-sec">
+      {title && <div className="fd-head">{title}</div>}
+      <ul>
+        {rows.map((r) => (
+          <li key={r.name}>
+            <button type="button" className={active === r.name ? "on" : undefined} onClick={() => onPick(r.name)}>
+              {r.label ?? r.name} <span>{r.count.toLocaleString("en-US")}</span>
+            </button>
+            {/* The chosen place opens its sites underneath, indented. */}
+            {active === r.name && nested && nested.length > 0 && onNested && (
+              <ul className="fd-nested">
+                {nested.map((n) => (
+                  <li key={n.name}>
+                    <button type="button" className={nestedActive === n.name ? "on" : undefined} onClick={() => onNested(n.name)}>
+                      {n.label ?? n.name} <span>{n.count.toLocaleString("en-US")}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// An accordion group: a header you open and close, the rows under it.
+function Acc({ id, title, meta, open, onToggle, children }: { id: string; title: string; meta?: string; open: boolean; onToggle: (id: string) => void; children: React.ReactNode }) {
+  return (
+    <div className={`fd-sec fd-acc fd-acc-${id}${open ? " fd-acc-open" : ""}`}>
+      <button type="button" className="fd-head" aria-expanded={open} aria-controls={`fd-acc-${id}`} onClick={() => onToggle(id)}>
+        <span>{title}{meta ? <span className="fd-meta"> {meta}</span> : null}</span><span aria-hidden="true">{open ? "−" : "+"}</span>
+      </button>
+      {open && <div id={`fd-acc-${id}`} className="fd-acc-body">{children}</div>}
+    </div>
+  )
+}
+
+type View = "column" | "rows" | "grid" | "group" | "list"
+const VIEWS: { id: View; label: string }[] = [{ id: "column", label: "Feed" }, { id: "grid", label: "Grid" }, { id: "group", label: "Group" }, { id: "list", label: "List" }]
+
+export default function FeedClient({ country, site, institution, era, migration, view, search }: { country: string | null; site?: string; institution?: string; era?: string; migration?: string; view: View; search?: boolean }) {
+  const router = useRouter()
+  const [items, setItems] = useState<Item[]>([])
+  const [total, setTotal] = useState<number | null>(null)
+  const [done, setDone] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const page = useRef(1)
+  const busy = useRef(false)
+  const pool = useRef<Pool | null>(null)
+  const insts = useRef<{ key: string; list: { name: string; count: number }[] } | null>(null)
+  const generation = useRef(0)
+  const sentinel = useRef<HTMLDivElement>(null)
+  // Images that failed to load after all: they move to the plain ID row at the end.
+  const [broken, setBroken] = useState<Set<MuseumObject["id"]>>(new Set())
+  const markBroken = useCallback((id: MuseumObject["id"]) => setBroken((s) => (s.has(id) ? s : new Set(s).add(id))), [])
+  // Zoomed in on the map, the objects in view (like the live map's object panel).
+  const [viewport, setViewport] = useState<{ north: number; south: number; east: number; west: number } | null>(null)
+
+  // Umami drops the query string, so every feed page would count as "/": say what is shown.
+  useEffect(() => {
+    track("feed_view", { place: country ?? "all", site, institution, era, migration, view })
+  }, [country, site, institution, era, migration, view])
+
+  const eraBucket = useMemo(() => ERA_BUCKETS.find((b) => b.id === era) ?? null, [era])
+  // Migration: the year an object was acquired ("year-1925"), or undated.
+  const migrationBucket = useMemo<EraBucket | null>(() => {
+    if (!migration) return null
+    const m = /^year-(-?\d+)$/.exec(migration)
+    if (m) return { id: migration, label: m[1], start: parseInt(m[1], 10), end: parseInt(m[1], 10) }
+    return migration === "undated" ? { id: "undated", label: "Undated", start: null, end: null, undated: true } : null
+  }, [migration])
+  const dates = useMemo(() => eraToDateFilters(eraBucket, migrationBucket), [eraBucket, migrationBucket])
+
+  const load = useCallback(async () => {
+    if (busy.current) return
+    busy.current = true
+    setLoading(true)
+    const gen = generation.current
+    try {
+      let r: { objects: MuseumObject[]; pagination: { pageCount: number; total: number } }
+      if (viewport && !country && !institution) {
+        r = await fetchMuseumObjects(viewport, page.current, PAGE_SIZE, 7)
+      } else if (!country && !institution) {
+        if (!pool.current) pool.current = await loadPool()
+        const pl = pool.current
+        const start = (page.current - 1) * MIX_COUNTRIES
+        const results = await Promise.all(
+          Array.from({ length: MIX_COUNTRIES }, (_, i) => {
+            const k = start + i
+            return fetchObjectsByCountry(pl[k % pl.length].name, Math.floor(k / pl.length) + 1, MIX_PER_COUNTRY, undefined, undefined, false, dates).catch(() => null)
+          }),
+        )
+        // One from each country in turn, so the mix never shows ten of one series in a row.
+        const lists = results.map((x) => x?.objects ?? [])
+        const objects: MuseumObject[] = []
+        for (let j = 0; j < MIX_PER_COUNTRY; j++) for (const l of lists) if (l[j]) objects.push(l[j])
+        // Three rounds through every country, then it ends.
+        r = { objects, pagination: { total: pl.reduce((n, c) => n + c.count, 0), pageCount: Math.ceil((pl.length * 3) / MIX_COUNTRIES) } }
+      } else {
+        // One country (or site): the newest import would fill the top. When several museums hold
+        // objects from here, each batch takes ten from each museum in turn, so they mix in proportion
+        // to nothing but taking turns, and small collections show up early.
+        if (country && !institution) {
+          if (!insts.current || insts.current.key !== `${country}|${site ?? ""}|${JSON.stringify(dates)}`) {
+            const arcs = await fetchSubArcs(country, dates)
+            const m = new Map<string, number>()
+            for (const a of arcs) {
+              if (site && siteKey((a.place_name_normalized || a.place_name || "").trim()) !== siteKey(site)) continue
+              if (a.institution_name) m.set(a.institution_name, (m.get(a.institution_name) ?? 0) + a.object_count)
+            }
+            insts.current = { key: `${country}|${site ?? ""}|${JSON.stringify(dates)}`, list: [...m.entries()].map(([name, count]) => ({ name, count })).sort((x, y) => y.count - x.count) }
+          }
+        }
+        const il = country && !institution ? insts.current?.list ?? [] : []
+        if (il.length > 1) {
+          const total = il.reduce((n, c) => n + c.count, 0)
+          const rounds = Math.ceil(Math.max(...il.map((c) => c.count)) / MIX_PER_COUNTRY)
+          const pageCount = Math.ceil((il.length * rounds) / MIX_COUNTRIES)
+          let objects: MuseumObject[] = []
+          // A batch made only of exhausted small museums is empty: go on to the next one.
+          while (objects.length === 0 && page.current <= pageCount) {
+            const start = (page.current - 1) * MIX_COUNTRIES
+            const results = await Promise.all(
+              Array.from({ length: MIX_COUNTRIES }, (_, i) => {
+                const k = start + i
+                return fetchObjectsByCountry(country, Math.floor(k / il.length) + 1, MIX_PER_COUNTRY, site, il[k % il.length].name, false, dates).catch(() => null)
+              }),
+            )
+            // Take turns inside the batch too: one from each museum, then the next one from each.
+            const lists = results.map((x) => x?.objects ?? [])
+            for (let j = 0; j < MIX_PER_COUNTRY; j++) for (const l of lists) if (l[j]) objects.push(l[j])
+            if (objects.length === 0) page.current += 1
+          }
+          r = { objects, pagination: { total, pageCount } } as never
+        } else {
+          r = await fetchObjectsByCountry(country, page.current, PAGE_SIZE, site, institution, false, dates)
+        }
+      }
+      // Like the map's grid: a batch opens once its first screen of images is measured; a
+      // straggler gets a short grace period, then shows as its inventory number.
+      const measured = await new Promise<Item[]>((resolve) => {
+        const n = r.objects.length
+        const out: (Item | undefined)[] = new Array(n)
+        let count = 0
+        let timer: ReturnType<typeof setTimeout> | undefined
+        let closed = false
+        const finish = () => {
+          if (closed) return
+          closed = true
+          if (timer) clearTimeout(timer)
+          // Still loading when the grace ran out (a slow museum server): not a failure, so it
+          // stays a tile (square until its image is in) and only moves to the ID row if it errors.
+          resolve(r.objects.map((object, i) => out[i] ?? { object, ratio: object.attributes.img_url?.trim() && !isWithdrawn(object) ? 1 : null, width: 0 }))
+        }
+        if (n === 0) return finish()
+        r.objects.forEach(async (object, i) => {
+          const url = object.attributes.img_url?.trim()
+          const m = url && !isWithdrawn(object) ? await measure(resolveImageSrc(url, LARGE_WIDTH)) : null
+          if (closed) return
+          out[i] = { object, ratio: m?.ratio ?? null, width: m?.width ?? 0 }
+          count += 1
+          if (count === n) finish()
+          else if (count >= Math.min(FIRST_SCREEN, n) && !timer) timer = setTimeout(finish, SLOW_SKIP_MS)
+        })
+      })
+      if (gen !== generation.current) return
+      // Images first; the ones without a loadable image follow as their inventory number.
+      const batch = [...measured.filter((m) => m.ratio), ...measured.filter((m) => !m.ratio)]
+      setItems((prev) => [...prev, ...batch])
+      setTotal(r.pagination.total)
+      if (page.current >= r.pagination.pageCount || r.objects.length === 0) setDone(true)
+      page.current += 1
+    } catch {
+      if (gen === generation.current) setDone(true)
+    } finally {
+      busy.current = false
+      if (gen === generation.current) setLoading(false)
+    }
+  }, [country, site, institution, dates, viewport])
+
+
+  // ── Search accordion ──
+  const [searchOpen, setSearchOpen] = useState(!!search)
+  // Desktop: the side panel is always there, showing the page you are on.
+  const [desktop, setDesktop] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 900px)")
+    const on = () => setDesktop(mq.matches)
+    on()
+    // Phone: a classic accordion, Places open, the rest closed (the panel is the whole screen).
+    if (!mq.matches) setDrill(new Set(["places"]))
+    mq.addEventListener("change", on)
+    return () => mq.removeEventListener("change", on)
+  }, [])
+  // On desktop the panel can be closed too; the Search link brings it back.
+  const [panelHidden, setPanelHidden] = useState(false)
+  // Phone: the bottom menu steps away while you scroll down and returns as soon as you scroll up.
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 899px)")
+    let last = window.scrollY
+    const root = () => document.querySelector(".fd")
+    const onScroll = () => {
+      const y = window.scrollY
+      const el = root()
+      if (!el) return
+      if (!mq.matches || y < 60) el.classList.remove("fd-nav-away")
+      else if (y > last + 6) el.classList.add("fd-nav-away")
+      else if (y < last - 6) el.classList.remove("fd-nav-away")
+      last = y
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => { window.removeEventListener("scroll", onScroll); root()?.classList.remove("fd-nav-away") }
+  }, [])
+  const panelOn = desktop ? !panelHidden || searchOpen : searchOpen
+  const [q, setQ] = useState("")
+  const searchInput = useRef<HTMLInputElement>(null)
+  // Detailed search: the words typed, plus the place, site and collection already chosen
+  // (every word must match the place or museum fields), so the chosen filters narrow it.
+  const [hits, setHits] = useState<Hit[] | null>(null)
+  const [searching, setSearching] = useState(false)
+  const [placeHits, setPlaceHits] = useState<Row[]>([])
+  const [placeSearching, setPlaceSearching] = useState(false)
+  // Focus inside the click itself, so a phone raises its keyboard at once.
+  const openSearch = () => {
+    flushSync(() => { setSearchOpen(true); setPanelHidden(false) })
+    searchInput.current?.focus()
+  }
+  const atAll = !country
+  const [places, setPlaces] = useState<Row[]>([])
+  const [subArcs, setSubArcs] = useState<SubArc[]>([])
+  const [buckets, setBuckets] = useState<DateBucket[]>([])
+  const [acqBuckets, setAcqBuckets] = useState<DateBucket[]>([])
+  const [acqExact, setAcqExact] = useState<number | null>(null)
+  const [yearInput, setYearInput] = useState("")
+  const [worldColl, setWorldColl] = useState<Row[]>([])
+
+  // Country level of the index: the same arcs the map draws, summed per origin country.
+  useEffect(() => {
+    loadWorld()
+      .then((data) => {
+        const d = { data }
+        const ci = new Map<string, number>()
+        for (const a of d.data ?? []) if (a.institution_name) ci.set(a.institution_name, (ci.get(a.institution_name) ?? 0) + a.object_count)
+        setWorldColl([...ci.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count))
+        const m = new Map<string, number>()
+        for (const a of d.data ?? []) m.set(a.place_name, (m.get(a.place_name) ?? 0) + a.object_count)
+        setPlaces([...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count))
+      })
+      .catch(() => {})
+  }, [])
+  useEffect(() => {
+    let off = false
+    if (!country) { setSubArcs([]); return }
+    fetchSubArcs(country, dates).then((d) => { if (!off) setSubArcs(d) })
+    return () => { off = true }
+  }, [country, dates])
+  useEffect(() => {
+    let off = false
+    fetchDateBucketCounts({ countries: country ? [country] : undefined, cities: site ? [site] : undefined, institutions: institution ? [institution] : undefined }).then((d) => { if (!off) { setBuckets(d.objectDateBuckets ?? []); setAcqBuckets(d.acquisitionBuckets ?? []); setAcqExact(d.acquisitionExactCount ?? 0) } }).catch(() => {})
+    return () => { off = true }
+  }, [country, site, institution])
+
+  const sites = useMemo(() => {
+    const m = new Map<string, { name: string; count: number }>()
+    for (const a of subArcs) {
+      if (!a.sample_img_url) continue
+      const name = (a.place_name_normalized || a.place_name || "").trim()
+      const key = siteKey(name)
+      if (!key) continue
+      const e = m.get(key)
+      if (e) { e.count += a.object_count; if (name.length < e.name.length) e.name = name } else m.set(key, { name, count: a.object_count })
+    }
+    const countryKey = country ? siteKey(country) : ""
+    const own = (r: Row) => !!countryKey && siteKey(r.name) === countryKey
+    return [...m.values()].map((r) => (own(r) ? { ...r, label: UNLOCATED } : r)).sort((a, b) => Number(own(a)) - Number(own(b)) || b.count - a.count)
+  }, [subArcs, country])
+  const collections = useMemo(() => {
+    if (!country) return worldColl
+    const m = new Map<string, number>()
+    // Inside a site, only the museums that hold objects from that site.
+    for (const a of subArcs) {
+      if (site && siteKey((a.place_name_normalized || a.place_name || "").trim()) !== siteKey(site)) continue
+      m.set(a.institution_name, (m.get(a.institution_name) ?? 0) + a.object_count)
+    }
+    return [...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count)
+  }, [subArcs, country, site, worldColl])
+  const times: Row[] = useMemo(() => buckets.filter((b) => b.count > 0).map((b) => ({ name: b.label, count: b.count })), [buckets])
+
+  const needle = q.trim().toLowerCase()
+  useEffect(() => {
+    if (!panelOn || needle.length < 2) { setHits(null); setSearching(false); return }
+    let off = false
+    setSearching(true)
+    const words = q.trim()
+    const t = setTimeout(() => {
+      fetch(`/api/proxy/museum-objects/search?${new URLSearchParams({ q: words, limit: "20" })}`)
+        .then((r) => (r.ok ? r.json() : { data: [] }))
+        .then((d: { data?: Hit[] }) => { if (!off) { setHits(d.data ?? []); setSearching(false) } })
+        .catch(() => { if (!off) { setHits([]); setSearching(false) } })
+    }, 250)
+    return () => { off = true; clearTimeout(t) }
+  }, [q, needle, panelOn])
+  // Typing also looks for sites anywhere in the index (Istanbul), not just in the chosen country.
+  useEffect(() => {
+    if (!panelOn || needle.length < 2) { setPlaceHits([]); setPlaceSearching(false); return }
+    let off = false
+    setPlaceSearching(true)
+    const t = setTimeout(() => {
+      fetch(`/api/proxy/museum-objects/suggest?${new URLSearchParams({ q: q.trim(), limit: "12" })}`)
+        .then((r) => (r.ok ? r.json() : { data: [] }))
+        .then((d: { data?: { place_name: string; country_en: string | null; object_count: number }[] }) => {
+          if (off) return
+          const rows: Row[] = []
+          const seen = new Set<string>()
+          for (const p of d.data ?? []) {
+            if (!p.country_en || !p.place_name || p.place_name === p.country_en) continue
+            const key = `${p.country_en}\u0001${p.place_name}`
+            if (seen.has(key)) continue
+            seen.add(key)
+            rows.push({ name: key, label: `${p.place_name} · ${p.country_en}`, count: p.object_count })
+          }
+          setPlaceHits(rows)
+          setPlaceSearching(false)
+        })
+        .catch(() => { if (!off) { setPlaceHits([]); setPlaceSearching(false) } })
+    }, 250)
+    return () => { off = true; clearTimeout(t) }
+  }, [q, needle, panelOn])
+  const pickPlaceRow = (name: string) => {
+    const [c, st] = name.split("\u0001")
+    if (st) { closeOnPhone(); track("search_pick", { kind: "site" }); go({ place: c, site: st }) } else pickPlace(name)
+  }
+  // Search opens as the drill-down side panel; typing opens the detailed palette on the same spot.
+  const palette = panelOn && needle.length >= 2
+  const [drill, setDrill] = useState<Set<string>>(new Set(["places", "collections", "time", "migration"]))
+  const [shut, setShut] = useState<Set<string>>(new Set())
+  const flip = (set: Set<string>, id: string) => { const n = new Set(set); if (n.has(id)) n.delete(id); else n.add(id); return n }
+  const toggleDrill = (id: string) => setDrill((d) => flip(d, id))
+  const toggleShut = (id: string) => setShut((d) => flip(d, id))
+  const hit = (rows: Row[]) => (needle ? rows.filter((r) => r.name.toLowerCase().includes(needle)) : rows)
+
+  const go = (next: { place?: string | null; site?: string | null; institution?: string | null; era?: string | null; migration?: string | null; view?: string | null }) => {
+    const p = new URLSearchParams()
+    const v = { place: country, site: site ?? null, institution: institution ?? null, era: era ?? null, migration: migration ?? null, view: view === "column" ? null : view, ...next }
+    for (const [k, val] of Object.entries(v)) if (val) p.set(k, val)
+    if (!p.get("place") && !p.get("institution")) p.set("all", "1")
+    if (mapOpen) p.set("map", mapFull ? "full" : "1")
+    router.push(`/?${p.toString()}`)
+  }
+  // Phone: a choice that narrows the feed closes the search panel, so the result is in view.
+  // Picking a country in the drill-down keeps it open: its sites open underneath.
+  const closeOnPhone = () => { if (!desktop) setSearchOpen(false) }
+  const pickPlace = (name: string) => { if (palette) { closeOnPhone(); track("search_pick", { kind: "place" }) } go({ place: name, site: null }) }
+  const pickSite = (name: string) => { closeOnPhone(); if (palette) track("search_pick", { kind: "site" }); go({ site: name === site ? null : name }) }
+  const pickColl = (name: string) => { closeOnPhone(); if (palette) track("search_pick", { kind: "collection" }); go({ institution: name === institution ? null : name }) }
+  const pickTime = (label: string) => {
+    closeOnPhone()
+    const b = ERA_BUCKETS.find((e) => e.label === label || (label === "Unknown" && e.undated))
+    go({ era: b && b.id !== era ? b.id : null })
+  }
+
+  const migrations: Row[] = useMemo(() => acqBuckets.filter((b) => b.count > 0 || b.id === "undated").map((b) => ({ name: b.id === "undated" ? "Undated" : b.label, count: b.count })), [acqBuckets])
+  const pickMigration = (label: string) => {
+    const b = acqBuckets.find((x) => (x.id === "undated" ? "Undated" : x.label) === label)
+    closeOnPhone()
+    go({ migration: b && b.id !== migration ? b.id : null })
+  }
+  const applyYear = () => {
+    const y = parseInt(yearInput, 10)
+    if (!Number.isNaN(y)) { setYearInput(""); closeOnPhone(); go({ migration: `year-${y}` }) }
+  }
+  const showMigration = acqExact === null || acqExact > 0
+  const migrationBody = (rows: Row[]) => (
+    <>
+      <form className="fd-year" onSubmit={(e) => { e.preventDefault(); applyYear() }}>
+        <input value={yearInput} onChange={(e) => setYearInput(e.target.value)} inputMode="numeric" pattern="-?[0-9]*" placeholder="Exact year, e.g. 1925" aria-label="Exact acquisition year" />
+        <button type="submit">Go</button>
+      </form>
+      <Section title="" rows={rows} active={migrationBucket ? (migrationBucket.undated ? "Undated" : migrationBucket.label) : null} onPick={pickMigration} />
+    </>
+  )
+
+  // Group: the places (or the sites of the chosen place) as cards; inside a site, the objects.
+  const groupList = !country ? places : site ? [] : sites
+  // The colour bar on the left shows the listed counts as shares: the top eight, the rest as one.
+  const barShares = useMemo(() => {
+    const c = groupList.map((g) => g.count).filter((n) => n > 0).sort((a, b) => b - a)
+    if (c.length === 0) return undefined
+    const top = c.slice(0, 8)
+    const rest = c.slice(8).reduce((a, b) => a + b, 0)
+    return rest > 0 ? [...top, rest] : top
+  }, [groupList])
+  const grouped = view === "group" && groupList.length > 0
+  // Group view shows cards, not the feed: don't fetch feed batches (and their images) behind them.
+  const feedOff = view === "group" && (groupList.length > 0 || (!country ? places.length === 0 : subArcs.length === 0))
+  useEffect(() => {
+    generation.current += 1
+    busy.current = false
+    setItems([])
+    setBroken(new Set())
+    setDone(false)
+    page.current = 1
+    if (feedOff) { setLoading(false); return }
+    setLoading(true)
+    load()
+  }, [load, feedOff])
+
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || done || feedOff) return
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) load() }, { rootMargin: "1200px" })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [load, done, items.length, view, feedOff])
+  // Objects with an image fill the grid; the rest follow as a plain row of IDs.
+  const withImage = items.filter((it) => it.ratio && !broken.has(it.object.id))
+  const noImage = items.filter((it) => !it.ratio || broken.has(it.object.id))
+  // The current page as badges in the side panel, each one closable.
+  const badges: { key: string; label: string; remove: () => void }[] = [
+    ...(country ? [{ key: "c", label: country, remove: () => go({ place: null, site: null }) }] : []),
+    ...(site ? [{ key: "s", label: siteKey(site) === siteKey(country ?? "") ? UNLOCATED : site, remove: () => go({ site: null }) }] : []),
+    ...(institution ? [{ key: "i", label: institution, remove: () => go({ institution: null }) }] : []),
+    ...(eraBucket ? [{ key: "e", label: eraBucket.label, remove: () => go({ era: null }) }] : []),
+    ...(migrationBucket ? [{ key: "m", label: `Migration ${migrationBucket.label}`, remove: () => go({ migration: null }) }] : []),
+  ]
+  // The breadcrumb under the logo: place / site / collection / period, each one a way back.
+  const crumbs: { key: string; node: React.ReactNode }[] = [
+    ...(country ? [{ key: "c", node: <button type="button" onClick={() => go({ site: null })} className={site ? undefined : "on"}>{country}</button> }] : []),
+    ...(site ? [{ key: "s", node: <button type="button" className="on">{siteKey(site) === siteKey(country ?? "") ? UNLOCATED : site}</button> }] : []),
+    ...(institution ? [{ key: "i", node: <button type="button" onClick={() => go({ institution: null })} title="Remove">{institution}</button> }] : []),
+    ...(migrationBucket ? [{ key: "m", node: <button type="button" onClick={() => go({ migration: null })} title="Remove">Migration {migrationBucket.label}</button> }] : []),
+    ...(eraBucket ? [{ key: "e", node: <button type="button" onClick={() => go({ era: null })} title="Remove">{eraBucket.label}</button> }] : []),
+  ]
+
+  // ── Export: the whole filtered set, 200 per request, capped at EXPORT_ROW_CAP ──
+  const [mapOpen, setMapOpen] = useState(false)
+  // Other pages link here with ?map=1 to land on the map.
+  useEffect(() => {
+    const m = new URLSearchParams(window.location.search).get("map")
+    if (m === "1" || m === "full") setMapOpen(true)
+    if (m === "full") setMapFull(true)
+  }, [])
+  const [picked, setPicked] = useState<MuseumObject | null>(null)
+  const [focus, setFocus] = useState<{ lng: number; lat: number; key: number } | null>(null)
+  const pickObject = (o: MuseumObject) => {
+    const a = o.attributes
+    setPicked(o)
+    setFocus({ lng: a.longitude as number, lat: a.latitude as number, key: Date.now() })
+  }
+  const clearPicked = () => { setPicked(null); setFocus(null) }
+  useEffect(() => { if (!mapOpen) clearPicked() }, [mapOpen])
+  // The search panel lists the places or, inside a place, its sites.
+  const [mapFull, setMapFull] = useState(false)
+  // The map's state lives in the address too (?map=1, ?map=full), so a shared link opens it the same way.
+  const mapSeen = useRef(false)
+  useEffect(() => {
+    if (!mapSeen.current) { mapSeen.current = true; return }
+    const u = new URL(window.location.href)
+    if (mapOpen) u.searchParams.set("map", mapFull ? "full" : "1"); else u.searchParams.delete("map")
+    window.history.replaceState(window.history.state, "", u)
+    if (mapOpen) track("map_open", { full: mapFull })
+  }, [mapOpen, mapFull])
+  // Phone: the map is a full-screen overlay, so the page behind it stops scrolling.
+  useEffect(() => {
+    if (!((mapOpen && mapFull) || searchOpen) || !window.matchMedia("(max-width: 899px)").matches) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => { document.body.style.overflow = prev }
+  }, [mapOpen, mapFull, searchOpen])
+  // The chosen place is brought into view when the panel opens.
+  useEffect(() => {
+    if (!panelOn) return
+    const t = setTimeout(() => document.querySelector(".fd-panel li > button.on")?.scrollIntoView({ block: "start" }), 150)
+    return () => clearTimeout(t)
+  }, [panelOn, country, places.length])
+  // Phone: once the breadcrumb scrolls out of sight it docks under the bottom menu.
+  const scopeWrap = useRef<HTMLDivElement>(null)
+  const [docked, setDocked] = useState(false)
+  useEffect(() => {
+    const wrap = scopeWrap.current
+    const root = wrap?.closest(".fd") as HTMLElement | null
+    if (!wrap || !root) return
+    if (crumbs.length === 0) { setDocked(false); return }
+    const nav = wrap.firstElementChild as HTMLElement | null
+    const set = (on: boolean) => {
+      setDocked(on)
+      if (on && nav) { wrap.style.minHeight = `${wrap.offsetHeight}px`; root.style.setProperty("--fd-scope-h", `${nav.offsetHeight + 4}px`) }
+      else { wrap.style.minHeight = ""; root.style.removeProperty("--fd-scope-h") }
+    }
+    const io = new IntersectionObserver(([e]) => set(!e.isIntersecting && e.boundingClientRect.bottom < 0), { threshold: 0 })
+    io.observe(wrap)
+    return () => { io.disconnect(); root.style.removeProperty("--fd-scope-h") }
+  }, [crumbs.length])
+  useEffect(() => { if (!mapOpen) setViewport(null) }, [mapOpen])
+  const [exportOpen, setExportOpen] = useState(false)
+  const [exportState, setExportState] = useState<string | null>(null)
+  const capped = total !== null && total > EXPORT_ROW_CAP
+  const runExport = async (format: "csv" | "json" | "geojson" | "md") => {
+    if (exportState?.startsWith("Exporting")) return
+    if (!country && !institution) { setExportState("Pick a place or a collection to export"); return }
+    const scopeInfo = { territory: country, site, institution, period: eraBucket?.label }
+    setExportState("Exporting…")
+    track("export", { format })
+    try {
+      const all: MuseumObject[] = []
+      let pg = 1
+      let pageCount = 1
+      do {
+        const r = await fetchObjectsByCountry(country, pg, 200, site, institution, false, dates)
+        all.push(...r.objects)
+        pageCount = r.pagination.pageCount
+        setExportState(`Exporting ${Math.min(all.length, EXPORT_ROW_CAP).toLocaleString("en-US")}…`)
+        pg += 1
+      } while (pg <= pageCount && all.length < EXPORT_ROW_CAP)
+      const rows = all.slice(0, EXPORT_ROW_CAP)
+      if (format === "csv") triggerDownload(buildCsv(rows), exportFilename("csv", scopeInfo), "text/csv")
+      else if (format === "json") triggerDownload(buildJson(rows), exportFilename("json", scopeInfo), "application/json")
+      else if (format === "geojson") triggerDownload(buildGeoJson(rows), exportFilename("geojson", scopeInfo), "application/geo+json")
+      else triggerDownload(buildMarkdown(rows, scopeInfo), exportFilename("md", scopeInfo, true), "text/markdown")
+      setExportState(rows.length < all.length || capped ? `First ${rows.length.toLocaleString("en-US")} saved` : `${rows.length.toLocaleString("en-US")} saved`)
+    } catch {
+      setExportState("Export failed")
+    }
+  }
+
+  const [viewsOpen, setViewsOpen] = useState(false)
+  const viewButtons = (after: () => void) => VIEWS.filter((v) => v.id !== "group" || view === "group" || groupList.length > 0).map((v) =>
+    v.id === view ? <button key={v.id} type="button" className="fd-on" aria-current="page" onClick={after}>{v.label}</button> : (
+      <button key={v.id} type="button" onClick={() => { after(); go({ view: v.id === "column" ? null : v.id }) }}>{v.label}</button>
+    ),
+  )
+  const right = (
+    <>
+      {/* One Map switch in every state; Full/Half lives on the map itself. */}
+      <button type="button" aria-expanded={mapOpen} className={mapOpen ? "fd-on" : undefined} onClick={() => { if (mapOpen) setMapFull(false); setMapOpen((o) => !o) }}>Map</button>
+      {/* Desktop: every display as its own link. Phone: one button named after the current display opens the list. */}
+      <span className="fd-views">{viewButtons(() => {})}</span>
+      <button type="button" className="fd-viewbtn" aria-expanded={viewsOpen} onClick={() => { setViewsOpen((o) => !o); setExportOpen(false) }}>{VIEWS.find((v) => v.id === view)?.label ?? "Feed"}</button>
+      {viewsOpen && <div className="fd-viewmenu">{viewButtons(() => setViewsOpen(false))}</div>}
+      <button type="button" aria-expanded={exportOpen} onClick={() => { setExportOpen((o) => !o); setViewsOpen(false) }}>Export</button>
+      {exportOpen && (
+        <div className="fd-export">
+          <div className="fd-formats">
+            <button type="button" onClick={() => runExport("csv")}>CSV</button>
+            <button type="button" onClick={() => runExport("json")}>JSON</button>
+            <button type="button" onClick={() => runExport("geojson")}>GeoJSON</button>
+            <button type="button" onClick={() => runExport("md")}>Markdown</button>
+          </div>
+          {capped && <span className="fd-note">The set has {total!.toLocaleString("en-US")} artifacts; an export holds the first {EXPORT_ROW_CAP.toLocaleString("en-US")}.</span>}
+          {exportState && <span className="fd-note" role="status">{exportState}</span>}
+        </div>
+      )}
+    </>
+  )
+
+  // Search is the first side panel and drills down like the map's: all places → a place → a site.
+  const left = (
+    <>
+      <button type="button" className="fd-link fd-searchbtn" aria-expanded={searchOpen} onClick={openSearch}>Search</button>
+      {panelOn && (
+        <div className={`fd-panel${palette ? " fd-palette" : ""}${desktop ? " fd-panel-static" : ""}`}>
+          <a href="/?all=1" className="fd-panel-logo" aria-label="exsitu"><LogoLower /></a>
+          <div className="fd-searchrow">
+            <input ref={searchInput} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false) }} placeholder="Search" aria-label="Search places, sites, collections" autoFocus={!desktop} autoComplete="off" enterKeyHint="search" />
+            <button type="button" onClick={() => { setSearchOpen(false); setPanelHidden(true) }}>Close</button>
+          </div>
+          <div className="fd-here">
+            <ul className="fd-badges" aria-label="Current filters">
+              {badges.length === 0 && <li className="fd-badge"><span>All</span></li>}
+              {badges.map((b) => (
+                <li key={b.key} className="fd-badge">
+                  <span>{b.label}</span>
+                  <button type="button" onClick={b.remove} aria-label={`Remove ${b.label}`}>×</button>
+                </li>
+              ))}
+            </ul>
+            <span className="fd-here-count">{total !== null ? `${total.toLocaleString("en-US")} artifacts` : ""}{collections.length > 0 ? ` · ${collections.length} ${collections.length === 1 ? "collection" : "collections"}` : ""}</span>
+          </div>
+          {palette ? (
+            <>
+              <Acc id="places" title="Places" meta={placeSearching ? "…" : String(hit(places).length + placeHits.length)} open={!shut.has("places") && hit(places).length + placeHits.length > 0} onToggle={toggleShut}><Section title="" rows={[...hit(places), ...placeHits.filter((r) => !hit(places).some((p) => p.name === r.name))]} active={country} onPick={pickPlaceRow} nested={hit(sites)} nestedActive={site} onNested={pickSite} /></Acc>
+              <Acc id="collections" title="Collections" meta={String(hit(collections).length)} open={!shut.has("collections") && hit(collections).length > 0} onToggle={toggleShut}><Section title="" rows={hit(collections)} active={institution} onPick={pickColl} /></Acc>
+              <Acc id="time" title="Time" meta={String(hit(times).length)} open={!shut.has("time") && hit(times).length > 0} onToggle={toggleShut}><Section title="" rows={hit(times)} active={eraBucket?.label} onPick={pickTime} /></Acc>
+              {showMigration && <Acc id="migration" title="Migration" meta={String(hit(migrations).length)} open={!shut.has("migration") && hit(migrations).length > 0} onToggle={toggleShut}>{migrationBody(hit(migrations))}</Acc>}
+              {/* Source links only for an inventory-number style search (it has a digit) or for "unlocated". */}
+              {(/\d/.test(needle) || (needle.length >= 3 && "unlocated".startsWith(needle))) && <Acc id="objects" title="Source" meta={searching ? "…" : hits ? `${hits.length}${hits.length === 20 ? "+" : ""}` : ""} open={!shut.has("objects")} onToggle={toggleShut}>
+                                <ul className="fd-hits">
+                  {hits?.map((h) => (
+                    <li key={h.id}>
+                      {h.source_link ? (
+                        <a href={h.source_link} target="_blank" rel="noopener noreferrer">{h.inventory_number ?? "—"}</a>
+                      ) : (
+                        <span>{h.inventory_number ?? "—"}</span>
+                      )}
+                      <span className="fd-hit-sub">{[h.place_name, h.institution_name, h.object_date].filter(Boolean).join(" · ")}</span>
+                    </li>
+                  ))}
+                  {hits && hits.length === 0 && !searching && <li className="fd-hit-sub">No artifacts found</li>}
+                </ul>
+              </Acc>}
+            </>
+          ) : (
+            <>
+              <Acc id="places" title="Places" open={drill.has("places")} onToggle={toggleDrill}>
+                {places.length === 0 && <div className="fd-panel-loading"><SpinnerMark size="1" /></div>}
+                <ul className="fd-everywhere"><li><button type="button" className={!country && !institution && !eraBucket && !migrationBucket ? "on" : undefined} aria-label="Everywhere: clear place, collection and date filters" onClick={() => { closeOnPhone(); go({ place: null, site: null, institution: null, era: null, migration: null }) }}>Everywhere</button></li></ul>
+                <Section title="" rows={places} active={country} onPick={pickPlace} nested={sites} nestedActive={site} onNested={pickSite} />
+              </Acc>
+              <Acc id="collections" title="Collections" open={drill.has("collections")} onToggle={toggleDrill}><Section title="" rows={collections} active={institution} onPick={pickColl} /></Acc>
+              <Acc id="time" title="Time" open={drill.has("time")} onToggle={toggleDrill}><Section title="" rows={times} active={eraBucket?.label} onPick={pickTime} /></Acc>
+              {showMigration && <Acc id="migration" title="Migration" open={drill.has("migration")} onToggle={toggleDrill}>{migrationBody(migrations)}</Acc>}
+            </>
+          )}
+          {/* Phone: the page links live here, so the bottom menu stays one row. */}
+          <nav className="fd-panel-pages" aria-label="Pages">
+            <Link href="/about">About</Link>
+            <Link href="/collections">Collections</Link>
+            <Link href="/methodology">Methodology</Link>
+            <Link href="/developers">API</Link>
+            <a href="https://github.com/hburakyel/ex-situ" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </nav>
+        </div>
+      )}
+    </>
+  )
+
+  return (
+    <MinimalShell bar={barShares} left={left} right={right} count={total !== null ? `${total.toLocaleString("en-US")} artifacts` : undefined} split={mapOpen} full={mapOpen && mapFull} dock={docked && crumbs.length > 0 ? <nav className="fd-scope fd-scope-dock" aria-label="Where you are">{crumbs.map((c, i) => <span key={c.key}>{i > 0 && <i>/</i>}{c.node}</span>)}</nav> : undefined}>
+      <div ref={scopeWrap} className="fd-scopewrap">
+        <nav className="fd-scope" aria-label="Where you are">
+          {crumbs.map((c, i) => <span key={c.key}>{i > 0 && <i>/</i>}{c.node}</span>)}
+        </nav>
+      </div>
+      {grouped ? (
+        <GroupCards groups={groupList} country={country} activeName={country ? site : null} onPick={country ? pickSite : pickPlace} />
+      ) : view === "list" ? (
+        <ListView items={items} sentinel={sentinel} />
+      ) : (
+        <main className="fd-grid" data-view={view === "group" ? "rows" : view}>
+          {withImage.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} />)}
+        </main>
+      )}
+      {!grouped && view !== "list" && <div ref={sentinel} aria-hidden="true" />}
+      {!grouped && view !== "list" && noImage.length > 0 && (
+        <ul className="fd-noimg" aria-label="Artifacts without an image">
+          {noImage.map((it) => {
+            const a = it.object.attributes
+            const id = a.inventory_number || String(it.object.id)
+            const bg = stripFor(id)
+            return <li key={it.object.id} style={{ background: bg, color: inkFor(bg), flexGrow: ratioFor(id), flexBasis: `calc(var(--fd-h) * 0.6 * ${ratioFor(id)})`, aspectRatio: String(ratioFor(id)) }}>{a.source_link ? <a href={a.source_link} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{id}</a> : id}</li>
+          })}
+        </ul>
+      )}
+      {!feedOff && (loading || !done) && (
+        <div className="fd-loading" role="status" aria-label="Loading"><SpinnerMark size="2" /></div>
+      )}
+      {mapOpen && (
+        <aside className="fd-map" aria-label="Map">
+          <SplitMap focus={focus} onHome={() => go({ place: null, site: null })} onViewport={setViewport} country={country} site={site ?? null} onPick={pickPlace} onPickSite={pickSite} full={mapFull} onFull={() => setMapFull((f) => !f)} onClose={() => { setMapOpen(false); setMapFull(false) }} />
+        </aside>
+      )}
+      {picked && (
+        <div className="fd-pick" role="status">
+          <span>{[picked.attributes.inventory_number, picked.attributes.place_name].filter(Boolean).join(" · ")}</span>
+          {picked.attributes.source_link && <a href={picked.attributes.source_link} target="_blank" rel="noopener noreferrer" className="fd-ico">Source <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden="true" /></a>}
+          <button type="button" onClick={clearPicked} aria-label="Clear selection">×</button>
+        </div>
+      )}
+      {grouped && <div ref={sentinel} aria-hidden="true" />}
+    </MinimalShell>
+  )
+}

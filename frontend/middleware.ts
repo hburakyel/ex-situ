@@ -1,15 +1,28 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { renamedCountry } from "@/lib/country-names.server"
 
-// A link with an older spelling of a country (/map?place=Ivory Coast, or
-// /research/arc/ivory coast via the redirect in next.config.js) opens under the
-// name the data uses now, with a permanent redirect so search engines follow.
+// The old map lives on the home page now: /map?place=…&site=…&institution=… opens the
+// feed with the map open on the same view; /map?artifactId=… opens the object page; a bare
+// /map shows everything. Viewport params (lat, lng, zoom, precise …) are dropped. An older
+// spelling of a country (/map?place=Ivory Coast) is renamed on the way.
 export function middleware(request: NextRequest) {
-  const place = request.nextUrl.searchParams.get("place")
-  const current = place ? renamedCountry(place) : null
-  if (!current) return NextResponse.next()
+  const q = request.nextUrl.searchParams
+  const artifactId = q.get("artifactId")
   const url = request.nextUrl.clone()
-  url.searchParams.set("place", current)
+  url.search = ""
+  if (artifactId) {
+    url.pathname = `/object/${encodeURIComponent(artifactId)}`
+    return NextResponse.redirect(url, 308)
+  }
+  url.pathname = "/"
+  const place = q.get("place")
+  const site = q.get("site")
+  const institution = q.get("institution")
+  if (place) url.searchParams.set("place", renamedCountry(place) ?? place)
+  if (site) url.searchParams.set("site", site)
+  if (institution) url.searchParams.set("institution", institution)
+  if (!place && !institution) url.searchParams.set("all", "1")
+  url.searchParams.set("map", "1")
   return NextResponse.redirect(url, 308)
 }
 

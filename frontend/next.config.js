@@ -20,7 +20,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${analyticsOrigin}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://images.metmuseum.org https://recherche.smb.museum https://www.britishmuseum.org https://upload.wikimedia.org https://id.smb.museum https://framemark.vam.ac.uk https://smb.museum-digital.de https://asset.museum-digital.org https://search.smb.museum https://www.artic.edu https://iiif.micr.io https://ids.si.edu${europeanaImageHosts}`,
+  `img-src 'self' data: blob: https://images.metmuseum.org https://recherche.smb.museum https://www.britishmuseum.org https://upload.wikimedia.org https://id.smb.museum https://framemark.vam.ac.uk https://smb.museum-digital.de https://asset.museum-digital.org https://search.smb.museum https://www.artic.edu https://iiif.micr.io https://ids.si.edu https://art.thewalters.org https://collections.louvre.fr${europeanaImageHosts}`,
   `connect-src 'self' https://api.protomaps.com${analyticsOrigin}`,
   "font-src 'self' data:",
   "worker-src 'self' blob:",
@@ -108,17 +108,17 @@ const nextConfig = {
     return [
       {
         source: "/research/arc/:slug",
-        destination: "/map?place=:slug",
+        destination: "/place/:slug",
         permanent: false,
       },
       {
         source: "/research/collection/:slug",
-        destination: "/map?institution=:slug",
+        destination: "/collection/:slug",
         permanent: false,
       },
       {
         source: "/research",
-        destination: "/map",
+        destination: "/?all=1",
         permanent: false,
       },
     ]

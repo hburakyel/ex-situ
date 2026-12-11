@@ -20,6 +20,7 @@ const ALLOWED_IMAGE_DOMAINS = new Set([
   "search.smb.museum",
   "www.artic.edu",
   "www.weltmuseumwien.at",
+  "art.thewalters.org",
   // Rijksmuseum IIIF and the Europeana institutions' hosts: fetched by the link-preview
   // grid (app/og), which reads the images server side.
   "iiif.micr.io",

@@ -7,7 +7,7 @@ import { fetchObject } from "@/lib/entity-data"
 import { openImageCredit } from "@/lib/image-rights"
 import { LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
 import { ARCS_PREVIEW_IMAGE, withSiteName } from "@/lib/map-title"
-import { objectMapUrl } from "@/lib/object-map-url"
+import { objectFeedUrl } from "@/lib/object-map-url"
 import { displayObjectDate } from "@/lib/object-date"
 import { originFromLabel } from "@/lib/place-label"
 import { siteUrl } from "@/lib/site"
@@ -70,8 +70,8 @@ export default async function ObjectPage({ params }: Props) {
   if (result.status === "missing") notFound()
   if (result.status === "error") {
     return (
-      <EntityPage kind="Object" title={`Object ${id}`} mapHref={objectMapUrl(id, null)}>
-        <p className="text-sm text-[#666]">This record could not be loaded right now.</p>
+      <EntityPage kind="Object" title={`Object ${id}`} mapHref={objectFeedUrl(null)}>
+        <p className="fd-muted">This record could not be loaded right now.</p>
       </EntityPage>
     )
   }
@@ -87,7 +87,7 @@ export default async function ObjectPage({ params }: Props) {
     rows.push([
       "Holding institution",
       <>
-        <Link href={`/collection/${slugify(institution)}`} className="text-link">{institution}</Link>
+        <Link href={`/collection/${slugify(institution)}`} className="fd-lk">{institution}</Link>
         {institutionCity ? `, ${institutionCity}` : ""}
       </>,
     ])
@@ -99,14 +99,14 @@ export default async function ObjectPage({ params }: Props) {
   if (sourceUrl) {
     rows.push([
       "Source record",
-      <a key="s" href={sourceUrl} target="_blank" rel="noopener noreferrer" className="text-link break-all">
+      <a key="s" href={sourceUrl} target="_blank" rel="noopener noreferrer" className="fd-lk" style={{ wordBreak: "break-all" }}>
         {hostOf(sourceUrl)}
       </a>,
     ])
   }
 
   return (
-    <EntityPage kind="Object" title={inventory ?? `Object ${id}`} mapHref={objectMapUrl(id, o)}>
+    <EntityPage kind="Object" title={inventory ?? `Object ${id}`} mapHref={objectFeedUrl(o)}>
       <FactList rows={rows} />
     </EntityPage>
   )

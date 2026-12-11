@@ -9,6 +9,13 @@ export type AnalyticsEvent =
   | "outbound_institution_click"
   | "share_click"
   | "command_palette_search"
+  // The minimal feed (components/minimal): what is shown, and what visitors do there.
+  | "feed_view"
+  | "search_pick"
+  | "map_open"
+  | "export"
+  | "outbound_source_click"
+  | "access_change"
 
 type EventData = Record<string, string | number | boolean | null | undefined>
 

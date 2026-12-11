@@ -1,0 +1,780 @@
+/* The minimal EXSITU look. Everything is fd- prefixed; nothing depends on the map's CSS. */
+.fd, .fd * { font-family: Arial, Helvetica, sans-serif !important; border-radius: 0 !important; box-shadow: none !important; }
+.fd { --fd-h: 240px; background: var(--fd-bg); color: var(--fd-fg); min-height: 100dvh; font-size: 13px; line-height: 165%; position: relative; }
+.fd a, .fd button { text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: inherit; font-size: inherit; }
+
+/* Logo, centred. Top left and top right hold the small grey links. */
+.fd header { text-align: center; padding: 14px 0 6px; }
+/* The logo stays at the top while scrolling. */
+.fd { padding-top: 56px; }
+.fd header { position: fixed; top: 0; left: 0; right: 0; z-index: 98; pointer-events: none; }
+.fd header a { pointer-events: auto; }
+.fd .fd-logo { display: inline-block; line-height: 0; color: var(--fd-fg); }
+.fd .fd-logo-svg { display: block; height: 26px; width: auto; }
+.fd .fd-scope { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 10px; font-size: 13px; line-height: 165%; color: var(--fd-g1); margin: 0 10px 14px; text-align: center; }
+.fd .fd-scope button { color: var(--fd-g1); font-size: 13px; }
+.fd .fd-scope button:hover, .fd .fd-scope button.on { color: var(--fd-fg); }
+.fd .fd-scope i { font-style: normal; color: var(--fd-g3); margin: 0 8px 0 0; }
+.fd .fd-scope > span { display: inline-flex; }
+.fd .fd-scope .fd-next { color: var(--fd-g2); }
+.fd .fd-side { position: fixed; top: 10px; left: 10px; width: auto; padding: 0 4px; margin: 0 -4px; background: var(--fd-bg); z-index: 99; display: flex; flex-direction: column; }
+.fd .fd-side > a, .fd .fd-link, .fd .fd-view a, .fd .fd-view button { color: var(--fd-g1); font-size: 14px; line-height: 18.62px; }
+.fd .fd-side > a:hover, .fd .fd-link:hover, .fd .fd-view a:hover, .fd .fd-view button:hover { color: var(--fd-fg); }
+.fd .fd-view { position: fixed; top: 10px; right: 10px; padding: 0 4px; margin: 0 -4px; background: var(--fd-bg); z-index: 99; display: flex; flex-direction: column; align-items: flex-end; gap: 0; }
+.fd .fd-view span { color: var(--fd-fg); }
+@media (max-width: 899px) {
+  /* Phone: the links stay fixed on a white strip; the logo scrolls below it. */
+  .fd { padding-top: 106px; }
+  .fd .fd-top header { top: 50px; padding-top: 4px; }
+  .fd .fd-side { z-index: 100; top: 0; left: 0; width: auto; padding: 8px 6px 4px 10px; }
+  .fd .fd-view { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; top: 0; right: 0; left: 0; padding: 8px 10px 4px 6px; gap: 4px 12px; }
+  .fd .fd-panel { top: 0; bottom: 44px; width: 100%; }
+}
+
+/* Search: the first side panel, drilling down place → site like the map's panel */
+.fd .fd-panel { position: fixed; top: 0; left: 0; bottom: 10px; width: 240px; padding: 10px; background: var(--fd-bg); z-index: 97; overflow-y: auto; scrollbar-width: none; }
+.fd .fd-panel::-webkit-scrollbar { display: none; }
+.fd .fd-crumbs { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px; line-height: 165%; margin-bottom: 6px; }
+.fd .fd-crumbs button { font-size: 13px; color: var(--fd-g1); }
+.fd .fd-crumbs span { color: var(--fd-g3); }
+.fd .fd-crumbs button:hover, .fd .fd-crumbs button.on { color: var(--fd-fg); }
+.fd .fd-panel input { width: 100%; border: 0; border-bottom: 1px solid var(--fd-g3); outline: none; padding: 2px 0; font-size: 13px; color: var(--fd-fg); background: transparent; }
+.fd .fd-panel input::placeholder { color: var(--fd-g3); }
+.fd .fd-sec { margin-top: 12px; }
+.fd .fd-head { font-size: 13px; line-height: 165%; color: var(--fd-g1); }
+.fd .fd-sec ul { list-style: none; margin: 0; padding: 0; }
+.fd .fd-sec li button { font-size: 13px; line-height: 165%; color: var(--fd-g2); }
+.fd .fd-sec li button span { font-size: 13px; color: var(--fd-g3); }
+.fd .fd-sec li button:hover, .fd .fd-sec li button.on { color: var(--fd-fg); }
+
+/* Export, under the top-right links */
+.fd .fd-export { display: flex; flex-direction: column; align-items: flex-end; font-size: 13px; line-height: 18.62px; margin: 2px 0 4px; padding-right: 0; }
+.fd .fd-export a, .fd .fd-export button, .fd .fd-export span { font-size: 13px; line-height: 18.62px; color: var(--fd-g1); }
+.fd .fd-export button:hover { color: var(--fd-fg); }
+.fd .fd-export .fd-formats { display: flex; flex-direction: column; align-items: flex-end; }
+.fd .fd-export .fd-note { color: var(--fd-g2); font-size: 11px; line-height: 150%; width: 170px; text-align: right; margin-top: 4px; }
+
+/* The feed: natural proportions, rows justified, no gap, square corners. */
+.fd .fd-grid { display: flex; flex-wrap: wrap; margin: 0 auto; max-width: 1450px; }
+.fd .fd-grid::after { content: ""; flex-grow: 100000; }
+@media (min-width: 900px) { .fd .fd-grid { width: calc(100% - 340px); } }
+@media (max-width: 899px) { .fd { --fd-h: 160px; } }
+.fd .fd-tile { position: relative; display: block; overflow: hidden; background: var(--fd-bg2); }
+.fd .fd-tile img { display: block; width: 100%; height: 100%; }
+.fd .fd-inv { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 4px; text-align: center; font-size: 11px; line-height: 165%; color: var(--fd-g3); overflow-wrap: anywhere; }
+.fd a.fd-tile:hover .fd-inv { color: var(--fd-fg); }
+.fd .fd-grid[data-view="column"] { max-width: 1000px; }
+.fd .fd-grid[data-view="column"]::after { display: none; }
+.fd .fd-grid[data-view="column"] { display: block; }
+.fd .fd-grid[data-view="column"] .fd-tile { width: min(100%, var(--fd-nw, 100%)); margin: 0 auto; }
+.fd .fd-grid[data-view="grid"] { display: block; columns: 4; column-gap: 0; }
+.fd .fd-grid[data-view="grid"]::after { display: none; }
+.fd .fd-grid[data-view="grid"] .fd-tile { width: 100%; break-inside: avoid; }
+.fd .fd-grid[data-view="grid"] .fd-tile img { width: 100%; height: auto; }
+@media (max-width: 899px) { .fd .fd-grid[data-view="grid"] { columns: 2; } }
+
+/* Bottom left, fixed. */
+.fd .fd-links { position: fixed; bottom: 10px; right: 10px; align-items: flex-end; text-align: right; display: flex; flex-direction: column; font-size: 11px; line-height: 165%; z-index: 95; font-family: arial; background: var(--fd-bg); padding: 0 4px; margin: 0 -4px; }
+.fd .fd-links a { color: var(--fd-g2); font-size: 14px; line-height: 18.62px; }
+.fd .fd-links a:hover { color: var(--fd-fg); }
+/* Tablet and phone: the same links as a fixed bar along the bottom. */
+@media (max-width: 899px) {
+  .fd { padding-bottom: 44px; }
+  .fd .fd-links { left: 0; right: 0; bottom: 0; margin: 0; align-items: center; flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; gap: 8px 16px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); font-size: 12px; }
+  .fd .fd-links a { font-size: 13px; color: var(--fd-g1); white-space: nowrap; }
+}
+
+/* Text pages: About, Methodology, Collections, API. One plain column. */
+.fd .fd-doc { max-width: 620px; margin: 0 auto; padding: 24px 16px 80px; color: var(--fd-fg); }
+.fd .fd-doc * { font-size: 13px; line-height: 165%; color: inherit; font-weight: 400; }
+.fd .fd-doc h1 { margin: 0 0 14px; }
+.fd .fd-doc h2 { margin: 36px 0 10px; color: var(--fd-g1); }
+.fd .fd-doc p { margin: 0 0 12px; }
+.fd .fd-doc b { font-weight: 400; }
+.fd .fd-doc a { color: var(--fd-fg); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--fd-g3); }
+.fd .fd-doc a:hover { text-decoration-color: var(--fd-fg); }
+.fd .fd-doc .side, .fd .fd-doc .small, .fd .fd-doc .muted { font-size: 11px; color: var(--fd-g1); margin: 0 0 12px; }
+.fd .fd-doc .side * { font-size: 11px; color: var(--fd-g1); }
+.fd .fd-doc .side a { color: var(--fd-g1); }
+.fd .fd-doc ul.rows { list-style: none; margin: 0 0 12px; padding: 0; }
+.fd .fd-doc ul.rows li { margin: 0 0 8px; }
+.fd .fd-doc ul.rows:not(.plain) li { display: block; }
+.fd .fd-doc ul.rows:not(.plain) li b { display: block; color: var(--fd-g1); }
+.fd .fd-doc .lines p { margin: 0 0 10px; }
+.fd .fd-doc .scroll { overflow-x: auto; margin-bottom: 12px; }
+.fd .fd-doc table { width: 100%; border-collapse: collapse; }
+.fd .fd-doc th { text-align: left; color: var(--fd-g1); padding: 0 12px 4px 0; vertical-align: bottom; }
+.fd .fd-doc th * { color: var(--fd-g1); }
+.fd .fd-doc td { padding: 0 12px 8px 0; vertical-align: top; }
+.fd .fd-doc th.num, .fd .fd-doc td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fd .fd-doc td.num { padding-left: 8px; }
+.fd .fd-doc pre { margin: 0 0 14px; padding: 0; background: none; overflow-x: auto; white-space: pre; }
+.fd .fd-doc pre, .fd .fd-doc pre * { font-family: "Courier New", monospace !important; font-size: 12px; color: var(--fd-fg); }
+.fd .fd-doc pre a { text-decoration: none; }
+.fd .fd-doc .btns { display: flex; gap: 14px; margin: 14px 0 0; }
+.fd .fd-doc .btns a { color: var(--fd-g1); text-decoration: none; }
+.fd .fd-doc .btns a:hover { color: var(--fd-fg); }
+@media (max-width: 899px) { .fd .fd-doc { padding-top: 16px; } }
+@media (max-width: 700px) {
+  .fd .fd-doc table.stack thead { display: none; }
+  .fd .fd-doc table.stack, .fd .fd-doc table.stack tbody, .fd .fd-doc table.stack tr, .fd .fd-doc table.stack td { display: block; width: 100%; }
+  .fd .fd-doc table.stack tr { margin-bottom: 10px; }
+  .fd .fd-doc table.stack td { padding: 0; }
+  .fd .fd-doc table.stack td[data-label]::before { content: attr(data-label) ": "; color: var(--fd-g1); }
+}
+
+/* Links that leave Ex Situ: blue and underlined, like a plain HTML link. */
+.fd a[href^="http"]:not(.fd-tile), .fd .fd-doc a[href^="http"], .fd .fd-doc .side a[href^="http"], .fd .fd-doc pre a[href^="http"] { color: var(--fd-link); text-decoration: none; text-decoration-color: var(--fd-link); text-underline-offset: 2px; }
+.fd a[href^="http"]:not(.fd-tile):hover, .fd .fd-doc a[href^="http"]:hover { color: var(--fd-link); text-decoration: underline; }
+
+.fd .fd-loading { display: flex; justify-content: center; padding: 28px 0 60px; color: var(--fd-g1); }
+.fd .fd-loading .spinner { opacity: 1; }
+.fd .fd-panel-loading { display: flex; padding: 14px 0; color: var(--fd-g1); }
+.fd .fd-panel-loading .spinner { opacity: 1; }
+
+
+/* The map beside the feed: the screen splits in half, the map opens from the right. */
+.fd .fd-view button.fd-on { color: var(--fd-fg); }
+.fd .fd-map { position: fixed; top: 0; right: 0; bottom: 0; width: 50%; z-index: 90; background: #111; }
+.fd .fd-mapbox { position: absolute; inset: 0; }
+.fd .fd-mapcanvas { position: absolute; inset: 0; }
+.fd .fd-map-close { position: absolute; top: 10px; right: 10px; z-index: 2; color: #fff; font-size: 14px; line-height: 18.62px; opacity: .8; }
+.fd .fd-map-close:hover { opacity: 1; }
+.fd .fd-mapctl { position: absolute; left: 10px; bottom: 10px; z-index: 2; display: flex; gap: 12px; }
+.fd .fd-mapctl button { color: #fff; font-size: 14px; line-height: 18.62px; opacity: .8; }
+.fd .fd-mapctl button:hover { opacity: 1; }
+.fd.fd-split header { right: 50%; }
+/* With the map open the nav stays in the screen's top right corner, over the map. */
+.fd.fd-split .fd-view { right: 10px; background: transparent; z-index: 99; }
+.fd.fd-split .fd-view a, .fd.fd-split .fd-view button { color: #ddd; }
+.fd.fd-split .fd-view button:hover, .fd.fd-split .fd-view button.fd-on { color: #fff; }
+.fd.fd-split .fd-grid, .fd.fd-split .fd-scope { width: calc(50% - 20px); max-width: none; margin-left: 10px; margin-right: auto; }
+.fd.fd-split .fd-links { right: calc(50% + 10px); }
+@media (max-width: 899px) {
+  .fd.fd-split { padding-bottom: calc(50dvh + 20px); }
+  .fd.fd-split header { right: 0; }
+  .fd.fd-split .fd-view { right: 0; background: var(--fd-bg); }
+  .fd.fd-split .fd-view a, .fd.fd-split .fd-view button { color: var(--fd-g1); }
+  .fd.fd-split .fd-view button:hover, .fd.fd-split .fd-view button.fd-on { color: var(--fd-fg); }
+  .fd.fd-split .fd-grid, .fd.fd-split .fd-scope { width: auto; margin: 0; }
+  .fd.fd-split .fd-links { display: flex; }
+}
+.fd.fd-full .fd-map { width: 100%; }
+.fd.fd-full header { right: 0; }
+.fd.fd-full .fd-view { right: 10px; }
+.fd.fd-full .fd-links { right: 10px; z-index: 99; }
+.fd.fd-full .fd-view a, .fd.fd-full .fd-view button, .fd.fd-full .fd-side > a, .fd.fd-full .fd-link { color: #ddd; }
+.fd.fd-full .fd-logo { color: #fff; }
+.fd.fd-full .fd-side, .fd.fd-full .fd-view, .fd.fd-full header { background: transparent; }
+
+/* Group display: mosaic cards, square, no gaps inside a card. */
+.fd .fd-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px 12px; max-width: 1450px; margin: 0 auto; padding: 0 10px; }
+@media (min-width: 900px) { .fd .fd-groups { width: calc(100% - 340px); padding: 0; } }
+.fd.fd-split .fd-groups { width: calc(50% - 20px); margin-left: 10px; margin-right: auto; padding: 0; }
+.fd .fd-card { min-width: 0; }
+.fd .fd-mosaic { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; width: 100%; aspect-ratio: 1; background: var(--fd-bg2); overflow: hidden; }
+.fd .fd-mosaic.on { outline: 2px solid var(--fd-fg); outline-offset: -2px; }
+.fd .fd-mosaic img { display: block; width: 100%; height: 100%; object-fit: cover; min-width: 0; min-height: 0; }
+.fd .fd-small { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; min-width: 0; min-height: 0; overflow: hidden; }
+.fd .fd-small img { object-fit: cover; }
+.fd .fd-card-name { display: block; text-align: center; margin-top: 4px; font-size: 13px; line-height: 165%; color: var(--fd-g1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd .fd-card-name span { color: var(--fd-g3); }
+.fd .fd-mosaic:hover + .fd-card-name { color: var(--fd-fg); }
+
+/* Detailed search results in the Search panel */
+.fd .fd-filters { font-size: 11px; line-height: 165%; color: var(--fd-g3); margin-bottom: 4px; }
+.fd .fd-hits { list-style: none; margin: 0; padding: 0; }
+.fd .fd-hits li { margin-bottom: 6px; }
+.fd .fd-hits a, .fd .fd-hits li > span:first-child { display: block; font-size: 13px; line-height: 165%; }
+.fd .fd-hit-sub { display: block; font-size: 11px; line-height: 150%; color: var(--fd-g2); }
+.fd .fd-head .spinner { display: inline-block; vertical-align: middle; margin-left: 4px; }
+.fd .fd-single { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; }
+.fd .fd-single img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+/* Flow: justified rows of smaller photos, more rows per screen. */
+.fd .fd-grid[data-view="rows"] { --fd-h: 150px; }
+@media (max-width: 899px) { .fd .fd-grid[data-view="rows"] { --fd-h: 100px; } }
+
+/* Bottom left: the count of indexed artifacts and the copyright. */
+.fd .fd-foot { position: fixed; left: 10px; bottom: 10px; z-index: 95; display: flex; flex-direction: column; margin: 0; padding: 0 4px; margin-left: -4px; background: var(--fd-bg); font-size: 14px; line-height: 18.62px; color: var(--fd-g2); pointer-events: none; }
+.fd.fd-full .fd-foot, .fd.fd-split .fd-foot { background: transparent; color: #999; }
+@media (max-width: 899px) { .fd .fd-foot { bottom: 44px; font-size: 12px; line-height: 150%; } }
+
+/* A thin colour bar along the left edge. */
+.fd .fd-colours { position: fixed; top: 0; bottom: 0; left: 0; width: 6px; z-index: 96; display: flex; flex-direction: column; pointer-events: none; }
+.fd .fd-colours i { flex: 1 1 0; display: block; transition: flex-grow 0.5s ease; }
+.fd .fd-logo-lower { height: 32px; }
+.fd .fd-foot .fd-copy { font-size: 11px; line-height: 150%; color: var(--fd-g3); pointer-events: auto; }
+
+/* Phone: a bottom nav that sticks to the foot of the page. Row one: Search and the view
+   controls; row two: the pages. It wraps instead of clipping when the type is enlarged. */
+.fd .fd-bar { display: contents; }
+@media (max-width: 899px) {
+  .fd { padding-top: 56px; padding-bottom: 0; }
+  .fd { display: flex; flex-direction: column; }
+  .fd > .fd-grid, .fd > .fd-doc, .fd > .fd-groups { width: 100%; box-sizing: border-box; }
+  .fd .fd-top header { top: 10px; padding-top: 0; }
+  .fd .fd-bar { margin-top: auto; display: flex; flex-wrap: wrap; align-items: baseline; position: sticky; bottom: 0; z-index: 99; padding: 6px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--fd-bg); }
+  .fd .fd-side, .fd .fd-view, .fd .fd-links { position: static; margin: 0; padding: 0; background: transparent; z-index: auto; }
+  .fd .fd-side { flex: 0 0 auto; margin-right: 18px; }
+  .fd .fd-view { position: relative; flex: 1 1 0; min-width: 0; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
+  .fd .fd-links { flex: 1 0 100%; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; padding-top: 4px; }
+  .fd .fd-links a { font-size: 12px; color: var(--fd-g1); }
+  .fd .fd-export { position: absolute; right: 0; bottom: 100%; background: var(--fd-bg); padding: 6px 0 6px 12px; margin: 0; }
+  .fd .fd-panel { top: 0; bottom: 0; }
+  .fd .fd-foot { position: static; order: 3; flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; margin: 4px 0 0; padding: 0; background: transparent; text-align: center; pointer-events: auto; font-size: 11px; }
+  .fd.fd-full .fd-bar { background: var(--fd-bg); }
+  .fd.fd-full .fd-view a, .fd.fd-full .fd-view button, .fd.fd-full .fd-side > a { color: var(--fd-g1); }
+}
+
+/* Accessibility: text controls, the reader's own settings. */
+.fd .fd-access { display: flex; flex-direction: column; align-items: flex-end; }
+.fd .fd-access > button { color: var(--fd-g2); font-size: 14px; line-height: 18.62px; }
+.fd .fd-access > button:hover, .fd .fd-access > button.fd-on { color: var(--fd-fg); }
+.fd .fd-short { display: none; }
+.fd .fd-a-panel { position: fixed; right: 10px; bottom: 120px; width: 260px; padding: 10px 12px; background: var(--fd-bg); z-index: 101; text-align: left; }
+.fd .fd-a-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; line-height: 190%; }
+.fd .fd-a-row button { color: var(--fd-g1); font-size: 13px; padding: 0 6px; }
+.fd .fd-a-row button:last-child { padding-right: 0; }
+.fd .fd-a-row button:hover:not(:disabled), .fd .fd-a-row button.on { color: var(--fd-fg); }
+.fd .fd-a-row button:disabled { color: var(--fd-g4); cursor: default; }
+@media (max-width: 899px) {
+  .fd .fd-long { display: none; }
+  .fd .fd-short { display: inline; }
+  .fd .fd-access > button { font-size: 12px; color: var(--fd-g1); }
+  .fd .fd-a-panel { left: 12px; right: 12px; width: auto; bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
+/* The reader's choices override the page's own. */
+.fd[data-a-lh] *:not(svg):not(path) { line-height: var(--a-lh) !important; }
+.fd[data-a-ls] *:not(svg):not(path) { letter-spacing: var(--a-ls) !important; }
+.fd[data-a-font="serif"] *:not(svg):not(path):not(pre):not(code) { font-family: Georgia, "Times New Roman", serif !important; }
+
+/* Colours: light by default; dark is the reader's choice (Accessibility). */
+.fd { --fd-bg: #fff; --fd-bg2: #f3f3f3; --fd-fg: #000; --fd-g1: #767676; --fd-g2: #bbb; --fd-g3: #ccc; --fd-g4: #ddd; --fd-link: #0000ee; }
+.fd[data-a-theme="dark"] { --fd-bg: #0b0b0b; --fd-bg2: #1c1c1c; --fd-fg: #f2f2f2; --fd-g1: #8a8a8a; --fd-g2: #6a6a6a; --fd-g3: #555; --fd-g4: #444; --fd-link: #6ea8ff; color-scheme: dark; }
+/* The global stylesheet paints every element black; here text takes its parent's colour. */
+.fd * { color: inherit; }
+.fd[data-a-theme="dark"] .fd-mosaic, .fd[data-a-theme="dark"] .fd-tile { background: var(--fd-bg2); }
+
+/* List: the database as a table that scrolls inside its own frame, so the column names
+   stay in view while the rows go by, and the scrollbars say there is more. */
+.fd .fd-listwrap { margin: 0 auto; padding: 0 10px; max-height: calc(100dvh - 150px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--fd-g3) transparent; outline: none; }
+.fd .fd-listwrap::-webkit-scrollbar { width: 8px; height: 8px; }
+.fd .fd-listwrap::-webkit-scrollbar-thumb { background: var(--fd-g3); }
+.fd .fd-listwrap::-webkit-scrollbar-track { background: transparent; }
+@media (min-width: 900px) { .fd .fd-listwrap { width: calc(100% - 340px); padding: 0; } }
+.fd.fd-split .fd-listwrap { width: calc(50% - 20px); margin-left: 10px; margin-right: auto; padding: 0; }
+.fd .fd-list { border-collapse: separate; border-spacing: 0; font-size: 12px; line-height: 150%; white-space: nowrap; }
+.fd .fd-list th { position: sticky; top: 0; z-index: 2; background: var(--fd-bg); text-align: left; font-weight: 400; color: var(--fd-g1); padding: 4px 16px 6px 0; }
+.fd .fd-list td { padding: 2px 16px 2px 0; color: var(--fd-g1); max-width: 300px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.fd .fd-list tr:hover td { color: var(--fd-fg); }
+.fd .fd-list td a { font-size: 12px; }
+.fd .fd-list .fd-thumb { padding-right: 12px; }
+.fd .fd-list .fd-thumb a { display: block; width: 36px; height: 36px; background: var(--fd-bg2); }
+.fd .fd-list .fd-thumb img { display: block; width: 36px; height: 36px; object-fit: cover; }
+.fd .fd-crumbs button:disabled { color: var(--fd-g4); cursor: default; }
+
+/* Tablet: the count and the copyright sit in the bottom bar with the page links, not over the images. */
+@media (min-width: 9999px) {
+  .fd .fd-bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 99; align-items: baseline; justify-content: space-between; gap: 6px 16px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--fd-bg); }
+  .fd .fd-bar .fd-foot { position: static; flex-direction: row; gap: 12px; padding: 0; margin: 0; background: transparent; font-size: 12px; line-height: 150%; pointer-events: auto; }
+  .fd .fd-bar .fd-links { position: static; flex: 1 1 auto; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: 0 16px; padding: 0; margin: 0; background: transparent; }
+}
+
+/* ── Accessibility pass ── */
+/* Every nav item shows where the keyboard is. */
+.fd a:focus-visible, .fd button:focus-visible, .fd [tabindex]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* The current item. */
+.fd .fd-view button[aria-current], .fd .fd-links a[aria-current] { color: var(--fd-fg); cursor: default; }
+/* The GitHub link is a nav item like the others: grey, not the link blue. */
+.fd .fd-links a[href^="http"], .fd .fd-links a[href^="http"]:hover { color: var(--fd-g1); text-decoration: none; opacity: 1; }
+.fd .fd-links a[href^="http"]:hover, .fd .fd-links a:hover { color: var(--fd-fg); }
+/* No-image objects: a plain row of IDs after the images. */
+.fd .fd-noimg { list-style: none; display: flex; flex-wrap: wrap; gap: 0 18px; margin: 14px auto 24px; padding: 0 10px; max-width: 1450px; font-size: 13px; line-height: 165%; color: var(--fd-g1); }
+.fd .fd-noimg a { color: var(--fd-g1); }
+.fd .fd-noimg a:hover { color: var(--fd-fg); }
+@media (min-width: 900px) { .fd .fd-noimg { width: calc(100% - 360px); } }
+.fd.fd-split .fd-noimg { width: calc(50% - 20px); max-width: none; margin-left: 10px; }
+
+/* Touch and small screens: nav items are 44px tall (padding only; the type stays the same). */
+@media (max-width: 899px), (pointer: coarse) {
+  .fd .fd-bar a, .fd .fd-bar button { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 6px; margin: 0 -6px; box-sizing: border-box; }
+  .fd .fd-bar .fd-a-panel button, .fd .fd-bar .fd-formats button { min-height: 44px; }
+  .fd .fd-foot { font-size: 11px; }
+}
+
+/* Phone */
+.fd .fd-scopewrap { display: block; }
+@media (max-width: 899px) {
+  /* The breadcrumb docks under the bottom menu once it has scrolled away; no box. */
+  /* The map takes the whole screen; nothing of the nav shows through. */
+  .fd.fd-full .fd-map { position: fixed; inset: 0; top: 0; bottom: 0; left: 0; right: 0; width: 100%; height: 100dvh; z-index: 1000; }
+  .fd .fd-map-close { top: calc(10px + env(safe-area-inset-top)); }
+  .fd .fd-mapctl { left: calc(12px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); gap: 4px; }
+  .fd .fd-mapctl button { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }
+}
+
+/* Search: the narrow drill-down panel with accordions; typing opens the detailed palette
+   over the same spot, a little wider, with the same stacked accordions. */
+.fd .fd-acc .fd-head { display: flex; justify-content: space-between; align-items: baseline; width: 100%; color: var(--fd-g1); font-size: 13px; line-height: 165%; }
+.fd .fd-acc .fd-head:hover, .fd .fd-acc .fd-head[aria-expanded="true"] { color: var(--fd-fg); }
+.fd .fd-acc .fd-meta { color: var(--fd-g2); }
+@media (min-width: 900px) { .fd .fd-panel.fd-palette { width: 240px; } }
+
+/* Sites sit under the chosen place, indented. */
+.fd .fd-nested { list-style: none; margin: 0 0 4px; padding: 0 0 0 16px; }
+.fd .fd-panel-logo { display: none; }
+@media (max-width: 899px) {
+  /* Phone: the search panel is the whole screen, so it carries the name itself. */
+  .fd .fd-panel { width: 100%; z-index: 1001; padding-top: 12px; }
+  .fd .fd-panel-logo { display: block; text-align: center; line-height: 0; color: var(--fd-fg); margin-bottom: 12px; }
+  .fd .fd-panel-logo .fd-logo-svg { display: inline-block; height: 28px; }
+}
+
+/* Search: every heading stays in view; the page of rows under an open one scrolls inside it. */
+.fd .fd-panel { display: flex; flex-direction: column; overflow: hidden; }
+.fd .fd-panel > * { flex: 0 0 auto; }
+.fd .fd-panel .fd-acc { display: flex; flex-direction: column; min-height: 0; margin-top: 8px; }
+.fd .fd-panel .fd-acc.fd-acc-open { flex: 1 1 0; }
+.fd .fd-panel .fd-acc-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.fd .fd-panel .fd-acc-body::-webkit-scrollbar { display: none; }
+
+.fd .fd-panel li > button { gap: 8px; }
+
+.fd .fd-year { display: flex; gap: 10px; align-items: baseline; margin: 2px 0 6px; }
+.fd .fd-year input { flex: 1 1 auto; min-width: 0; border: 0; border-bottom: 1px solid var(--fd-g3); background: transparent; color: var(--fd-fg); font-size: 13px; padding: 2px 0; outline: none; }
+.fd .fd-year input::placeholder { color: var(--fd-g3); }
+.fd .fd-year button { color: var(--fd-g1); font-size: 13px; }
+
+/* Open accordions take the room their rows need and shrink (scrolling inside) when the panel is short. */
+.fd .fd-panel .fd-acc.fd-acc-open { flex: 0 1 auto; }
+.fd .fd-panel .fd-acc-body .fd-sec { margin-top: 0; }
+.fd .fd-panel .fd-acc.fd-acc-open { min-height: 96px; }
+.fd .fd-panel { overflow-y: auto; scrollbar-width: none; }
+
+/* The map's zoom, back at the bottom right as on the live map: + − and back to the start. */
+.fd .fd-mapzoom { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; }
+.fd .fd-mapzoom button { color: #fff; font-size: 14px; line-height: 18.62px; opacity: .8; min-width: 28px; text-align: right; }
+.fd .fd-mapzoom button:hover { opacity: 1; }
+@media (max-width: 899px), (pointer: coarse) { .fd .fd-mapzoom button { display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; min-width: 44px; } }
+@media (max-width: 899px) { .fd .fd-mapzoom { right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); } }
+/* Map controls stack one above the other, not side by side. */
+.fd .fd-mapctl { flex-direction: column; align-items: flex-start; gap: 0; }
+@media (max-width: 899px) { .fd .fd-mapctl { gap: 0; } }
+
+
+/* Map open: every nav sits straight on the map (no white boxes), light text, and nothing overlaps. */
+@media (min-width: 900px) {
+  .fd.fd-full .fd-links, .fd.fd-full .fd-foot { background: transparent; }
+  .fd.fd-full .fd-links a, .fd.fd-full .fd-access > button, .fd.fd-full .fd-links button { color: #ddd; }
+  .fd.fd-full .fd-links a:hover, .fd.fd-full .fd-access > button:hover, .fd.fd-full .fd-links a[aria-current] { color: #fff; }
+  .fd.fd-full .fd-foot, .fd.fd-full .fd-foot .fd-copy { color: #bbb; }
+  /* Map controls sit above the count and copyright; the zoom is on the right edge, between the two navs. */
+  .fd .fd-mapctl { bottom: 70px; }
+  .fd .fd-mapzoom { bottom: auto; top: 50%; transform: translateY(-50%); }
+}
+
+
+/* The colour bar stays in its place on top of the Search panel (and the map). */
+.fd .fd-colours { z-index: 1100; }
+.fd .fd-panel { padding-left: 16px; }
+@media (max-width: 899px) { .fd .fd-panel { padding-left: 16px; } }
+
+/* Map controls in the bottom corners of the map: Fit/Full/Close left, + − Start right.
+   With the map full width the page's own corners are taken, so they step aside. */
+@media (min-width: 900px) {
+  .fd .fd-mapctl { left: 10px; bottom: 10px; }
+  .fd .fd-mapzoom { top: auto; transform: none; right: 10px; bottom: 10px; }
+  .fd.fd-full .fd-mapctl { bottom: 62px; }
+  .fd.fd-full .fd-mapzoom { right: 170px; }
+}
+
+/* Map credit: small, vertically centred on the right edge, reading downwards. */
+.fd .fd-mapcredit { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); z-index: 2; margin: 0; writing-mode: vertical-rl; font-size: 9px; line-height: 1; white-space: nowrap; color: rgba(255, 255, 255, .5); }
+.fd .fd-mapcredit a[href^="http"]:not(.fd-tile), .fd .fd-mapcredit a[href^="http"]:not(.fd-tile):hover { color: rgba(255, 255, 255, .5); }
+.fd .fd-mapcredit a[href^="http"]:not(.fd-tile):hover { text-decoration: underline; }
+
+/* Desktop: the fixed navs have no background anywhere (over the feed, the map, the images). */
+@media (min-width: 900px) {
+  .fd .fd-side, .fd .fd-view, .fd .fd-links, .fd .fd-foot,
+  .fd.fd-split .fd-side, .fd.fd-split .fd-links, .fd.fd-split .fd-foot { background: transparent; }
+}
+
+/* Search scrolling, the sturdy way: an open section's rows scroll inside a capped box, and the panel itself
+   scrolls when the sections together are taller than the screen (touch included). */
+.fd .fd-panel { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.fd .fd-panel .fd-acc.fd-acc-open { flex: 0 0 auto; min-height: 0; }
+.fd .fd-panel .fd-acc-body { flex: 0 1 auto; max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.fd .fd-panel .fd-acc-body:empty { display: none; }
+
+/* Phone: the map opens as the lower half (above the bottom menu) and Full expands it over the screen. */
+.fd .fd-dock { display: none; }
+@media (max-width: 899px) {
+  .fd.fd-split:not(.fd-full) .fd-map { position: fixed; top: auto; left: 0; right: 0; width: auto; bottom: var(--fd-bar-h, 70px); height: calc(50dvh - 30px); z-index: 90; }
+  .fd.fd-split:not(.fd-full) { padding-bottom: calc(50dvh + 20px); }
+  /* The breadcrumb rides in the bottom menu, above the count, once it has scrolled away. */
+  .fd .fd-dock { display: flex; order: 2; flex: 1 0 100%; justify-content: center; }
+  .fd .fd-dock .fd-scope { margin: 2px 0 0; }
+  .fd .fd-panel-crumbs { margin: 0 0 10px; justify-content: flex-start; text-align: left; }
+  /* The menu is back to its compact height. */
+  .fd .fd-bar a, .fd .fd-bar button { min-height: 30px; min-width: 0; padding: 0; margin: 0; }
+  .fd .fd-bar .fd-links { padding-top: 0; }
+}
+
+/* Object, place and collection pages: facts only, in the minimal frame. */
+.fd .fd-doc .fd-lk, .fd .fd-doc .fd-lk * { color: var(--fd-link); }
+.fd .fd-doc .fd-lk:hover { text-decoration: underline; }
+.fd .fd-ent-kind, .fd .fd-ent-kind a, .fd .fd-muted { color: var(--fd-g1); }
+.fd .fd-ent-title { font-size: 13px; }
+.fd .fd-ent-body { margin-top: 24px; }
+.fd .fd-facts { display: block; margin: 0; }
+.fd .fd-fact { display: grid; grid-template-columns: 9rem 1fr; gap: 0 16px; padding: 2px 0; }
+.fd .fd-fact dt { color: var(--fd-g1); }
+.fd .fd-fact dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.fd .fd-linklist h2 { margin: 28px 0 8px; font-weight: 400; color: var(--fd-g1); }
+.fd .fd-linklist ul { list-style: none; margin: 0; padding: 0; }
+.fd .fd-linklist li { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; }
+.fd .fd-linklist li span { color: var(--fd-g1); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+
+/* The breadcrumb inside Search is for phones only. */
+.fd .fd-panel-crumbs { display: none; }
+@media (max-width: 899px) { .fd .fd-panel-crumbs { display: flex; } }
+
+.fd .fd-noimg a[href^="http"]:not(.fd-tile), .fd .fd-noimg a[href^="http"]:not(.fd-tile):hover { color: var(--fd-g1); }
+.fd .fd-noimg a[href^="http"]:not(.fd-tile):hover { color: var(--fd-fg); }
+
+/* Desktop: the side panel stays open and says which page you are on. */
+@media (min-width: 900px) {
+  .fd:has(.fd-panel-static) .fd-searchbtn { display: none; }
+  .fd .fd-panel.fd-panel-static { top: 0; bottom: 0; width: 240px; z-index: 97; }
+  .fd .fd-panel.fd-panel-static.fd-palette { width: 240px; }
+  /* The page makes room for it. */
+  .fd:has(.fd-panel-static) .fd-grid, .fd:has(.fd-panel-static) .fd-groups, .fd:has(.fd-panel-static) .fd-noimg { margin-left: 260px; margin-right: 170px; width: auto; max-width: none; }
+  .fd:not(.fd-split):has(.fd-panel-static) .fd-listwrap { margin-left: 260px; margin-right: 170px; width: calc(100% - 430px); }
+  .fd.fd-split:has(.fd-panel-static) .fd-grid, .fd.fd-split:has(.fd-panel-static) .fd-groups, .fd.fd-split:has(.fd-panel-static) .fd-noimg, .fd.fd-split:has(.fd-panel-static) .fd-scope, .fd.fd-split:has(.fd-panel-static) .fd-listwrap { margin-left: 250px; margin-right: 10px; width: calc(50% - 260px); max-width: none; }
+  /* Panel closed: the content centres in the left half, logo included. */
+  .fd.fd-split:not(:has(.fd-panel-static)) .fd-grid, .fd.fd-split:not(:has(.fd-panel-static)) .fd-groups, .fd.fd-split:not(:has(.fd-panel-static)) .fd-noimg, .fd.fd-split:not(:has(.fd-panel-static)) .fd-scope, .fd.fd-split:not(:has(.fd-panel-static)) .fd-listwrap { margin-left: 10px; margin-right: 10px; width: calc(50% - 20px); max-width: none; }
+  .fd.fd-split:has(.fd-panel-static) header { left: 250px; }
+}
+
+/* The place name under the logo centres on the page, like the logo (not on the content beside the panel). */
+@media (min-width: 900px) { .fd:not(.fd-split) .fd-scope { margin-left: 10px; margin-right: 10px; } }
+
+/* Current filters at the top of the side panel: plain text with a small x, no box. */
+.fd .fd-here { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 2px; font-size: 13px; line-height: 165%; }
+.fd .fd-badges { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 10px; }
+.fd .fd-badge { display: inline-flex; align-items: center; color: var(--fd-fg); padding: 0; max-width: 100%; }
+.fd .fd-badge span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd .fd-badge button { color: var(--fd-g1); padding: 0 6px 0 4px; font-size: 14px; line-height: 150%; }
+.fd .fd-badge button:hover { color: var(--fd-fg); }
+.fd .fd-here-count { color: var(--fd-g1); }
+@media (max-width: 899px), (pointer: coarse) { .fd .fd-bar .fd-badge button, .fd .fd-badge button { min-height: 30px; min-width: 30px; } }
+
+/* A picked object: its tile is marked, the map shows where it comes from, a line offers the source. */
+.fd .fd-tile.fd-picked { outline: 2px solid var(--fd-link); outline-offset: -2px; }
+.fd .fd-pin { width: 12px; height: 12px; border-radius: 50%; background: #3b82f6; border: 2px solid #fff; box-shadow: 0 0 0 1px #3b82f6; }
+.fd .fd-pick { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--fd-bar-h, 0px) + 10px); z-index: 1200; display: flex; gap: 12px; align-items: center; max-width: calc(100vw - 32px); padding: 4px 10px; background: var(--fd-bg); font-size: 13px; line-height: 165%; color: var(--fd-fg); }
+.fd .fd-pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd .fd-pick button { color: var(--fd-g1); padding: 0 4px; }
+@media (max-width: 899px) { .fd .fd-pick { bottom: calc(var(--fd-bar-h, 70px) + 8px); } .fd .fd-pick a, .fd .fd-pick button { min-height: 30px; display: inline-flex; align-items: center; } }
+
+/* Desktop: no filter badges in the side panel (the breadcrumb under the logo says where you are). */
+@media (min-width: 900px) { .fd .fd-badges { display: none; } }
+
+/* Real icons (lucide, thin stroke) take the colour of their text. */
+.fd .fd-ico { display: inline-flex; align-items: center; gap: 2px; }
+.fd svg { flex: none; }
+.fd .fd-pick button, .fd .fd-badge button, .fd .fd-mapzoom button { display: inline-flex; align-items: center; justify-content: center; }
+
+/* List view polish: even rhythm, a hairline under the header and between rows, clear of the colour bar. */
+.fd .fd-list th { padding: 6px 20px 8px 0; border-bottom: 1px solid var(--fd-g4); }
+.fd .fd-list td { padding: 5px 20px 5px 0; border-bottom: 1px solid var(--fd-bg2); }
+.fd .fd-list .fd-thumb { padding-right: 16px; }
+.fd .fd-list td a { text-decoration: none; }
+.fd .fd-list td a:hover { text-decoration: underline; }
+@media (max-width: 899px) {
+  .fd .fd-listwrap { padding: 0 16px; margin-top: 8px; max-height: calc(100dvh - 210px); width: 100%; min-width: 0; box-sizing: border-box; }
+  .fd .fd-list td { max-width: 200px; }
+  .fd .fd-list th:first-child, .fd .fd-list td:first-child { padding-left: 0; }
+}
+
+/* Phone: the footer carries only the count; no copyright line and no docked breadcrumb. */
+@media (max-width: 899px) {
+  .fd .fd-foot .fd-copy, .fd .fd-dock { display: none; }
+}
+
+/* Desktop: no footer at all (the count lives in the Search panel). */
+@media (min-width: 900px) { .fd .fd-foot { display: none; } }
+
+/* No footer line anywhere now (count is in the Search panel on desktop). */
+.fd .fd-foot { display: none; }
+
+/* Phone: the Search panel's logo. */
+@media (max-width: 899px) {
+  /* The Search panel's logo sits where the page's logo does, centred on the screen. */
+  .fd .fd-panel-logo { margin-left: -16px; width: calc(100% + 16px); box-sizing: border-box; }
+}
+
+/* Phone: the bottom menu slides away on scroll down, back on scroll up. */
+@media (max-width: 899px) {
+  .fd .fd-bar { transition: transform 0.2s ease; }
+  .fd.fd-nav-away:not(.fd-full) .fd-bar { transform: translateY(110%); }
+}
+
+/* Desktop: the picked-object line sits in the bottom-left corner (under the side panel), clear of the map, the page links and the map controls. */
+@media (min-width: 900px) {
+  .fd .fd-pick { left: 10px; transform: none; bottom: 10px; max-width: 220px; flex-wrap: wrap; gap: 0 12px; align-items: baseline; background: transparent; padding: 0; z-index: 98; }
+  .fd .fd-pick span { white-space: normal; overflow: visible; flex: 1 0 100%; }
+}
+
+/* Legend for the arc colours (object count). */
+.fd .fd-maplegend { position: absolute; left: 10px; top: 10px; z-index: 5; display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 150%; color: #bbb; pointer-events: none; }
+.fd .fd-maplegend i { display: block; width: 64px; height: 4px; background: linear-gradient(to right, rgb(21, 89, 163), rgb(219, 187, 0), rgb(185, 62, 53)); }
+
+/* Colour bar: with counts, each colour is as tall as its share. The plain bar falls back to equal parts. */
+
+/* Search panel: every section open at once. The panel itself does not scroll; the sections share
+   its height and each scrolls inside (Places gets the biggest share). */
+.fd .fd-panel { overflow: hidden; }
+.fd .fd-panel .fd-acc.fd-acc-open { flex: 1 1 0; min-height: 72px; }
+.fd .fd-panel .fd-acc.fd-acc-open.fd-acc-places { flex-grow: 2; }
+.fd .fd-panel .fd-acc-body { flex: 1 1 0; max-height: none; min-height: 0; overflow-y: auto; }
+
+/* Search panel sections: each is as tall as its rows. Only when they do not all fit do the
+   longest shrink and scroll inside; a short list (two collections) leaves no empty space. */
+.fd .fd-panel .fd-acc.fd-acc-open, .fd .fd-panel .fd-acc.fd-acc-open.fd-acc-places { flex: 0 1 auto; min-height: 72px; }
+.fd .fd-panel .fd-acc-body { flex: 0 1 auto; min-height: 0; }
+
+/* Phone and tablet: with the map open the lists keep the full width (the half-width rules are desktop only). */
+@media (max-width: 899px) {
+  .fd.fd-split .fd-grid, .fd.fd-split .fd-groups, .fd.fd-split .fd-listwrap, .fd.fd-split .fd-noimg, .fd.fd-split .fd-scope { width: auto; max-width: none; margin-left: 0; margin-right: 0; }
+  .fd.fd-split .fd-groups, .fd.fd-split .fd-listwrap { padding: 0 10px; }
+}
+/* Phone: the map opens from the bottom at 40% of the screen, as on the live map. */
+@media (max-width: 899px) {
+  .fd.fd-split:not(.fd-full) .fd-map { height: 40dvh; }
+  .fd.fd-split:not(.fd-full) { padding-bottom: calc(40dvh + 20px); }
+  /* Search on a phone: the panel scrolls as a whole, the open section shows all its rows. */
+  .fd .fd-panel { overflow-y: auto; }
+  .fd .fd-panel .fd-acc.fd-acc-open, .fd .fd-panel .fd-acc.fd-acc-open.fd-acc-places { flex: 0 0 auto; min-height: 0; }
+  .fd .fd-panel .fd-acc-body { flex: 0 0 auto; max-height: 36dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .fd .fd-panel .fd-acc .fd-head { min-height: 44px; }
+}
+
+/* Picked-object line: phone puts it just above the map; in Full the map covers everything, so it waits. */
+@media (max-width: 899px) {
+  .fd.fd-split:not(.fd-full) .fd-pick { bottom: calc(var(--fd-bar-h, 70px) + 40dvh + 6px); }
+}
+.fd.fd-full .fd-pick { display: none; }
+/* Breadcrumb buttons: a bigger touch area without moving the text. */
+.fd .fd-scope button { position: relative; }
+.fd .fd-scope button::after { content: ""; position: absolute; inset: -8px -6px; }
+
+/* Phone, Search panel: the logo is centred on the screen with air above the search box. */
+@media (max-width: 899px) {
+  .fd .fd-panel a.fd-panel-logo { display: flex; justify-content: center; margin: 0 -10px 14px -16px; width: auto; }
+}
+
+/* Links on object, place and collection pages follow the rest of the site: no underline until hover. */
+.fd .fd-doc a, .fd .fd-doc a * { text-decoration: none; }
+.fd .fd-doc a:hover, .fd .fd-doc a:hover * { text-decoration: underline; }
+
+/* Desktop: the picked-object line gets its own background so it never prints over the panel's lists. */
+@media (min-width: 900px) {
+  .fd .fd-pick { left: 0; bottom: 0; width: 240px; max-width: 240px; box-sizing: border-box; padding: 8px 10px 10px 16px; background: var(--fd-bg); border-top: 1px solid var(--fd-g4); z-index: 99; }
+}
+
+/* Phone, final word: the bottom menu is fixed to the screen (it used to sit after short pages, in
+   the middle of the map), the page leaves room for it, the logo scrolls away with the page instead of
+   printing over the images, and the picked-object line spans the width with a margin. */
+@media (max-width: 899px) {
+  .fd .fd-bar { position: fixed; left: 0; right: 0; bottom: 0; margin-top: 0; }
+  .fd { padding-bottom: calc(var(--fd-bar-h, 80px) + 12px); }
+  .fd.fd-split:not(.fd-full) { padding-bottom: calc(40dvh + var(--fd-bar-h, 80px) + 20px); }
+  .fd .fd-top header { position: absolute; }
+  .fd.fd-full header { position: fixed; }
+  .fd .fd-pick { left: 12px; right: 12px; transform: none; max-width: none; box-sizing: border-box; padding: 4px 0; }
+  .fd .fd-pick > :first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fd .fd-pick a, .fd .fd-pick button { flex: 0 0 auto; }
+}
+
+/* Phone, Full map: the map stops above the bottom menu instead of covering it. */
+@media (max-width: 899px) {
+  .fd.fd-full .fd-map { inset: 0 0 var(--fd-bar-h, 80px) 0; height: auto; }
+  .fd.fd-full .fd-mapctl { bottom: calc(var(--fd-bar-h, 80px) + 8px); }
+}
+
+/* Desktop, map open: the pictures run right up to the map (no gap); the page links stay where they are. */
+@media (min-width: 900px) {
+  .fd.fd-split:has(.fd-panel-static) .fd-grid, .fd.fd-split:has(.fd-panel-static) .fd-groups, .fd.fd-split:has(.fd-panel-static) .fd-noimg, .fd.fd-split:has(.fd-panel-static) .fd-scope, .fd.fd-split:has(.fd-panel-static) .fd-listwrap { margin-right: 0; width: calc(50% - 250px); }
+  .fd.fd-split:not(:has(.fd-panel-static)) .fd-grid, .fd.fd-split:not(:has(.fd-panel-static)) .fd-groups, .fd.fd-split:not(:has(.fd-panel-static)) .fd-noimg, .fd.fd-split:not(:has(.fd-panel-static)) .fd-scope, .fd.fd-split:not(:has(.fd-panel-static)) .fd-listwrap { margin-right: 0; width: calc(50% - 10px); }
+}
+
+/* Map credit: readable at its small size (wider tracking, a little larger, brighter). */
+.fd .fd-mapcredit { font-size: 11px; letter-spacing: 0.08em; color: rgba(255, 255, 255, .75); }
+.fd .fd-mapcredit a[href^="http"]:not(.fd-tile), .fd .fd-mapcredit a[href^="http"]:not(.fd-tile):hover { color: rgba(255, 255, 255, .75); }
+
+/* Desktop, map open: the page links sit at the right edge over the map; the map's own controls
+   (zoom, Start) move to the left edge beside Fit / Full / Close. */
+@media (min-width: 900px) {
+  .fd.fd-split:not(.fd-full) .fd-links { right: 10px; z-index: 99; }
+  .fd.fd-split:not(.fd-full) .fd-links a, .fd.fd-split:not(.fd-full) .fd-links button, .fd.fd-split:not(.fd-full) .fd-access > button { color: #ddd; }
+  .fd.fd-split:not(.fd-full) .fd-links a:hover, .fd.fd-split:not(.fd-full) .fd-links a[aria-current], .fd.fd-split:not(.fd-full) .fd-links button:hover { color: #fff; }
+}
+@media (min-width: 900px) {
+  .fd .fd-mapzoom { right: auto; left: 10px; bottom: 112px; align-items: flex-start; }
+  .fd .fd-mapzoom button { text-align: left; justify-content: flex-start; }
+}
+
+/* ── Desktop, mirrored: Search panel and colour bar on the right, view and page links on the left,
+   the map on the left half with the pictures beside it. Phone and tablet keep their layout. ── */
+@media (min-width: 900px) {
+  .fd .fd-panel, .fd .fd-panel.fd-panel-static { left: auto; right: 0; padding-right: 16px; }
+  .fd.fd-split:has(.fd-panel-static) .fd-panel { padding-bottom: 10px; }
+  .fd .fd-side { left: auto; right: 10px; }
+  .fd .fd-view, .fd.fd-split .fd-view, .fd.fd-full .fd-view { left: 10px; right: auto; align-items: flex-start; text-align: left; }
+  .fd .fd-links, .fd.fd-split .fd-links, .fd.fd-full .fd-links, .fd.fd-split:not(.fd-full) .fd-links { left: 10px; right: auto; align-items: flex-start; text-align: left; }
+
+  /* No map: the pictures keep the room for the left links and the panel. */
+  .fd:has(.fd-panel-static) .fd-grid, .fd:has(.fd-panel-static) .fd-groups, .fd:has(.fd-panel-static) .fd-noimg { margin-left: 260px; margin-right: 260px; }
+  .fd:not(.fd-split):has(.fd-panel-static) .fd-listwrap { margin-left: 260px; margin-right: 260px; width: calc(100% - 520px); }
+
+  /* Map open: map on the left half, pictures on the right half up to the panel. */
+  .fd .fd-map { left: 0; right: auto; }
+  .fd.fd-split .fd-grid, .fd.fd-split .fd-groups, .fd.fd-split .fd-noimg, .fd.fd-split .fd-scope, .fd.fd-split .fd-listwrap { margin-left: 50%; margin-right: 10px; width: calc(50% - 10px); max-width: none; }
+  .fd.fd-split:has(.fd-panel-static) .fd-grid, .fd.fd-split:has(.fd-panel-static) .fd-groups, .fd.fd-split:has(.fd-panel-static) .fd-noimg, .fd.fd-split:has(.fd-panel-static) .fd-scope, .fd.fd-split:has(.fd-panel-static) .fd-listwrap { margin-left: 50%; margin-right: 0; width: calc(50% - 250px); }
+  .fd.fd-split:not(:has(.fd-panel-static)) .fd-grid, .fd.fd-split:not(:has(.fd-panel-static)) .fd-groups, .fd.fd-split:not(:has(.fd-panel-static)) .fd-noimg, .fd.fd-split:not(:has(.fd-panel-static)) .fd-scope, .fd.fd-split:not(:has(.fd-panel-static)) .fd-listwrap { margin-left: 50%; margin-right: 0; width: calc(50% - 10px); }
+  .fd.fd-split header, .fd.fd-split:has(.fd-panel-static) header { left: 50%; right: 0; }
+  .fd.fd-split:has(.fd-panel-static) header { right: 250px; }
+  .fd.fd-full header, .fd.fd-full:has(.fd-panel-static) header { left: 0; right: 0; }
+  .fd .fd-mapctl { left: auto; right: 10px; }
+  .fd .fd-mapzoom { left: auto; right: 10px; align-items: flex-end; }
+  .fd .fd-mapzoom button { text-align: right; justify-content: flex-end; }
+  .fd .fd-mapcredit { right: auto; left: 4px; }
+  .fd .fd-pick, .fd.fd-split:has(.fd-panel-static) .fd-pick { left: auto; right: 0; bottom: 0; }
+}
+
+/* Mirrored desktop, map back on the right: [links | pictures | map | Search panel]. */
+@media (min-width: 900px) {
+  .fd.fd-split .fd-grid, .fd.fd-split .fd-groups, .fd.fd-split .fd-noimg, .fd.fd-split .fd-scope, .fd.fd-split .fd-listwrap,
+  .fd.fd-split:has(.fd-panel-static) .fd-grid, .fd.fd-split:has(.fd-panel-static) .fd-groups, .fd.fd-split:has(.fd-panel-static) .fd-noimg, .fd.fd-split:has(.fd-panel-static) .fd-scope, .fd.fd-split:has(.fd-panel-static) .fd-listwrap,
+  .fd.fd-split:not(:has(.fd-panel-static)) .fd-grid, .fd.fd-split:not(:has(.fd-panel-static)) .fd-groups, .fd.fd-split:not(:has(.fd-panel-static)) .fd-noimg, .fd.fd-split:not(:has(.fd-panel-static)) .fd-scope, .fd.fd-split:not(:has(.fd-panel-static)) .fd-listwrap { margin-left: 100px; margin-right: 0; width: calc(50% - 100px); }
+  .fd.fd-split:has(.fd-panel-static) .fd-grid, .fd.fd-split:has(.fd-panel-static) .fd-groups, .fd.fd-split:has(.fd-panel-static) .fd-noimg, .fd.fd-split:has(.fd-panel-static) .fd-scope, .fd.fd-split:has(.fd-panel-static) .fd-listwrap { width: calc((100% - 240px) / 2 - 100px); }
+  .fd.fd-split .fd-map { left: 50%; right: 0; width: auto; }
+  .fd.fd-split:has(.fd-panel-static) .fd-map { left: calc((100% - 240px) / 2); right: 240px; }
+  .fd.fd-full .fd-map, .fd.fd-full:has(.fd-panel-static) .fd-map { left: 0; right: 0; }
+  .fd.fd-split header { left: 100px; right: 50%; }
+  .fd.fd-split:has(.fd-panel-static) header { left: 100px; right: calc(50% + 120px); }
+  .fd.fd-full header, .fd.fd-full:has(.fd-panel-static) header { left: 0; right: 0; }
+  .fd .fd-mapctl { left: 10px; right: auto; }
+  .fd .fd-mapzoom { left: auto; right: 10px; }
+  .fd .fd-mapcredit { left: auto; right: 4px; }
+  /* Over the white pictures column the left links are grey again; over the full map they stay light. */
+  .fd.fd-split:not(.fd-full) .fd-view a, .fd.fd-split:not(.fd-full) .fd-view button, .fd.fd-split:not(.fd-full) .fd-links a, .fd.fd-split:not(.fd-full) .fd-links button, .fd.fd-split:not(.fd-full) .fd-access > button { color: var(--fd-g1); }
+  .fd.fd-split:not(.fd-full) .fd-view button:hover, .fd.fd-split:not(.fd-full) .fd-view button.fd-on, .fd.fd-split:not(.fd-full) .fd-links a:hover, .fd.fd-split:not(.fd-full) .fd-links a[aria-current], .fd.fd-split:not(.fd-full) .fd-links button:hover { color: var(--fd-fg); }
+}
+
+/* Zoom and Start sit on the same bottom line as Fit / Full / Close. */
+@media (min-width: 900px) {
+  .fd .fd-mapzoom { bottom: 10px; }
+  .fd .fd-mapctl { bottom: 10px; }
+}
+
+/* Phone bottom menu, Full map included: both rows start at the left with the same gaps, nothing is
+   pushed by the desktop offsets (the Full rules used to nudge the groups sideways). */
+@media (max-width: 899px) {
+  .fd .fd-bar { justify-content: flex-start; gap: 0 16px; }
+  .fd .fd-bar .fd-side, .fd .fd-bar .fd-view, .fd.fd-full .fd-bar .fd-view, .fd .fd-bar .fd-links, .fd.fd-full .fd-bar .fd-links { position: static; left: auto; right: auto; margin: 0; }
+  .fd .fd-bar .fd-view { flex: 0 1 auto; justify-content: flex-start; gap: 0 16px; flex-wrap: wrap; }
+  .fd .fd-bar .fd-links { flex: 1 0 100%; justify-content: flex-start; gap: 0 16px; }
+  .fd .fd-bar .fd-side { margin-right: 0; }
+}
+
+/* Desktop, Full map: the map's controls gather at the bottom right; the page links keep the bottom left. */
+@media (min-width: 900px) {
+  .fd.fd-full .fd-mapctl { left: auto; right: 64px; bottom: 10px; }
+  .fd.fd-full .fd-mapzoom { right: 10px; bottom: 10px; }
+}
+
+/* Desktop, Full map: all map controls in one row at the bottom right. */
+@media (min-width: 900px) {
+  .fd.fd-full .fd-mapzoom { flex-direction: row; align-items: center; gap: 14px; right: 10px; bottom: 10px; }
+  .fd.fd-full .fd-mapctl { flex-direction: row; gap: 14px; left: auto; right: 130px; bottom: 10px; }
+}
+
+/* Objects without a picture: a square in one of the strip colours with the inventory number in the middle. */
+.fd .fd-noimg { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0; padding-left: 0; padding-right: 0; }
+.fd .fd-noimg li { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; box-sizing: border-box; overflow-wrap: anywhere; font-size: 12px; line-height: 150%; }
+.fd .fd-noimg a, .fd .fd-noimg a:hover, .fd .fd-noimg a[href^="http"]:not(.fd-tile), .fd .fd-noimg a[href^="http"]:not(.fd-tile):hover { color: inherit; }
+.fd .fd-noimg a:hover { text-decoration: underline; }
+.fd .fd-noimg { display: flex; flex-wrap: wrap; gap: 0; }
+.fd .fd-noimg li { aspect-ratio: auto; min-width: 0; }
+.fd .fd-tile img { transition: opacity .35s ease; }
+/* The feed shows one picture at a time at full size: a coloured block that big would shout while it loads, so it stays neutral there. */
+.fd .fd-grid[data-view="column"] .fd-tile { background: var(--fd-bg2) !important; }
+
+/* Desktop without the map: the pictures, groups and list always keep the room the Search panel needs, so opening it moves nothing. */
+@media (min-width: 900px) {
+  .fd:not(.fd-split) .fd-grid, .fd:not(.fd-split) .fd-groups, .fd:not(.fd-split) .fd-noimg { margin-left: 260px; margin-right: 260px; width: auto; max-width: none; }
+  .fd:not(.fd-split) .fd-listwrap { margin-left: 260px; margin-right: 260px; width: calc(100% - 520px); }
+}
+
+/* Desktop with the map: the pictures and the map get the same width. */
+@media (min-width: 900px) {
+  .fd.fd-split:not(.fd-full):not(:has(.fd-panel-static)) .fd-grid, .fd.fd-split:not(.fd-full):not(:has(.fd-panel-static)) .fd-groups, .fd.fd-split:not(.fd-full):not(:has(.fd-panel-static)) .fd-noimg, .fd.fd-split:not(.fd-full):not(:has(.fd-panel-static)) .fd-scope, .fd.fd-split:not(.fd-full):not(:has(.fd-panel-static)) .fd-listwrap { width: calc(50% - 50px); }
+  .fd.fd-split:not(.fd-full):has(.fd-panel-static) .fd-grid, .fd.fd-split:not(.fd-full):has(.fd-panel-static) .fd-groups, .fd.fd-split:not(.fd-full):has(.fd-panel-static) .fd-noimg, .fd.fd-split:not(.fd-full):has(.fd-panel-static) .fd-scope, .fd.fd-split:not(.fd-full):has(.fd-panel-static) .fd-listwrap { width: calc(50% - 170px); }
+  .fd.fd-split:not(.fd-full) .fd-map { left: calc(50% + 50px); right: 0; width: auto; }
+  .fd.fd-split:not(.fd-full):has(.fd-panel-static) .fd-map { left: calc(50% - 70px); right: 240px; }
+  .fd.fd-split:not(.fd-full) header { left: 100px; right: calc(50% - 50px); }
+  .fd.fd-split:not(.fd-full):has(.fd-panel-static) header { left: 100px; right: calc(50% + 70px); }
+}
+
+/* ── Audit fixes, 2026-12-11 ── */
+/* Readable greys: clickable text at least 4.5:1, counts at least 3:1, on white and on black. */
+.fd { --fd-g2: #767676; --fd-g3: #8f8f8f; }
+.fd[data-a-theme="dark"] { --fd-g1: #9a9a9a; --fd-g2: #8a8a8a; --fd-g3: #6f6f6f; }
+/* Dark before the page's script runs: the system setting, unless the reader chose Light (html[data-fd-theme], set in app/layout.tsx). */
+@media (prefers-color-scheme: dark) {
+  html:not([data-fd-theme="light"]) .fd { --fd-bg: #0b0b0b; --fd-bg2: #1c1c1c; --fd-fg: #f2f2f2; --fd-g1: #9a9a9a; --fd-g2: #8a8a8a; --fd-g3: #6f6f6f; --fd-g4: #444; --fd-link: #6ea8ff; color-scheme: dark; }
+  html:not([data-fd-theme="light"]):has(.fd), html:not([data-fd-theme="light"]):has(.fd) body { background: #0b0b0b; }
+}
+html[data-fd-theme="dark"] .fd { --fd-bg: #0b0b0b; --fd-bg2: #1c1c1c; --fd-fg: #f2f2f2; --fd-g1: #9a9a9a; --fd-g2: #8a8a8a; --fd-g3: #6f6f6f; --fd-g4: #444; --fd-link: #6ea8ff; color-scheme: dark; }
+html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { background: #0b0b0b; }
+
+/* Skip link: out of sight until a keyboard reaches it. */
+.fd .fd-skip { position: fixed; left: 10px; top: -100px; z-index: 200; background: var(--fd-bg); color: var(--fd-fg); padding: 6px 8px; }
+.fd .fd-skip:focus { top: 10px; }
+.fd .fd-bar:focus { outline: none; }
+
+/* Display links: all of them on desktop, one button and its list on the phone. */
+.fd .fd-views { display: contents; }
+.fd .fd-viewbtn, .fd .fd-viewmenu { display: none; }
+.fd .fd-panel-pages { display: none; }
+
+/* Desktop: the Accessibility panel opens beside its link (bottom left), not across the page. */
+@media (min-width: 900px) {
+  .fd .fd-access { position: relative; align-items: flex-start; }
+  .fd .fd-a-panel { position: absolute; left: calc(100% + 16px); right: auto; top: auto; bottom: 0; }
+}
+
+/* Phone: one row, evenly spaced, like a tab bar. Search · Map · display · Export · Aa.
+   Page links sit at the foot of the Search panel. Every target is at least 44px high. */
+@media (max-width: 899px) {
+  .fd .fd-bar { flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 0; padding: 0 8px env(safe-area-inset-bottom); }
+  .fd .fd-bar .fd-view, .fd .fd-bar .fd-links { display: contents; }
+  .fd .fd-bar .fd-side { flex: 0 0 auto; }
+  .fd .fd-bar .fd-links > a { display: none; }
+  .fd .fd-views { display: none; }
+  .fd .fd-viewbtn { display: inline-flex; }
+  .fd .fd-bar .fd-side > a, .fd .fd-bar .fd-side > button, .fd .fd-bar .fd-view > a, .fd .fd-bar .fd-view > button, .fd .fd-bar .fd-access > button {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 44px; padding: 0 6px; font-size: 14px; color: var(--fd-g1);
+  }
+  .fd .fd-bar .fd-view > button.fd-on, .fd .fd-bar .fd-view > button[aria-current] { color: var(--fd-fg); }
+  .fd .fd-viewmenu { display: flex; flex-direction: column; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--fd-bg); padding: 4px 16px; z-index: 102; }
+  .fd .fd-viewmenu button { min-height: 44px; font-size: 14px; color: var(--fd-g1); text-align: center; }
+  .fd .fd-viewmenu button.fd-on { color: var(--fd-fg); }
+  .fd .fd-export { right: 8px; }
+  .fd .fd-a-panel { bottom: calc(var(--fd-bar-h, 56px) + 8px); }
+  .fd .fd-panel-pages { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 20px; padding-bottom: 20px; }
+  .fd .fd-panel-pages a { min-height: 44px; display: inline-flex; align-items: center; color: var(--fd-g1); font-size: 13px; }
+  .fd .fd-sec li button { min-height: 36px; }
+}

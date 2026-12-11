@@ -1,5 +1,7 @@
 "use client"
 
+import { MinimalShell } from "@/components/minimal/shell"
+
 export default function Error({
   reset,
 }: {
@@ -7,12 +9,15 @@ export default function Error({
   reset: () => void
 }) {
   return (
-    <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-white text-black">
-      <p className="text-sm">Something went wrong — try refreshing.</p>
-      <div className="flex gap-4 text-sm underline">
-        <button onClick={() => reset()}>Refresh</button>
-        <a href="/">Home</a>
-      </div>
-    </div>
+    <MinimalShell>
+      <main className="fd-doc">
+        <p>Something went wrong — try refreshing.</p>
+        <p>
+          <button type="button" className="fd-lk" onClick={() => reset()}>Refresh</button>
+          {" "}
+          <a href="/" className="fd-lk">Home</a>
+        </p>
+      </main>
+    </MinimalShell>
   )
 }

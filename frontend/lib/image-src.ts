@@ -85,6 +85,14 @@ export function resolveImageSrc(src: string, width: number = THUMB_WIDTH): strin
     return url.toString()
   }
 
+  if (url.hostname === "collections.louvre.fr" && url.pathname.startsWith("/media/cache/large/")) {
+    // The Louvre serves three sizes: small (~364px wide, ~14 KB), medium (~569px, ~28 KB)
+    // and large (~1137px, ~87 KB). Small boxes get a smaller file.
+    const size = width <= 150 ? "small" : width <= 400 ? "medium" : null
+    if (size) url.pathname = url.pathname.replace("/media/cache/large/", `/media/cache/${size}/`)
+    return url.toString()
+  }
+
   if (url.hostname === "images.metmuseum.org" && url.pathname.includes("/original/")) {
     url.pathname = url.pathname.replace("/original/", width <= THUMB_WIDTH ? "/mobile-large/" : "/web-large/")
     return url.toString()

@@ -1,0 +1,20 @@
+/* The map page in the minimal EXSITU style: same layout and behaviour, Arial, square
+   corners, no shadows, small grey links. Scoped to the map route. */
+.mm, .mm * { font-family: Arial, Helvetica, sans-serif !important; letter-spacing: normal; }
+.mm *:not(.maplibregl-canvas-container):not(.maplibregl-canvas-container *):not(.spinner-leaf) { border-radius: 0 !important; box-shadow: none !important; }
+.mm .spinner-leaf::before { border-radius: 0; }
+.mm [class*="bg-white"] { border-color: #eee !important; }
+.mm [class*="text-gray"], .mm [class*="text-neutral"] { color: #999 !important; }
+.mm button, .mm a { font-weight: 400 !important; }
+.mm [class*="font-medium"], .mm [class*="font-semibold"], .mm [class*="font-bold"] { font-weight: 400 !important; }
+/* Smaller buttons. */
+.mm button { font-size: 13px; }
+.mm button svg { width: 14px !important; height: 14px !important; }
+
+.mm-logo { position: fixed; top: 14px; left: 0; right: 0; z-index: 60; display: flex; justify-content: center; pointer-events: none; }
+.mm-logo a { pointer-events: auto; display: inline-block; line-height: 0; color: #fff; }
+.mm-logo svg { display: block; height: 32px; width: auto; }
+.mm-links { position: fixed; top: 48px; left: 0; right: 0; z-index: 60; display: flex; justify-content: center; gap: 16px; font-size: 14px; line-height: 18.62px; pointer-events: none; }
+.mm-links a { pointer-events: auto; color: rgba(255, 255, 255, .75); text-decoration: none; }
+.mm-links a:hover { color: #fff; }
+@media (max-width: 1099px) { .mm-logo, .mm-links { display: none; } }

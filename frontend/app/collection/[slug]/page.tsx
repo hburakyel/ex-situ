@@ -40,7 +40,7 @@ export default async function CollectionPage({ params }: Props) {
   const labels = placeDisplayLabels(places.map((g) => g.name))
 
   return (
-    <EntityPage kind="Collection" title={group.name} mapHref={`/map?institution=${encodeURIComponent(group.name)}`}>
+    <EntityPage kind="Collection" title={group.name} mapHref={`/?institution=${encodeURIComponent(group.name)}&map=1`}>
       <FactList rows={[["Artifacts", group.count.toLocaleString("en-US")], ["Places of origin", String(group.related.length)]]} />
       <LinkList
         heading="From"
