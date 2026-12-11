@@ -78,7 +78,7 @@ export interface EraDateFilters {
 }
 
 /**
- * Shared derivation from the "Time"/"Migration" selections to the query
+ * Shared derivation from the "Time"/"Acquisition year" selections to the query
  * params every data-fetching path (map arcs, object grid, Places/Sites/
  * Collections aggregates) sends the backend. Keeping this in one place
  * means all of them agree on what an era/migrationEra selection means.

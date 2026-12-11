@@ -4,6 +4,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { EntityPage, FactList } from "@/components/entity-page"
 import { fetchObject } from "@/lib/entity-data"
+import { artifactCorrectionUrl } from "@/lib/correction-link"
 import { openImageCredit } from "@/lib/image-rights"
 import { displayImage, LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
 import { louvreSoughtStatus } from "@/lib/louvre-image-server"
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { a, originText, institution, inventory } = facts(result.object)
   const label = inventory ?? `Artifact ${id}`
   const title = withSiteName(label)
-  const description = [originText && institution ? `${originText} → ${institution}` : originText ?? institution, displayObjectDate(a.object_date)]
+  const description = [originText && institution ? `From ${originText}, held by ${institution}` : originText ?? institution, displayObjectDate(a.object_date)]
     .filter(Boolean).join(" · ") || undefined
   const url = siteUrl(`/object/${id}`)
   const image = objectPreviewImage(id, label)
@@ -78,8 +79,9 @@ export default async function ObjectPage({ params }: Props) {
   const credit = photo ? openImageCredit(a.institution_name ?? "", photo.rights) : null
   const date = displayObjectDate(a.object_date)
 
+  const a_ = { title: a.title, inventory_number: a.inventory_number, institution_name: a.institution_name, place_name: a.place_name, place_name_normalized: a.place_name_normalized, country_en: a.country_en, latitude: a.latitude, longitude: a.longitude, manual_latitude: a.manual_latitude, manual_longitude: a.manual_longitude, geocoding_status: a.geocoding_status, source_link: a.source_link }
   const rows: [string, ReactNode][] = []
-  if (originText) rows.push(["Origin", originText])
+  rows.push(["From", originText && !/^n\/?a$/i.test(originText) ? originText : "Not recorded"])
   if (institution) {
     rows.push([
       "Institution",
@@ -92,12 +94,12 @@ export default async function ObjectPage({ params }: Props) {
   if (inventory) rows.push(["Inventory number", inventory])
   if (sought) rows.push(["Louvre catalogue status", "Œuvre recherchée"])
   if (date) rows.push(["Date", date])
-  if (a.acquisition_year) rows.push(["Migration", String(a.acquisition_year)])
+  if (a.acquisition_year) rows.push(["Acquisition year", String(a.acquisition_year)])
   if (credit) rows.push(["Image licence", `${credit.licence} (${credit.name})`])
   if (sourceUrl) {
     rows.push([
       "Source record",
-      <a key="s" href={sourceUrl} target="_blank" rel="noopener noreferrer" className="fd-lk" style={{ wordBreak: "break-all" }}>
+      <a key="s" href={sourceUrl} className="fd-lk" style={{ wordBreak: "break-all" }}>
         {hostOf(sourceUrl)}
       </a>,
     ])
@@ -107,6 +109,7 @@ export default async function ObjectPage({ params }: Props) {
     <EntityPage kind="Artifact" title={label} mapHref={objectFeedUrl(o)}>
       {photo && <img className="fd-ent-object-image" src={resolveImageSrc(photo.url, LARGE_WIDTH)} alt={label} decoding="async" />}
       <FactList rows={rows} />
+      <p><a href={artifactCorrectionUrl({ id, ...a_ })} className="fd-lk">Send feedback</a></p>
     </EntityPage>
   )
 }

@@ -31,7 +31,7 @@ function apply(p: Prefs) {
   el.style.setProperty("--a-ls", p.ls ? `${p.ls}em` : "")
 }
 
-export function Accessibility() {
+export function Accessibility({ sheet = false }: { sheet?: boolean } = {}) {
   const [open, setOpen] = useState(false)
   const [p, setP] = useState<Prefs>(DEFAULTS)
   const ref = useRef<HTMLDivElement>(null)
@@ -86,13 +86,8 @@ export function Accessibility() {
     </div>
   )
 
-  return (
-    <div ref={ref} className="fd-access">
-      <button type="button" className={open ? "fd-link fd-on" : "fd-link"} aria-expanded={open} aria-label="Accessibility" onClick={() => setOpen((o) => !o)}>
-        <span className="fd-long">Accessibility</span><span className="fd-short">Aa</span>
-      </button>
-      {open && (
-        <div className="fd-a-panel" role="dialog" aria-label="Accessibility">
+  const controls = (
+    <>
           {row("Size", SIZES, "size")}
           {row("Line height", LINES, "lh")}
           {row("Letter spacing", SPACES, "ls")}
@@ -112,6 +107,19 @@ export function Accessibility() {
             </span>
           </div>
           <div className="fd-a-row"><span /><button type="button" onClick={() => change(DEFAULTS)}>Reset</button></div>
+    </>
+  )
+
+  if (sheet) return <div className="fd-a-inline">{controls}</div>
+
+  return (
+    <div ref={ref} className="fd-access">
+      <button type="button" className={open ? "fd-link fd-on" : "fd-link"} aria-expanded={open} aria-label="Accessibility" onClick={() => setOpen((o) => !o)}>
+        <span className="fd-long">Accessibility</span><span className="fd-short">Aa</span>
+      </button>
+      {open && (
+        <div className="fd-a-panel" role="dialog" aria-label="Accessibility">
+          {controls}
         </div>
       )}
     </div>

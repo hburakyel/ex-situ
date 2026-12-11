@@ -115,7 +115,7 @@ export default async function CollectionsPage() {
             <p><b>National Museum of World Cultures.</b> Held back for a technical reason. Its image server moved and could not be checked yet.</p>
           </div>
           <p className="side" style={{ marginTop: 14 }}>
-            If your institution publishes open data that is not listed here, or if we state your terms wrongly, please <a href="https://github.com/hburakyel/ex-situ/issues/new" rel="noopener noreferrer">tell us</a>.
+            If your institution publishes open data that is not listed here, or if we state your terms wrongly, please <a href="mailto:contact@exsitu.org">tell us</a>.
           </p>
         </section>
       </div>

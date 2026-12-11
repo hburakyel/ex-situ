@@ -26,7 +26,7 @@ Limited to institutions with open, programmatic access to their collections — 
 
 Object dates come from source institutions, shown at whatever precision they provide — exact year, range, century, or unknown. Undated objects remain visible; date filters never hide them silently.
 
-"Migration" is the year an object entered the holding institution, as a year only; how it got there (purchase, gift, collecting) is on the institution's own page. Sources: the V&A, the Met (`accessionYear`) and the Art Institute of Chicago (`fiscal_year`, used only where the accession number gives the same calendar year) state it in their records; for the Rijksmuseum and the Etnografiska museet / Världskulturmuseet it is the year in the object number ("NG-1994-65": acquired 1994; "1907.57.0012": collection registered in 1907, for the oldest collections by a predecessor institution); the Weltmuseum Wien gives it as the entry date on its object pages. Other collections have no such year in their open data yet.
+"Acquisition year" is the year an object entered the holding institution, as a year only; how it got there (purchase, gift, collecting) is on the institution's own page. Sources: the V&A, the Met (`accessionYear`) and the Art Institute of Chicago (`fiscal_year`, used only where the accession number gives the same calendar year) state it in their records; for the Rijksmuseum and the Etnografiska museet / Världskulturmuseet it is the year in the object number ("NG-1994-65": acquired 1994; "1907.57.0012": collection registered in 1907, for the oldest collections by a predecessor institution); the Weltmuseum Wien gives it as the entry date on its object pages. Other collections have no such year in their open data yet.
 
 ## Geocoding
 
@@ -79,4 +79,4 @@ Source institutions update their own records continuously. Ex Situ reflects a sn
 
 ## Reporting issues
 
-Found something wrong or outdated? Use "Report a data issue" from the export menu, or open an issue on [GitHub](https://github.com/hburakyel/ex-situ).
+Found something wrong or outdated? Use "Send feedback" on an artifact page, or write to contact@exsitu.org (Contact under About).

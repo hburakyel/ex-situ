@@ -137,7 +137,7 @@ defined in `backend/src/map-views.js`:
 |---|---|
 | `mv_country_institution_stats` | Arcs at low zoom (country → institution) |
 | `mv_city_institution_stats` | Arcs at zoom 4–6 (site → institution) |
-| `mv_time_bucket_stats`, `mv_acquisition_year_stats`, `mv_date_span_stats` | Time / Migration counts without filters |
+| `mv_time_bucket_stats`, `mv_acquisition_year_stats`, `mv_date_span_stats` | Time / Acquisition year counts without filters |
 | `mv_time_bucket_by_group`, `mv_acquisition_year_by_group`, `mv_date_span_by_group` | The same per institution and country (institution/country filters) |
 | `mv_place_suggest` | Place search suggestions |
 
@@ -150,7 +150,7 @@ SELECT refresh_geospatial_views();
 It refreshes every view `CONCURRENTLY` (each has a unique index `<view>_key`), so the map keeps
 answering from the old rows while the new ones are counted (about 5 seconds on production,
 October 2026). Until 2026-10-23 the function refreshed only the two arc views; the Time /
-Migration counts were rebuilt only when Strapi restarted.
+Acquisition year counts were rebuilt only when Strapi restarted.
 
 Strapi start (`backend/scripts/pre-strapi.js`) keeps the views unless their definitions or
 Strapi's schemas changed; then they are dropped and rebuilt. When a deploy changes a view's

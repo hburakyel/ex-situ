@@ -8,7 +8,7 @@ We are an index. Every record links to the institution’s own page. Where a sou
 
 - **Source records.** We read open collection data, public catalog exports and the public collection pages of institutions.
 - **What “ex situ” means here.** The holding institution differs from the documented origin. We say nothing about how the artifact got there, or about legality or intent. Those questions belong to the sources.
-- **What “origin” means.** Origin is whatever the holding institution’s own record gives as a place. We read one field per source and do not reinterpret it. A record may not separate a findspot from a place of making or use, and neither do we. Where a record says the place is a findspot, a place of use or an uncertain attribution, we keep that.
+- **What “origin” means.** “From” in the interface is the origin the institution recorded. Origin is whatever the holding institution’s own record gives as a place. We read one field per source and do not reinterpret it. A record may not separate a findspot from a place of making or use, and neither do we. Where a record says the place is a findspot, a place of use or an uncertain attribution, we keep that.
 - **Nothing is overwritten.** The inventory number, the source link and the place name as the source wrote it stay with every record, so each entry can be traced back to the institution.
 
 {{origins}}
@@ -36,12 +36,12 @@ The map’s own country labels come from OpenStreetMap, which treats neighbourin
 
 We do not shade countries by number of artifacts. Records name a place, and borders today often differ from those of the time an artifact was made. Shading would suggest a continuity the records do not state.
 
-## 4. Dates and migration
+## 4. Dates and acquisition year
 
 - **Dates.** Artifact dates come from the institutions, at the precision they give: an exact year, a range, a century or nothing. Undated artifacts stay visible, and date filters never hide them silently.
-- **Migration.** The year an artifact entered the holding institution, as a year only. How it got there is on the institution’s own page. Not every source states this year in its open data.
+- **Acquisition year.** The year an artifact entered the holding institution, as a year only. How it got there is on the institution’s own page. Not every source states this year in its open data.
 
-## 5. Gaps and limits
+## 5. Gaps and limits {#limits}
 
 - **Incomplete records.** Institutional records often hold ambiguous place names, broad regional attributions or no date. Ex Situ shows what the source documents and does not invent precision.
 - **Catalog dependency.** The index reflects the terminology and completeness of the institutions’ records. Institutions update their records all the time. Ex Situ shows a snapshot from the time of indexing, and a current record may already differ.
@@ -50,11 +50,11 @@ We do not shade countries by number of artifacts. Records name a place, and bord
 
 ## 6. Corrections
 
-Use “Report a data issue” in the export menu on the map, or [open an issue on GitHub](https://github.com/hburakyel/ex-situ/issues/new). Give the inventory number, the institution and what is wrong. We check a corrected origin against the institution’s own record. We never change the place name as it appears in the source. We refresh it only from the institution’s current record, and keep the old value in a note.
+Every artifact page has “Send feedback”, which opens an email to [contact@exsitu.org](mailto:contact@exsitu.org) with the record’s details filled in. Or write to the same address from “Contact” under About. Give the inventory number, the institution and what is wrong. We check a corrected origin against the institution’s own record. We never change the place name as it appears in the source. We refresh it only from the institution’s current record, and keep the old value in a note.
 
 ## 7. Linked Art and CIDOC-CRM {#linked-art}
 
-The linked-data API describes records in Linked Art, which builds on CIDOC-CRM. It states only what the data holds: no artifact type, makers, donors, dates or Wikidata identifiers.
+The linked-data API describes records in Linked Art, which builds on CIDOC-CRM. It states only what the data holds: no artifact type, makers, donors or dates. Countries, regions and holding institutions carry Wikidata and GeoNames identifiers where a match is held. The matches are a desk review, not verified by the institutions or by Wikidata.
 
 {{linked-art}}
 

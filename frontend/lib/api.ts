@@ -595,7 +595,7 @@ export interface DateBucketCounts {
   objectDateSpans: { earliest: number; latest: number; count: number }[]
 }
 
-// Per-bucket counts for the "Time"/"Migration" left-panel filter sections,
+// Per-bucket counts for the "Time"/"Acquisition year" left-panel filter sections,
 // cross-filtered by the current institution/city/country selection.
 export async function fetchDateBucketCounts(
   filters?: { institutions?: string[]; countries?: string[]; cities?: string[]; precise?: string }

@@ -1,9 +1,9 @@
-// "Suggest a correction": a prefilled GitHub issue, so nobody needs an account with us.
-// Only data the record already has goes into the issue; the reporter writes the rest.
+// "Send feedback": a prefilled email to the project address, so nobody needs an account.
+// Only data the record already has goes into the message; the sender writes the rest.
 
 import { SITE_URL } from "./site"
 
-const ISSUES_NEW = "https://github.com/hburakyel/ex-situ/issues/new"
+export const CONTACT_EMAIL = "contact@exsitu.org"
 
 export interface CorrectionArtifact {
   id: string | number
@@ -29,7 +29,7 @@ export function artifactCorrectionUrl(a: CorrectionArtifact): string {
   const lat = a.manual_latitude ?? a.latitude
   const lng = a.manual_longitude ?? a.longitude
   const body = [
-    "**Artifact**",
+    "Artifact",
     line("Ex Situ", `${SITE_URL}/object/${a.id}`),
     line("Inventory number", a.inventory_number),
     line("Institution", a.institution_name),
@@ -41,16 +41,15 @@ export function artifactCorrectionUrl(a: CorrectionArtifact): string {
     line("Coordinates", lat != null && lng != null ? `${+lat.toFixed(6)}, ${+lng.toFixed(6)}` : null),
     line("Geocoding status", a.geocoding_status || "not recorded"),
     "",
-    "**What is wrong?**",
+    "What is wrong?",
     "",
     "",
-    "**Source for the correction** (link or reference)",
+    "Source for the correction (link or reference)",
     "",
   ].join("\n")
-  return issueUrl(`Correction: ${name}${a.institution_name ? ` (${a.institution_name})` : ""}`, body)
+  return mailtoUrl(`Correction: ${name}${a.institution_name ? ` (${a.institution_name})` : ""}`, body)
 }
 
-export function issueUrl(title: string, body: string): string {
-  const params = new URLSearchParams({ title, body })
-  return `${ISSUES_NEW}?${params.toString()}`
+export function mailtoUrl(subject: string, body: string): string {
+  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }

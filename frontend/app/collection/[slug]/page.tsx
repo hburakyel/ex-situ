@@ -41,8 +41,8 @@ export default async function CollectionPage({ params, searchParams }: Props) {
 
   return (
     <EntityPage kind="Collection" title={group.name} mapHref={`/?institution=${encodeURIComponent(group.name)}&map=1`}>
-      <EntityArtifactGrid view={{ institution: group.name }} path={`/collection/${slugify(group.name)}`} searchParams={searchParams} />
       <FactList rows={[["Artifacts with a located origin", group.count.toLocaleString("en-US")], ["Places of origin", String(group.related.length)]]} />
+      <EntityArtifactGrid view={{ institution: group.name }} path={`/collection/${slugify(group.name)}`} searchParams={searchParams} />
       <LinkList
         heading="From"
         items={group.related.flatMap((r) => {

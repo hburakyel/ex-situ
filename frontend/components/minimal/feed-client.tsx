@@ -61,7 +61,7 @@ function measure(src: string): Promise<Measured> {
 // object, where it comes from, when, who holds it, and the source first; the rest after.
 const LIST_COLUMNS = ["inventory_number", "place_name", "object_date", "institution_name", "source_link", "object_page", "country_en", "city_en", "acquisition_year", "institution_place", "linked_art", "latitude", "longitude", "institution_latitude", "institution_longitude", "img_url", "id"] as const
 const LIST_HEADS: Record<(typeof LIST_COLUMNS)[number], string> = {
-  inventory_number: "Inventory", place_name: "Origin", object_date: "Date", institution_name: "Institution", source_link: "Source", object_page: "Page",
+  inventory_number: "Inventory", place_name: "From", object_date: "Date", institution_name: "Institution", source_link: "Source", object_page: "Page",
   country_en: "Country", city_en: "City", acquisition_year: "Acquired", institution_place: "Institution city", linked_art: "Linked Art",
   latitude: "Latitude", longitude: "Longitude", institution_latitude: "Institution latitude", institution_longitude: "Institution longitude",
   img_url: "Image URL", id: "ID",
@@ -304,7 +304,7 @@ export default function FeedClient({ country, site, institution, era, migration,
   }, [country, site, institution, era, migration, view])
 
   const eraBucket = useMemo(() => ERA_BUCKETS.find((b) => b.id === era) ?? null, [era])
-  // Migration: the year an object was acquired ("year-1925"), or undated.
+  // Acquisition year (URL param "migration"): the year an object was acquired ("year-1925"), or undated.
   const migrationBucket = useMemo<EraBucket | null>(() => {
     if (!migration) return null
     const m = /^year-(-?\d+)$/.exec(migration)
@@ -658,7 +658,7 @@ export default function FeedClient({ country, site, institution, era, migration,
   const migrationBody = (rows: Row[]) => (
     <>
       <form className="fd-year" onSubmit={(e) => { e.preventDefault(); applyYear() }}>
-        <input value={yearInput} onChange={(e) => setYearInput(e.target.value)} inputMode="numeric" pattern="-?[0-9]*" placeholder="Exact year, e.g. 1925" aria-label="Exact acquisition year" />
+        <input value={yearInput} onChange={(e) => setYearInput(e.target.value)} inputMode="numeric" pattern="-?[0-9]*" placeholder="Year acquired, e.g. 1925" aria-label="Exact acquisition year" />
         <button type="submit">Go</button>
       </form>
       <Section title="" rows={rows} active={migrationBucket ? (migrationBucket.undated ? "Undated" : migrationBucket.label) : null} onPick={pickMigration} />
@@ -706,14 +706,14 @@ export default function FeedClient({ country, site, institution, era, migration,
     ...(site ? [{ key: "s", label: siteKey(site) === siteKey(country ?? "") ? UNLOCATED : site, remove: () => go({ site: null }) }] : []),
     ...(institution ? [{ key: "i", label: institution, remove: () => go({ institution: null }) }] : []),
     ...(eraBucket ? [{ key: "e", label: eraBucket.label, remove: () => go({ era: null }) }] : []),
-    ...(migrationBucket ? [{ key: "m", label: `Migration ${migrationBucket.label}`, remove: () => go({ migration: null }) }] : []),
+    ...(migrationBucket ? [{ key: "m", label: `Acquisition year ${migrationBucket.label}`, remove: () => go({ migration: null }) }] : []),
   ]
   // The breadcrumb under the logo: place / site / collection / period, each one a way back.
   const crumbs: { key: string; node: React.ReactNode }[] = [
     ...(country ? [{ key: "c", node: <button type="button" onClick={() => go({ site: null })} className={site ? undefined : "on"}>{country}</button> }] : []),
     ...(site ? [{ key: "s", node: <button type="button" className="on">{siteKey(site) === siteKey(country ?? "") ? UNLOCATED : site}</button> }] : []),
     ...(institution ? [{ key: "i", node: <button type="button" onClick={() => go({ institution: null })} title="Remove">{institution}</button> }] : []),
-    ...(migrationBucket ? [{ key: "m", node: <button type="button" onClick={() => go({ migration: null })} title="Remove">Migration {migrationBucket.label}</button> }] : []),
+    ...(migrationBucket ? [{ key: "m", node: <button type="button" onClick={() => go({ migration: null })} title="Remove">Acquisition year {migrationBucket.label}</button> }] : []),
     ...(eraBucket ? [{ key: "e", node: <button type="button" onClick={() => go({ era: null })} title="Remove">{eraBucket.label}</button> }] : []),
   ]
 
@@ -813,6 +813,7 @@ export default function FeedClient({ country, site, institution, era, migration,
       setShareStatus("Could not share the link. Copy it from the address bar.")
     }
   }
+  const canExport = !!(country || institution)
   const capped = total !== null && total > EXPORT_ROW_CAP
   const runExport = async (format: "csv" | "json" | "geojson" | "md") => {
     if (exportState?.startsWith("Exporting")) return
@@ -874,20 +875,21 @@ export default function FeedClient({ country, site, institution, era, migration,
         // Phone: from the map or Search, the view's tab goes back to the pictures; on them it lists the views.
         if (mapOpen || searchOpen) { setMapOpen(false); setMapFull(false); setSearchOpen(false); setViewsOpen(false); return }
         setViewsOpen((o) => !o)
-      }}>{VIEWS.find((v) => v.id === view)?.label ?? "Feed"}</button>
+      }}>View</button>
       {viewsOpen && <div className="fd-viewmenu">{viewButtons(() => setViewsOpen(false))}</div>}
       <button type="button" aria-expanded={shareOpen} onClick={() => { setShareOpen((open) => !open); setShareStatus(null); setViewsOpen(false) }}>Share</button>
       {shareOpen && (
         <div className="fd-export" role="group" aria-label="Share options">
           <div className="fd-formats">
             <button type="button" aria-label="Share link" onClick={shareLink}>Link</button>
-            <button type="button" aria-label="Download CSV" onClick={() => runExport("csv")}>CSV</button>
-            <button type="button" aria-label="Download JSON" onClick={() => runExport("json")}>JSON</button>
-            <button type="button" aria-label="Download GeoJSON" onClick={() => runExport("geojson")}>GeoJSON</button>
-            <button type="button" aria-label="Download Markdown" onClick={() => runExport("md")}>Markdown</button>
+            <button type="button" aria-label="Download CSV" disabled={!canExport} onClick={() => runExport("csv")}>CSV</button>
+            <button type="button" aria-label="Download JSON" disabled={!canExport} onClick={() => runExport("json")}>JSON</button>
+            <button type="button" aria-label="Download GeoJSON" disabled={!canExport} onClick={() => runExport("geojson")}>GeoJSON</button>
+            <button type="button" aria-label="Download Markdown" disabled={!canExport} onClick={() => runExport("md")}>Markdown</button>
           </div>
           {shareStatus && <span className="fd-note" role="status">{shareStatus}</span>}
-          {capped && <span className="fd-note">The set has {total!.toLocaleString("en-US")} artifacts; an export holds the first {EXPORT_ROW_CAP.toLocaleString("en-US")}.</span>}
+          {!canExport && <span className="fd-note">Pick a place or a collection to export data.</span>}
+          {canExport && capped && <span className="fd-note">The set has {total!.toLocaleString("en-US")} artifacts; an export holds the first {EXPORT_ROW_CAP.toLocaleString("en-US")}.</span>}
           {exportState && <span className="fd-note" role="status">{exportState}</span>}
         </div>
       )}
@@ -922,12 +924,15 @@ export default function FeedClient({ country, site, institution, era, migration,
               <button type="button" onClick={() => setIndexAttempt((attempt) => attempt + 1)}>Could not load filters. Retry</button>
             </div>
           )}
+          {palette && needle.length >= 2 && !placeSearching && !searching && worldStatus !== "loading" && hit(places).length + placeHits.length + searchCollections.length + hit(times).length + hit(migrations).length === 0 && !(hits && hits.length) && (
+            <p className="fd-muted" role="status">No results for “{q.trim()}”. Try a place, a museum or an inventory number.</p>
+          )}
           {palette ? (
             <>
               <Acc id="places" title="Places" meta={placeSearching ? "…" : String(hit(places).length + placeHits.length)} open={!shut.has("places") && hit(places).length + placeHits.length > 0} onToggle={toggleShut}><Section title="" rows={[...hit(places), ...placeHits.filter((r) => !hit(places).some((p) => p.name === r.name))]} active={country} onPick={pickPlaceRow} nested={hit(sites)} nestedActive={site} onNested={pickSite} /></Acc>
               <Acc id="collections" title="Collections" meta={worldStatus === "loading" ? "…" : String(searchCollections.length)} open={!shut.has("collections") && searchCollections.length > 0} onToggle={toggleShut}><Section title="" rows={searchCollections} active={institution} onPick={pickSearchCollection} /></Acc>
               <Acc id="time" title="Time" meta={String(hit(times).length)} open={!shut.has("time") && hit(times).length > 0} onToggle={toggleShut}><Section title="" rows={hit(times)} active={eraBucket?.label} onPick={pickTime} /></Acc>
-              {showMigration && <Acc id="migration" title="Migration" meta={String(hit(migrations).length)} open={!shut.has("migration") && hit(migrations).length > 0} onToggle={toggleShut}>{migrationBody(hit(migrations))}</Acc>}
+              {showMigration && <Acc id="migration" title="Acquisition year" meta={String(hit(migrations).length)} open={!shut.has("migration") && hit(migrations).length > 0} onToggle={toggleShut}>{migrationBody(hit(migrations))}</Acc>}
               {/* Source links only for an inventory-number style search (it has a digit) or for "unlocated". */}
               {(/\d/.test(needle) || (needle.length >= 3 && "unlocated".startsWith(needle))) && <Acc id="objects" title="Source" meta={searching ? "…" : hits ? `${hits.length}${hits.length === 20 ? "+" : ""}` : ""} open={!shut.has("objects")} onToggle={toggleShut}>
                                 <ul className="fd-hits">
@@ -957,17 +962,9 @@ export default function FeedClient({ country, site, institution, era, migration,
                 <Section title="" rows={collections} active={institution} onPick={pickColl} />
               </Acc>
               <Acc id="time" title="Time" open={drill.has("time")} onToggle={toggleDrill}><Section title="" rows={times} active={eraBucket?.label} onPick={pickTime} /></Acc>
-              {showMigration && <Acc id="migration" title="Migration" open={drill.has("migration")} onToggle={toggleDrill}>{migrationBody(migrations)}</Acc>}
+              {showMigration && <Acc id="migration" title="Acquisition year" open={drill.has("migration")} onToggle={toggleDrill}>{migrationBody(migrations)}</Acc>}
             </>
           )}
-          {/* Phone: the page links live here, so the bottom menu stays one row. */}
-          <nav className="fd-panel-pages" aria-label="Pages">
-            <Link href="/about">About</Link>
-            <Link href="/collections">Collections</Link>
-            <Link href="/methodology">Methodology</Link>
-            <Link href="/developers">API</Link>
-            <a href="https://github.com/hburakyel/ex-situ" target="_blank" rel="noopener noreferrer">GitHub</a>
-          </nav>
         </div>
       )}
     </>

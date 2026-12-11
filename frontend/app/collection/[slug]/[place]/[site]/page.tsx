@@ -47,13 +47,13 @@ export default async function CollectionSitePage({ params, searchParams }: Props
   const map = new URLSearchParams({ ...view, map: "1" })
   return (
     <EntityPage kind="Site" title={`${group.name} · ${collection.name}`} mapHref={`/?${map}`}>
-      <EntityArtifactGrid view={view} path={path} searchParams={searchParams} />
       <FactList rows={[
         ["Place", <Link key={parent} href={parent} className="fd-lk">{country.name}</Link>],
         ["Site in all collections", <Link key="s" href={`/place/${slugify(country.name)}/site/${slugify(group.name)}`} className="fd-lk">{group.name}</Link>],
         ["Collection", <Link key="c" href={`/collection/${slugify(collection.name)}`} className="fd-lk">{collection.name}</Link>],
         ["Artifacts with a located origin", group.count.toLocaleString("en-US")],
       ]} />
+      <EntityArtifactGrid view={view} path={path} searchParams={searchParams} />
     </EntityPage>
   )
 }
