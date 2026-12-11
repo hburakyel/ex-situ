@@ -604,8 +604,8 @@
   .fd .fd-bar { position: fixed; left: 0; right: 0; bottom: 0; margin-top: 0; }
   .fd { padding-bottom: calc(var(--fd-bar-h, 80px) + 12px); }
   .fd.fd-split:not(.fd-full) { padding-bottom: calc(40dvh + var(--fd-bar-h, 80px) + 20px); }
-  .fd .fd-top header { position: absolute; }
-  .fd.fd-full header { position: fixed; }
+  .fd .fd-top header { position: fixed; background: var(--fd-bg); padding-bottom: 6px; }
+  .fd.fd-full header { position: fixed; background: transparent; }
   .fd .fd-pick { left: 12px; right: 12px; transform: none; max-width: none; box-sizing: border-box; padding: 4px 0; }
   .fd .fd-pick > :first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fd .fd-pick a, .fd .fd-pick button { flex: 0 0 auto; }
@@ -857,11 +857,12 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 @keyframes fd-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fd .fd-new { animation: none; } }
 
-/* ── Phone tab bar (2026-12-11): fixed like an app's tab bar, never slides away; Search has no
+/* ── Phone tab bar (2026-12-11): fixed like an app's tab bar, hides on scroll down, returns on scroll up; Search has no
    Close (its tab closes it); the page links sit in a row laid out like the tab bar; the search box
    uses 16px type so iOS doesn't zoom in. ── */
 @media (max-width: 899px) {
-  .fd .fd-bar, .fd.fd-nav-away .fd-bar, .fd.fd-nav-away:not(.fd-full) .fd-bar { position: fixed; left: 0; right: 0; bottom: 0; transform: none !important; }
+  .fd .fd-bar { position: fixed; left: 0; right: 0; bottom: 0; transition: transform 0.2s ease; }
+  .fd.fd-nav-away:not(.fd-full) .fd-bar { transform: translateY(110%); }
   .fd { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
   .fd .fd-searchrow input { font-size: 16px; }
   .fd .fd-searchrow > button { display: none; }
