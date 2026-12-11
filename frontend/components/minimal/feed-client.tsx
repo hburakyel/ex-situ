@@ -12,7 +12,8 @@ import { ERA_BUCKETS, eraToDateFilters, type EraBucket } from "@/lib/era-buckets
 import { SITE_URL } from "@/lib/site"
 import { displayObjectDate } from "@/lib/object-date"
 import { originFromLabel } from "@/lib/place-label"
-import { LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
+import { displayImageUrl, LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
+import { isLouvreSoughtCard } from "@/lib/louvre-image"
 import { siteKey } from "@/lib/site-key"
 import { isWithdrawn } from "@/lib/withdrawn"
 import { MinimalShell } from "@/components/minimal/shell"
@@ -34,7 +35,7 @@ const STALL_MS = 12000 // a tile whose image is still empty after this long move
 const FIRST_SCREEN = 8
 const SLOW_SKIP_MS = 800
 
-type Item = { object: MuseumObject; ratio: number | null; width: number }
+type Item = { object: MuseumObject; photo: string | null; sought: boolean; ratio: number | null; width: number }
 type Measured = { ratio: number; width: number } | null
 
 // Images at or above this width are shown full size in Column; smaller ones keep their own size.
@@ -83,19 +84,21 @@ function ListView({ items, sentinel }: { items: Item[]; sentinel: React.RefObjec
       <table className="fd-list">
         <thead><tr><th>Image</th>{LIST_COLUMNS.map((c) => <th key={c}>{LIST_HEADS[c]}</th>)}</tr></thead>
         <tbody>
-          {items.map(({ object: o }) => (
+          {items.map(({ object: o, photo, sought }) => (
             <tr key={o.id}>
               <td className="fd-thumb">
-                {o.attributes.img_url && (
+                {photo && (
                   <a href={o.attributes.source_link ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={o.attributes.inventory_number ?? "object"}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={resolveImageSrc(o.attributes.img_url, 160)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = "hidden" }} />
+                    <img src={resolveImageSrc(photo, 160)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = "hidden" }} />
                   </a>
                 )}
               </td>
               {LIST_COLUMNS.map((c) => {
                 const text = cell(o, c)
-                const href = URL_COLUMNS.includes(c) ? text : c === "inventory_number" ? cell(o, "source_link") : null
+                const href = URL_COLUMNS.includes(c) ? text : c === "inventory_number"
+                  ? sought ? cell(o, "object_page") : cell(o, "source_link")
+                  : null
                 return <td key={c}>{href && href !== "—" ? <a href={href} target="_blank" rel="noopener noreferrer">{text}</a> : text}</td>
               })}
             </tr>
@@ -136,8 +139,8 @@ function Tile({ item, onBroken, selected, onSelect, mapOpen }: { item: Item; onB
     io.observe(el)
     return () => { io.disconnect(); if (t) clearTimeout(t) }
   }, [item.ratio, item.object.id, onBroken])
-  const inner = item.ratio ? (
-    <img ref={imgRef} src={resolveImageSrc(a.img_url!, LARGE_WIDTH)} alt={a.title ?? ""} loading="lazy" decoding="async" style={{ opacity: loaded ? 1 : 0 }} onLoad={() => setLoaded(true)} onError={() => onBroken(item.object.id)} />
+  const inner = item.ratio && item.photo ? (
+    <img ref={imgRef} src={resolveImageSrc(item.photo, LARGE_WIDTH)} alt={a.title ?? ""} loading="lazy" decoding="async" style={{ opacity: loaded ? 1 : 0 }} onLoad={() => setLoaded(true)} onError={() => onBroken(item.object.id)} />
   ) : (
     <span className="fd-inv">{a.inventory_number}</span>
   )
@@ -373,9 +376,15 @@ export default function FeedClient({ country, site, institution, era, migration,
       }
       // Like the map's grid: a batch opens once its first screen of images is measured; a
       // straggler gets a short grace period, then shows as its inventory number.
+      const out: Item[] = await Promise.all(r.objects.map(async (object) => {
+        const url = isWithdrawn(object) ? null : displayImageUrl(object.attributes.img_url)
+        const sought = await isLouvreSoughtCard(url)
+        const photo = sought ? null : url
+        return { object, photo, sought, ratio: photo ? 1 : null, width: 0 }
+      }))
+      if (gen !== generation.current) return
       const measured = await new Promise<Item[]>((resolve) => {
-        const n = r.objects.length
-        const out: (Item | undefined)[] = new Array(n)
+        const n = out.length
         let count = 0
         let timer: ReturnType<typeof setTimeout> | undefined
         let closed = false
@@ -385,14 +394,14 @@ export default function FeedClient({ country, site, institution, era, migration,
           if (timer) clearTimeout(timer)
           // Still loading when the grace ran out (a slow museum server): not a failure, so it
           // stays a tile (square until its image is in) and only moves to the ID row if it errors.
-          resolve(r.objects.map((object, i) => out[i] ?? { object, ratio: object.attributes.img_url?.trim() && !isWithdrawn(object) ? 1 : null, width: 0 }))
+          resolve(out)
         }
         if (n === 0) return finish()
-        r.objects.forEach(async (object, i) => {
-          const url = object.attributes.img_url?.trim()
-          const m = url && !isWithdrawn(object) ? await measure(resolveImageSrc(url, LARGE_WIDTH)) : null
+        out.forEach(async (item) => {
+          const m = item.photo ? await measure(resolveImageSrc(item.photo, LARGE_WIDTH)) : null
           if (closed) return
-          out[i] = { object, ratio: m?.ratio ?? null, width: m?.width ?? 0 }
+          item.ratio = m?.ratio ?? null
+          item.width = m?.width ?? 0
           count += 1
           if (count === n) finish()
           else if (count >= Math.min(FIRST_SCREEN, n) && !timer) timer = setTimeout(finish, SLOW_SKIP_MS)
@@ -948,7 +957,7 @@ export default function FeedClient({ country, site, institution, era, migration,
             const a = it.object.attributes
             const id = a.inventory_number || String(it.object.id)
             const bg = stripFor(id)
-            return <li key={it.object.id} style={{ background: bg, color: inkFor(bg), flexGrow: ratioFor(id), flexBasis: `calc(var(--fd-h) * 0.6 * ${ratioFor(id)})`, aspectRatio: String(ratioFor(id)) }}>{a.source_link ? <a href={a.source_link} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{id}</a> : id}</li>
+            return <li key={it.object.id} style={{ background: bg, color: inkFor(bg), flexGrow: ratioFor(id), flexBasis: `calc(var(--fd-h) * 0.6 * ${ratioFor(id)})`, aspectRatio: String(ratioFor(id)) }}>{it.sought ? <a href={`/object/${it.object.id}`}>{id}</a> : a.source_link ? <a href={a.source_link} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{id}</a> : id}</li>
           })}
         </ul>
       )}

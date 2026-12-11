@@ -5,7 +5,8 @@ import { notFound } from "next/navigation"
 import { EntityPage, FactList } from "@/components/entity-page"
 import { fetchObject } from "@/lib/entity-data"
 import { openImageCredit } from "@/lib/image-rights"
-import { LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
+import { displayImage, LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
+import { louvreSoughtStatus } from "@/lib/louvre-image-server"
 import { MAP_DEFAULT_TITLE, objectPreviewImage, withSiteName } from "@/lib/map-title"
 import { objectFeedUrl } from "@/lib/object-map-url"
 import { displayObjectDate } from "@/lib/object-date"
@@ -71,9 +72,10 @@ export default async function ObjectPage({ params }: Props) {
   const o = result.object
   const { a, originText, institution, institutionCity, inventory } = facts(o)
   const label = inventory ?? `Object ${id}`
-  const photo = !isWithdrawn(o) && clean(a.img_url)
+  const sought = await louvreSoughtStatus(a.img_url)
+  const photo = isWithdrawn(o) || sought ? null : displayImage(a.img_url, a.image_rights)
   const sourceUrl = isWithdrawn(o) ? withdrawnSourceUrl(o) : clean(a.source_link)
-  const credit = !isWithdrawn(o) && a.img_url ? openImageCredit(a.institution_name ?? "", a.image_rights) : null
+  const credit = photo ? openImageCredit(a.institution_name ?? "", photo.rights) : null
   const date = displayObjectDate(a.object_date)
 
   const rows: [string, ReactNode][] = []
@@ -88,6 +90,7 @@ export default async function ObjectPage({ params }: Props) {
     ])
   }
   if (inventory) rows.push(["Inventory number", inventory])
+  if (sought) rows.push(["Louvre catalogue status", "Œuvre recherchée"])
   if (date) rows.push(["Date", date])
   if (a.acquisition_year) rows.push(["Migration", String(a.acquisition_year)])
   if (credit) rows.push(["Image licence", `${credit.licence} (${credit.name})`])
@@ -102,7 +105,7 @@ export default async function ObjectPage({ params }: Props) {
 
   return (
     <EntityPage kind="Object" title={label} mapHref={objectFeedUrl(o)}>
-      {photo && <img className="fd-ent-object-image" src={resolveImageSrc(photo, LARGE_WIDTH)} alt={label} decoding="async" />}
+      {photo && <img className="fd-ent-object-image" src={resolveImageSrc(photo.url, LARGE_WIDTH)} alt={label} decoding="async" />}
       <FactList rows={rows} />
     </EntityPage>
   )

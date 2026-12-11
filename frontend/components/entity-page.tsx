@@ -1,8 +1,10 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { MinimalShell } from "@/components/minimal/shell"
+import { inkFor, stripFor } from "@/components/minimal/palette"
 import { fetchEntityArtifacts } from "@/lib/entity-data"
-import { LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
+import { displayImageUrl, LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
+import { louvreSoughtStatus } from "@/lib/louvre-image-server"
 import { isWithdrawn } from "@/lib/withdrawn"
 
 export function EntityPage({ kind, title, mapHref, children }: {
@@ -34,6 +36,13 @@ export async function EntityArtifactGrid({ view, path, searchParams }: {
   const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1
   const result = await fetchEntityArtifacts(view, page)
   const href = (next: number) => next === 1 ? `${path}#artifacts` : `${path}?page=${next}#artifacts`
+  const artifacts = await Promise.all((result?.objects ?? []).map(async (object) => {
+    const { attributes } = object
+    const label = attributes.inventory_number?.trim() || `Object ${object.id}`
+    const photo = isWithdrawn(object) ? null : displayImageUrl(attributes.img_url)
+    const image = await louvreSoughtStatus(photo) ? null : photo
+    return { id: object.id, label, image }
+  }))
 
   return (
     <section className="fd-ent-artifacts" id="artifacts" aria-labelledby="fd-ent-artifacts-title">
@@ -41,13 +50,16 @@ export async function EntityArtifactGrid({ view, path, searchParams }: {
       {result ? (
         result.objects.length ? (
           <div className="fd-grid fd-ent-grid" data-view="grid">
-            {result.objects.map((object) => {
-              const { attributes } = object
-              const label = attributes.inventory_number?.trim() || `Object ${object.id}`
-              const image = !isWithdrawn(object) && attributes.img_url?.trim()
+            {artifacts.filter(({ image }) => image).map(({ id, label, image }) => (
+              <Link key={id} href={`/object/${id}`} aria-label={label} prefetch={false} className="fd-tile">
+                <img src={resolveImageSrc(image!, LARGE_WIDTH)} alt={label} loading="lazy" decoding="async" />
+              </Link>
+            ))}
+            {artifacts.filter(({ image }) => !image).map(({ id, label }) => {
+              const background = stripFor(label)
               return (
-                <Link key={object.id} href={`/object/${object.id}`} aria-label={label} prefetch={false} className="fd-tile">
-                  {image ? <img src={resolveImageSrc(image, LARGE_WIDTH)} alt={label} loading="lazy" decoding="async" /> : <span>{label}</span>}
+                <Link key={id} href={`/object/${id}`} aria-label={label} prefetch={false} className="fd-tile" style={{ background, color: inkFor(background) }}>
+                  <span>{label}</span>
                 </Link>
               )
             })}

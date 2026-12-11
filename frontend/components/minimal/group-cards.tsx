@@ -4,7 +4,8 @@ import { stripFor } from "./palette"
 import { useEffect, useRef, useState } from "react"
 import { PLACE_CARD_IMAGES } from "@/components/map/place-card"
 import { fetchObjectsByCountry } from "@/lib/api"
-import { resolveImageSrc } from "@/lib/image-src"
+import { displayImageUrl, resolveImageSrc } from "@/lib/image-src"
+import { isLouvreSoughtCard } from "@/lib/louvre-image"
 
 // Group display: places (or the sites of a place) as square mosaic cards, the concept of the
 // map's drill-down cards in the minimal look: three large images and a 2x2 of small ones,
@@ -28,11 +29,13 @@ async function loadCardImages(country: string | null, site?: string): Promise<st
   const seen = new Set<string>()
   const urls: string[] = []
   const rest: string[] = []
-  for (const o of objects) {
-    const a = (o as { attributes?: { img_url?: string; inventory_number?: string } }).attributes
-    const u = a?.img_url
+  const candidates = await Promise.all(objects.map(async ({ attributes }) => {
+    const url = displayImageUrl(attributes.img_url)
+    return { url: await isLouvreSoughtCard(url) ? null : url, inventory: attributes.inventory_number }
+  }))
+  for (const { url: u, inventory } of candidates) {
     if (!u || urls.includes(u) || rest.includes(u)) continue
-    const k = series(a?.inventory_number)
+    const k = series(inventory)
     if (k && seen.has(k)) { rest.push(u); continue }
     if (k) seen.add(k)
     urls.push(u)

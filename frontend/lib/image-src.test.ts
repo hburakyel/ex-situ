@@ -1,5 +1,30 @@
 import { describe, expect, it } from "vitest"
-import { aicAlternateUrl, aicInfoUrl, aicUrlAtWidth, LARGE_WIDTH, resolveImageSrc } from "./image-src"
+import { aicAlternateUrl, aicInfoUrl, aicUrlAtWidth, displayImage, displayImageUrl, LARGE_WIDTH, resolveImageSrc } from "./image-src"
+
+describe("displayImageUrl — SMB", () => {
+  it("uses the verified SMB rendition for VIII B 150 in the feed and thumbnails", () => {
+    const stored = "https://smb.museum-digital.de/data/smb/resources/images/201807/500w_06193809242.jpg"
+    const display = displayImageUrl(stored)!
+    expect(resolveImageSrc(display, LARGE_WIDTH)).toBe("https://search.smb.museum/media/images/thumbs/extra_large/118/003/3118339.jpg")
+    expect(resolveImageSrc(display)).toBe("https://search.smb.museum/media/images/thumbs/large/118/003/3118339.jpg")
+  })
+
+  it("hides unmatched SMB museum-digital copies and keeps official images", () => {
+    expect(displayImageUrl("https://smb.museum-digital.de/data/smb/resources/images/other.jpg")).toBeNull()
+    const official = "https://search.smb.museum/media/images/thumbs/extra_large/273/004/4273901.jpg"
+    expect(displayImageUrl(official)).toBe(official)
+    const otherMuseum = "https://asset.museum-digital.org/example.jpg"
+    expect(displayImageUrl(otherMuseum)).toBe(otherMuseum)
+  })
+
+  it("uses the licence from the catalogue for a replacement image", () => {
+    const stored = "https://smb.museum-digital.de/data/smb/images/201904/200w_030845385ca472b234aaf.jpg"
+    expect(displayImage(stored, "CC BY 4.0")).toEqual({
+      url: "https://search.smb.museum/media/images/thumbs/extra_large/495/495478.jpg",
+      rights: "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+    })
+  })
+})
 
 describe("resolveImageSrc", () => {
   it("maps dead recherche.smb.museum URLs to search.smb.museum", () => {

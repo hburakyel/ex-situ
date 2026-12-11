@@ -7,7 +7,7 @@ import { LogoLower } from "@/components/minimal/logo"
 import { STRIP } from "@/components/minimal/palette"
 import { fetchObject } from "@/lib/entity-data"
 import { openImageCredit } from "@/lib/image-rights"
-import { LARGE_WIDTH, resolveImageSrc, THUMB_WIDTH } from "@/lib/image-src"
+import { displayImage, LARGE_WIDTH, resolveImageSrc, THUMB_WIDTH } from "@/lib/image-src"
 import { mapTitle } from "@/lib/map-title"
 import { fetchAllowedImage, isAllowedImageUrl } from "@/lib/remote-image-url"
 import { isWithdrawn } from "@/lib/withdrawn"
@@ -135,11 +135,12 @@ async function render(objects: Obj[], title: string, width: number): Promise<Buf
   const seen = new Set<string>()
   const candidates = objects
     .flatMap((o) => {
-      if (o.source_withdrawn || !o.img_url || seen.has(o.img_url)) return []
-      const credit = openImageCredit(o.institution_name ?? "", o.image_rights)
+      const photo = displayImage(o.img_url, o.image_rights)
+      if (o.source_withdrawn || !photo || seen.has(photo.url)) return []
+      const credit = openImageCredit(o.institution_name ?? "", photo.rights)
       if (!credit) return []
-      seen.add(o.img_url)
-      return [{ url: o.img_url, credit }]
+      seen.add(photo.url)
+      return [{ url: photo.url, credit }]
     })
     .slice(0, 36)
   if (candidates.length === 0) return null
