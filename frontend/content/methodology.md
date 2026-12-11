@@ -36,10 +36,10 @@ The map’s own country labels come from OpenStreetMap, which treats neighbourin
 
 We do not shade countries by number of artifacts. Records name a place, and borders today often differ from those of the time an artifact was made. Shading would suggest a continuity the records do not state.
 
-## 4. Dates and migration
+## 4. Dates and acquisition year
 
 - **Dates.** Artifact dates come from the institutions, at the precision they give: an exact year, a range, a century or nothing. Undated artifacts stay visible, and date filters never hide them silently.
-- **Migration.** The year an artifact entered the holding institution, as a year only. How it got there is on the institution’s own page. Not every source states this year in its open data.
+- **Acquisition year.** The year an artifact entered the holding institution, as a year only. How it got there is on the institution’s own page. Not every source states this year in its open data.
 
 ## 5. Gaps and limits
 

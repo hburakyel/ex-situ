@@ -92,7 +92,7 @@ export default async function ObjectPage({ params }: Props) {
   if (inventory) rows.push(["Inventory number", inventory])
   if (sought) rows.push(["Louvre catalogue status", "Œuvre recherchée"])
   if (date) rows.push(["Date", date])
-  if (a.acquisition_year) rows.push(["Migration", String(a.acquisition_year)])
+  if (a.acquisition_year) rows.push(["Acquisition year", String(a.acquisition_year)])
   if (credit) rows.push(["Image licence", `${credit.licence} (${credit.name})`])
   if (sourceUrl) {
     rows.push([

@@ -304,7 +304,7 @@ export default function FeedClient({ country, site, institution, era, migration,
   }, [country, site, institution, era, migration, view])
 
   const eraBucket = useMemo(() => ERA_BUCKETS.find((b) => b.id === era) ?? null, [era])
-  // Migration: the year an object was acquired ("year-1925"), or undated.
+  // Acquisition year (URL param "migration"): the year an object was acquired ("year-1925"), or undated.
   const migrationBucket = useMemo<EraBucket | null>(() => {
     if (!migration) return null
     const m = /^year-(-?\d+)$/.exec(migration)
@@ -706,14 +706,14 @@ export default function FeedClient({ country, site, institution, era, migration,
     ...(site ? [{ key: "s", label: siteKey(site) === siteKey(country ?? "") ? UNLOCATED : site, remove: () => go({ site: null }) }] : []),
     ...(institution ? [{ key: "i", label: institution, remove: () => go({ institution: null }) }] : []),
     ...(eraBucket ? [{ key: "e", label: eraBucket.label, remove: () => go({ era: null }) }] : []),
-    ...(migrationBucket ? [{ key: "m", label: `Migration ${migrationBucket.label}`, remove: () => go({ migration: null }) }] : []),
+    ...(migrationBucket ? [{ key: "m", label: `Acquisition year ${migrationBucket.label}`, remove: () => go({ migration: null }) }] : []),
   ]
   // The breadcrumb under the logo: place / site / collection / period, each one a way back.
   const crumbs: { key: string; node: React.ReactNode }[] = [
     ...(country ? [{ key: "c", node: <button type="button" onClick={() => go({ site: null })} className={site ? undefined : "on"}>{country}</button> }] : []),
     ...(site ? [{ key: "s", node: <button type="button" className="on">{siteKey(site) === siteKey(country ?? "") ? UNLOCATED : site}</button> }] : []),
     ...(institution ? [{ key: "i", node: <button type="button" onClick={() => go({ institution: null })} title="Remove">{institution}</button> }] : []),
-    ...(migrationBucket ? [{ key: "m", node: <button type="button" onClick={() => go({ migration: null })} title="Remove">Migration {migrationBucket.label}</button> }] : []),
+    ...(migrationBucket ? [{ key: "m", node: <button type="button" onClick={() => go({ migration: null })} title="Remove">Acquisition year {migrationBucket.label}</button> }] : []),
     ...(eraBucket ? [{ key: "e", node: <button type="button" onClick={() => go({ era: null })} title="Remove">{eraBucket.label}</button> }] : []),
   ]
 
@@ -930,7 +930,7 @@ export default function FeedClient({ country, site, institution, era, migration,
               <Acc id="places" title="Places" meta={placeSearching ? "…" : String(hit(places).length + placeHits.length)} open={!shut.has("places") && hit(places).length + placeHits.length > 0} onToggle={toggleShut}><Section title="" rows={[...hit(places), ...placeHits.filter((r) => !hit(places).some((p) => p.name === r.name))]} active={country} onPick={pickPlaceRow} nested={hit(sites)} nestedActive={site} onNested={pickSite} /></Acc>
               <Acc id="collections" title="Collections" meta={worldStatus === "loading" ? "…" : String(searchCollections.length)} open={!shut.has("collections") && searchCollections.length > 0} onToggle={toggleShut}><Section title="" rows={searchCollections} active={institution} onPick={pickSearchCollection} /></Acc>
               <Acc id="time" title="Time" meta={String(hit(times).length)} open={!shut.has("time") && hit(times).length > 0} onToggle={toggleShut}><Section title="" rows={hit(times)} active={eraBucket?.label} onPick={pickTime} /></Acc>
-              {showMigration && <Acc id="migration" title="Migration" meta={String(hit(migrations).length)} open={!shut.has("migration") && hit(migrations).length > 0} onToggle={toggleShut}>{migrationBody(hit(migrations))}</Acc>}
+              {showMigration && <Acc id="migration" title="Acquisition year" meta={String(hit(migrations).length)} open={!shut.has("migration") && hit(migrations).length > 0} onToggle={toggleShut}>{migrationBody(hit(migrations))}</Acc>}
               {/* Source links only for an inventory-number style search (it has a digit) or for "unlocated". */}
               {(/\d/.test(needle) || (needle.length >= 3 && "unlocated".startsWith(needle))) && <Acc id="objects" title="Source" meta={searching ? "…" : hits ? `${hits.length}${hits.length === 20 ? "+" : ""}` : ""} open={!shut.has("objects")} onToggle={toggleShut}>
                                 <ul className="fd-hits">
@@ -960,7 +960,7 @@ export default function FeedClient({ country, site, institution, era, migration,
                 <Section title="" rows={collections} active={institution} onPick={pickColl} />
               </Acc>
               <Acc id="time" title="Time" open={drill.has("time")} onToggle={toggleDrill}><Section title="" rows={times} active={eraBucket?.label} onPick={pickTime} /></Acc>
-              {showMigration && <Acc id="migration" title="Migration" open={drill.has("migration")} onToggle={toggleDrill}>{migrationBody(migrations)}</Acc>}
+              {showMigration && <Acc id="migration" title="Acquisition year" open={drill.has("migration")} onToggle={toggleDrill}>{migrationBody(migrations)}</Acc>}
             </>
           )}
           {/* Phone: the page links live here, so the bottom menu stays one row. */}
