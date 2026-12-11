@@ -17,8 +17,10 @@ export async function collectionBySlug(slug: string) {
   return bySlug(await collectionGroups(), slug)
 }
 
-export const placeSites = cache(async (place: string) => {
+// The sites of one country; with an institution, only those it holds objects from.
+export const placeSites = cache(async (place: string, institution?: string) => {
   const params = new URLSearchParams({ zoom: "4", country: place })
+  if (institution) params.set("institution", institution)
   try {
     const res = await fetch(`${API_BASE}/museum-objects/geospatial?${params}`, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(6000) })
     if (!res.ok) return []

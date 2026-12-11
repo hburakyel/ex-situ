@@ -27,6 +27,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
       ...['/about', '/collections', '/methodology', '/developers'].map((path) => ({ url: siteUrl(path), changefreq: 'monthly', priority: 0.6 })),
       ...places.filter((g) => slugify(g.name)).map((g) => ({ url: siteUrl(`/place/${slugify(g.name)}`), changefreq: 'weekly', priority: 0.7 })),
       ...collections.filter((g) => slugify(g.name)).map((g) => ({ url: siteUrl(`/collection/${slugify(g.name)}`), changefreq: 'weekly', priority: 0.7 })),
+      // One museum's objects from one country: /collection/<museum>/<country>
+      ...collections.filter((g) => slugify(g.name)).flatMap((g) => g.related.filter((r) => slugify(r.name)).map((r) => ({ url: siteUrl(`/collection/${slugify(g.name)}/${slugify(r.name)}`), changefreq: 'weekly', priority: 0.6 }))),
     ]
   } else {
     if (id > (await objectSitemapCount())) notFound()
