@@ -876,3 +876,12 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd .fd-panel-pages { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 0; margin-inline: -16px; padding: 0 16px; }
   .fd .fd-panel-pages a { min-height: 48px; min-width: 44px; justify-content: center; font-size: 13px; padding: 0 2px; }
 }
+
+/* Desktop search: the panel itself never scrolls. The search box and every heading stay in view; open sections share
+   the height and the rows scroll inside each one. */
+@media (min-width: 900px) {
+  .fd .fd-panel.fd-panel-static { overflow: hidden; }
+  .fd .fd-panel.fd-panel-static .fd-acc.fd-acc-open, .fd .fd-panel.fd-panel-static .fd-acc.fd-acc-open.fd-acc-places { flex: 1 1 0; min-height: 96px; }
+  .fd .fd-panel.fd-panel-static .fd-acc.fd-acc-open.fd-acc-places { flex-grow: 2; }
+  .fd .fd-panel.fd-panel-static .fd-acc-body { flex: 1 1 auto; max-height: none; min-height: 0; overflow-y: auto; }
+}
