@@ -1,6 +1,6 @@
 // Exports of a filtered set of artifacts (CSV, JSON, Markdown). The columns, the
 // Markdown layout and the "source: Ex Situ (host)" header follow the map's object
-// panel (components/map/object-panel.tsx) so a file looks the same wherever it was made.
+// feed's Export (components/minimal) so a file looks the same wherever it was made.
 import { SITE_HOST, SITE_URL } from "@/lib/site"
 import type { MuseumObject } from "@/types"
 

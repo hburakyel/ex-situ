@@ -30,7 +30,7 @@ function parts(a: CitableArtifact) {
     origin,
     institution: clean(a.institution_name),
     source: clean(a.source_link),
-    page: `${SITE_URL}/artifact/${a.id}`,
+    page: `${SITE_URL}/object/${a.id}`,
   }
 }
 

@@ -19,7 +19,7 @@ describe("artifactCorrectionUrl", () => {
     }))
     expect(p.get("title")).toBe("Correction: VII c 123 (Ethnologisches Museum)")
     const body = p.get("body")!
-    expect(body).toContain("/artifact/42")
+    expect(body).toContain("/object/42")
     expect(body).toContain("- Place shown: Benin City")
     expect(body).toContain("- Place as recorded: Benin-City")
     // Manual coordinates win, as on the map.

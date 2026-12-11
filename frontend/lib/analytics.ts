@@ -3,13 +3,7 @@
 // so call sites never need to check for it.
 
 export type AnalyticsEvent =
-  | "arc_click"
-  | "territory_drilldown"
-  | "artifact_open"
-  | "outbound_institution_click"
-  | "share_click"
-  | "command_palette_search"
-  // The minimal feed (components/minimal): what is shown, and what visitors do there.
+  // The home feed (components/minimal): what is shown, and what visitors do there.
   | "feed_view"
   | "search_pick"
   | "map_open"

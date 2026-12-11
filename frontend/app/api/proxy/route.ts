@@ -6,7 +6,7 @@ const CACHE_DURATION = 5 * 60 * 1000 // 5 minutes
 
 // Bbox / pagination / search params actually sent by fetchMuseumObjects,
 // searchMuseumObjects, fetchAllMuseumObjects, fetchMuseumObjectByImage (lib/api.ts)
-// and the research page fallback fetchers (app/research/**/*-client.tsx).
+// and client-side fetchers.
 const ALLOWED_PARAMS = new Set([
   "filters[latitude][$gte]", "filters[latitude][$lte]",
   "filters[longitude][$gte]", "filters[longitude][$lte]",

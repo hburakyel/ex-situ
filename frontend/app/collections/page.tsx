@@ -67,7 +67,7 @@ export default async function CollectionsPage() {
           <h1>Collections</h1>
           {data ? (
             <p>
-              Ex Situ indexes {fmt(data.totals.total)} artifacts from {data.institutions.length} institutions. {fmt(data.totals.located)} have a located origin. {fmt(data.totals.total - data.totals.located)} do not.
+              Ex Situ indexes <span className="live">{fmt(data.totals.total)} artifacts</span> from <span className="live">{data.institutions.length} institutions</span>. <span className="live">{fmt(data.totals.located)}</span> have a located origin. <span className="live">{fmt(data.totals.total - data.totals.located)}</span> do not.
             </p>
           ) : (
             <p>The counts are not available right now. Please try again in a moment.</p>

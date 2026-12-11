@@ -33,7 +33,7 @@ export function mapPreviewImage(view: { place?: string; site?: string; precise?:
 }
 
 // Browser tab / share title for a map view. Used for the server-rendered metadata
-// (app/map/page.tsx) and kept in sync on the client as the visitor drills in.
+// (app/page.tsx).
 export function mapTitle({ place, site, precise, institution }: {
   place?: string | null
   site?: string | null

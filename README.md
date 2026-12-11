@@ -7,7 +7,7 @@
 [![Strapi](https://img.shields.io/badge/Strapi-4-2E7EEA)](https://strapi.io)
 [![PostGIS](https://img.shields.io/badge/PostgreSQL-PostGIS-336791)](https://postgis.net)
 
-![Ex Situ — provenance arcs from Iran to 11 collections](docs/screenshot-2026-10.png)
+![Ex Situ — artifacts held by The Metropolitan Museum of Art, each linking to the museum's own record](docs/screenshot-2026-12.jpg)
 
 → [exsitu.org](https://exsitu.org)
 
@@ -33,7 +33,7 @@ Ex Situ is a Relational Spatial Index — an indexer, not a hoster. Images are n
 | **Arc** | Directional provenance connection: origin site → destination institution |
 | **Resolver** | ETL pipeline that ingests and geolocates collection data |
 
-The map renders arcs at three zoom levels:
+The home page is a feed of artifact images (Feed, Grid, Group by place, List) with a search panel for places, collections, time and migration year. The map opens beside the feed, or full screen, and renders arcs at three zoom levels:
 
 | Zoom | View | Arc Logic |
 |------|------|-----------|
@@ -49,8 +49,8 @@ The map renders arcs at three zoom levels:
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | Next.js 15, TypeScript, Deck.gl, MapLibre GL JS |
-| Styling | Radix UI, Tailwind CSS, IBM Plex Mono |
+| Frontend | Next.js 15, React 19, TypeScript, Deck.gl, MapLibre GL JS |
+| Styling | Plain CSS (`components/minimal/minimal.css`), Tailwind CSS, Arial |
 | Backend | Strapi v4, Node.js |
 | Database | PostgreSQL 16 + PostGIS |
 | Maps | Protomaps (PMTiles) |
@@ -136,10 +136,10 @@ cd frontend && pnpm install && pnpm dev
 ex-situ/
 ├── frontend/               # Next.js app
 │   ├── app/                # App Router pages + API proxy routes
-│   ├── components/         # Map, artifact grid, search palette
-│   ├── hooks/              # Data fetching, arc worker, URL state
-│   ├── workers/            # Web Worker for arc processing
-│   └── lib/                # API client, design system, Protomaps style
+│   ├── components/minimal/ # Feed, search panel, split map, group cards, accessibility
+│   ├── content/            # Markdown for About, Methodology and the other info pages
+│   ├── lib/                # API client, image URLs, exports, MCP server, Protomaps style
+│   └── middleware.ts       # Old /map links → the feed with the map open
 ├── backend/                # Strapi + custom geospatial API
 │   ├── src/api/museum-object/  # Controllers, services, routes
 │   ├── database/migrations/    # PostGIS schema migrations

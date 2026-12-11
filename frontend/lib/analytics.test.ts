@@ -8,22 +8,22 @@ describe("track", () => {
 
   it("does nothing without the Umami script", () => {
     vi.stubGlobal("window", {})
-    expect(() => track("arc_click", { from: "Egypt" })).not.toThrow()
+    expect(() => track("map_open", { from: "Egypt" })).not.toThrow()
   })
 
   it("drops empty values and caps long strings", () => {
     const calls: unknown[][] = []
     vi.stubGlobal("window", { umami: { track: (...args: unknown[]) => calls.push(args) } })
-    track("command_palette_search", { query: "x".repeat(300), type: "site", pick: "", id: undefined, n: 0 })
+    track("search_pick", { query: "x".repeat(300), type: "site", pick: "", id: undefined, n: 0 })
     expect(calls).toHaveLength(1)
     const [event, data] = calls[0] as [string, Record<string, unknown>]
-    expect(event).toBe("command_palette_search")
+    expect(event).toBe("search_pick")
     expect(data).toEqual({ query: "x".repeat(100), type: "site", n: 0 })
   })
 
   it("never throws if the tracker does", () => {
     vi.stubGlobal("window", { umami: { track: () => { throw new Error("blocked") } } })
-    expect(() => track("share_click")).not.toThrow()
+    expect(() => track("export")).not.toThrow()
   })
 })
 

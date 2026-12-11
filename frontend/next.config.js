@@ -117,6 +117,12 @@ const nextConfig = {
         permanent: false,
       },
       {
+        // The old object URL: the object page lives at /object/:id now.
+        source: "/artifact/:id",
+        destination: "/object/:id",
+        permanent: true,
+      },
+      {
         source: "/research",
         destination: "/?all=1",
         permanent: false,

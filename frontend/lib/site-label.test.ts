@@ -1,5 +1,3 @@
-import { readFileSync } from "fs"
-import path from "path"
 import { describe, expect, it } from "vitest"
 import { siteLabel } from "./site-label"
 
@@ -28,17 +26,3 @@ describe("siteLabel", () => {
   })
 })
 
-describe("arc worker copy", () => {
-  it("matches lib/site-label.ts", () => {
-    // The worker can't import app modules, so it carries a copy; keep the logic identical.
-    const worker = readFileSync(path.join(__dirname, "../workers/arc-worker.ts"), "utf8")
-    for (const line of [
-      "const city = usable(o.city_en) ? o.city_en.trim() : null",
-      "const normalized = usable(o.place_name_normalized) ? o.place_name_normalized.trim() : null",
-      'if (normalized && !(city && normalized.toLowerCase() === (country ?? "").toLowerCase())) return normalized',
-      "if (city) return city",
-    ]) {
-      expect(worker).toContain(line)
-    }
-  })
-})

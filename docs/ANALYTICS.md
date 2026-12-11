@@ -10,29 +10,31 @@ own setup.
 
 ## What is tracked
 
-**Page views.** The query string and hash are stripped (`data-exclude-search`, `data-exclude-hash`).
-The map rewrites `?lat=&lng=&zoom=` on every pan through `history.replaceState`, which Umami
-hooks. Without stripping, every pan would count as a page view. `/map?place=Egypt` is therefore
-recorded as `/map`. Which places people open is covered by the events instead.
+**Page views.** The query string and hash are stripped (`data-exclude-search`, `data-exclude-hash`),
+so every feed page counts as `/`. The map keeps its state in the address (`?map=1`, `?map=full`)
+through `history.replaceState`, which Umami would otherwise count. What is shown is covered by
+`feed_view` instead.
 
 **Custom events** (`lib/analytics.ts` → `track()`):
 
 | Event | Fired when | Data |
 |---|---|---|
-| `arc_click` | An arc on the map is clicked (not when it's deselected) | `from`, `to`, `artifacts` |
-| `territory_drilldown` | A territory is opened from the origins list, the command palette or a preview card | `territory` |
-| `artifact_open` | An artifact is shown in the artifact view: on open and on each previous/next | `id`, `institution` |
-| `outbound_institution_click` | **The visitor leaves for the institution's own record** (source button or image credit link) | `institution`, `host`, `id`, `via` (`button` / `credit`) |
-| `share_click` | Copy link: the current view (object panel) or one artifact (artifact view) | `target` (`view` / `artifact`), `id` |
-| `command_palette_search` | A result is picked in the command palette after typing (one event per pick, not per keystroke) | `query` (first 100 chars), `type` (`territory` / `site` / `institution` / `fly_to`), `pick` |
+| `feed_view` | The feed shows a new set (place, site, collection, time, migration or display changes) | `place` (`all` when none), `site`, `institution`, `era`, `migration`, `view` |
+| `search_pick` | A result is picked in the search panel after typing (the typed text is not sent) | `kind` (`place` / `site` / `collection`) |
+| `map_open` | The map is opened, or switched between half and full | `full` |
+| `export` | An export is started | `format` |
+| `outbound_source_click` | **The visitor leaves for the institution's own record** (tile, pick line, list row, search hit, object page) | `host` |
+| `access_change` | An accessibility setting is changed | `setting`, `value` |
+
+Events before v2.0.0 (`arc_click`, `territory_drilldown`, `artifact_open`,
+`outbound_institution_click`, `share_click`, `command_palette_search`) came from the classic map
+and are no longer sent.
 
 Values are capped at 100 characters, empty values are dropped, and `track()` is a no-op if the
 script is missing or blocked.
 
-Useful views in the Umami dashboard: **Events**, filtered on `outbound_institution_click` and
-broken down by `institution`, shows how many visits Ex Situ sends to each institution. Compare
-`artifact_open` with `outbound_institution_click` to see how often a viewed artifact leads to a
-visit to its record.
+Useful views in the Umami dashboard: **Events**, filtered on `outbound_source_click` and broken
+down by `host`, shows how many visits Ex Situ sends to each institution.
 
 ## Frontend configuration
 

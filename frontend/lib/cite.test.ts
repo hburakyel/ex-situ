@@ -18,11 +18,11 @@ describe("cite", () => {
     expect(t).toContain("The Metropolitan Museum of Art, inv. 2020.79")
     expect(t).toContain("Origin as recorded by the institution: Peru.")
     expect(t).toContain("Institution record: https://www.metmuseum.org/art/collection/search/833953")
-    expect(t).toContain("/artifact/42 (accessed 2026-10-19)")
+    expect(t).toContain("/object/42 (accessed 2026-10-19)")
   })
   it("skips missing fields instead of inventing them", () => {
     const t = citationText({ id: 7 }, "2026-10-19")
-    expect(t).toBe("Artifact 7. Ex Situ index: https://exsitu.org/artifact/7 (accessed 2026-10-19).")
+    expect(t).toBe("Artifact 7. Ex Situ index: https://exsitu.org/object/7 (accessed 2026-10-19).")
   })
   it("bibtex escapes special characters", () => {
     expect(citationBibtex({ ...a, title: "Cup & saucer_1" }, "2026-10-19")).toContain("Cup \\& saucer\\_1")

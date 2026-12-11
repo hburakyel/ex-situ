@@ -110,7 +110,7 @@ function compactObject(id: number, a: any) {
     acquisition_year: a.acquisition_year ?? null,
     image_url: a.img_url ? absoluteUrl(resolveImageSrc(a.img_url, LARGE_WIDTH)) : null,
     museum_page: a.source_link || null,
-    ex_situ_page: `${SITE_URL}/artifact/${id}`,
+    ex_situ_page: `${SITE_URL}/object/${id}`,
   }
 }
 
