@@ -160,14 +160,23 @@ function Tile({ item, onBroken, selected, onSelect, mapOpen }: { item: Item; onB
         // Map open: the first click shows where it comes from. Map closed: straight to the source. Click again (or the Source link
         // below, or a modified click) to open the museum's page.
         if (!mapOpen || selected || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
-        if (typeof a.latitude !== "number" || typeof a.longitude !== "number") return
+        if (!objectPosition(item.object)) return
         e.preventDefault()
         onSelect(item.object)
       }}
     >{inner}</a>
+  ) : mapOpen && objectPosition(item.object) ? (
+    <button type="button" className={`fd-tile${selected ? " fd-picked" : ""}`} style={style} onClick={() => onSelect(item.object)} aria-label={label}>{inner}</button>
   ) : (
     <div className="fd-tile" style={style} title={label}>{inner}</div>
   )
+}
+
+function objectPosition(object: MuseumObject) {
+  const a = object.attributes
+  const lat = a.manual_latitude ?? a.latitude
+  const lng = a.manual_longitude ?? a.longitude
+  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null
 }
 
 // "All": there is no unfiltered list in the API, so the feed mixes the countries: each batch
@@ -592,6 +601,10 @@ export default function FeedClient({ country, site, institution, era, migration,
   const go = (next: { place?: string | null; site?: string | null; institution?: string | null; era?: string | null; migration?: string | null; view?: string | null }) => {
     const p = new URLSearchParams()
     const v = { place: country, site: site ?? null, institution: institution ?? null, era: era ?? null, migration: migration ?? null, view: view === "column" ? null : view, ...next }
+    if (v.place !== country || v.site !== (site ?? null) || v.institution !== (institution ?? null)) {
+      clearPicked()
+      setViewport(null)
+    }
     for (const [k, val] of Object.entries(v)) if (val) p.set(k, val)
     if (!p.get("place") && !p.get("institution")) p.set("all", "1")
     if (mapOpen) p.set("map", mapFull ? "full" : "1")
@@ -651,7 +664,7 @@ export default function FeedClient({ country, site, institution, era, migration,
   }, [groupList])
   const grouped = view === "group" && groupList.length > 0
   // Group view shows cards, not the feed: don't fetch feed batches (and their images) behind them.
-  const feedOff = view === "group" && (groupList.length > 0 || (!country ? places.length === 0 : subArcs.length === 0))
+  const feedOff = view === "group" && (grouped || (!country ? worldStatus === "loading" : !site && localStatus === "loading"))
   useEffect(() => {
     generation.current += 1
     busy.current = false
@@ -702,9 +715,10 @@ export default function FeedClient({ country, site, institution, era, migration,
   const [picked, setPicked] = useState<MuseumObject | null>(null)
   const [focus, setFocus] = useState<{ lng: number; lat: number; key: number } | null>(null)
   const pickObject = (o: MuseumObject) => {
-    const a = o.attributes
+    const position = objectPosition(o)
+    if (!position) return
     setPicked(o)
-    setFocus({ lng: a.longitude as number, lat: a.latitude as number, key: Date.now() })
+    setFocus({ ...position, key: Date.now() })
   }
   const clearPicked = () => { setPicked(null); setFocus(null) }
   useEffect(() => { if (!mapOpen) clearPicked() }, [mapOpen])

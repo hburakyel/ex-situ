@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react"
 import type { Map as MapLibreMap } from "maplibre-gl"
+import { siteKey } from "@/lib/site-key"
 
 // The map beside the feed: the same basemap and arc layer as /map, nothing else. Arcs run
 // in the live map's colours; the picked country's arcs are solid, the
 // rest faint. Click an arc to pick its country.
 type ArcRow = {
   place_name: string
+  place_name_normalized?: string
   latitude: number
   longitude: number
   institution_name: string
@@ -190,6 +192,7 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
       map.on("moveend", () => {
         if (timer) clearTimeout(timer)
         timer = setTimeout(() => {
+          if (focusRef.current) return // selecting an artifact does not reload the grid under it
           if (!map || countryRef.current) { viewportRef.current(null); return }
           if (map.getZoom() < 7) { viewportRef.current(null); return }
           const b = map.getBounds()
@@ -223,10 +226,11 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
         const sum = new Map<string, Arc>()
         for (const r of d.data ?? []) {
           if (![r.latitude, r.longitude, r.institution_latitude, r.institution_longitude].every((v) => typeof v === "number")) continue
-          const k = `${r.place_name}|${r.institution_name}`
+          const place = (r.place_name_normalized || r.place_name).trim()
+          const k = `${siteKey(place)}|${r.institution_name}`
           const e = sum.get(k)
           if (e) e.count += r.object_count
-          else sum.set(k, { place: r.place_name, from: [r.longitude, r.latitude], to: [r.institution_longitude, r.institution_latitude], count: r.object_count })
+          else sum.set(k, { place, from: [r.longitude, r.latitude], to: [r.institution_longitude, r.institution_latitude], count: r.object_count })
         }
         siteArcsRef.current = [...sum.values()]
         setSitesFor(country)
@@ -242,7 +246,7 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
     if (!map || focusRef.current) return
     // A site picked in the panel (or on the map): fly in to where it starts; cleared: back out to the country.
     if (site && sitesFor === countryRef.current) {
-      const arc = siteArcsRef.current.find((a) => a.place === site)
+      const arc = siteArcsRef.current.find((a) => siteKey(a.place) === siteKey(site))
       if (arc) { flownAt.current = Date.now(); map.flyTo({ center: arc.from, zoom: 7, duration: 1800, essential: true }) }
     } else if (!site) fit()
   }, [site, sitesFor, ready])
