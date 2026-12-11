@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { a, originText, institution, inventory } = facts(result.object)
   const label = inventory ?? `Artifact ${id}`
   const title = withSiteName(label)
-  const description = [originText && institution ? `From ${originText}, held by ${institution}` : originText ?? institution, displayObjectDate(a.object_date)]
+  const description = [originText && institution ? `${originText} → ${institution}` : originText ?? institution, displayObjectDate(a.object_date)]
     .filter(Boolean).join(" · ") || undefined
   const url = siteUrl(`/object/${id}`)
   const image = objectPreviewImage(id, label)
