@@ -815,16 +815,18 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 .fd .fd-noimg.fd-noimg-grid li { flex: none; width: 100%; aspect-ratio: 1 !important; font-size: 11px; }
 @media (max-width: 899px) { .fd .fd-noimg.fd-noimg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 20px; margin-top: 40px; } }
 
-/* ── Desktop search panel (2026-12-11): open sections share the height equally, but none is taller
-   than its own list; the room a short list leaves goes to the others. Only a list scrolls. ── */
+/* Desktop search lists use their content height up to a viewport-based limit.
+   The panel can also scroll when the window is short. */
 @media (min-width: 900px) {
-  .fd .fd-panel.fd-panel-static { display: flex; flex-direction: column; overflow: hidden; }
+  .fd .fd-panel.fd-panel-static { display: flex; flex-direction: column; overflow-y: auto; }
   .fd .fd-panel.fd-panel-static > * { flex: 0 0 auto; }
   .fd .fd-panel.fd-panel-static .fd-acc, .fd .fd-panel.fd-panel-static .fd-acc.fd-acc-open.fd-acc-places { margin-top: 10px; min-height: 0; }
   .fd .fd-panel.fd-panel-static .fd-acc.fd-acc-open, .fd .fd-panel.fd-panel-static .fd-acc.fd-acc-open.fd-acc-places {
-    flex: 1 1 0; max-height: max-content; min-height: 0; display: flex; flex-direction: column;
+    flex: 0 0 auto; display: flex; flex-direction: column;
   }
-  .fd .fd-panel.fd-panel-static .fd-acc-body { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+  .fd .fd-panel.fd-panel-static .fd-acc-body {
+    flex: none; max-height: clamp(72px, calc((100dvh - 180px) / 4), 330px); overflow-y: auto;
+  }
 }
 
 /* ── Phone audit fixes (2026-12-11): 44px targets, a framed Export menu, a readable List. ── */
