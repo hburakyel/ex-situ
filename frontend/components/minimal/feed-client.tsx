@@ -469,11 +469,11 @@ export default function FeedClient({ country, site, institution, era, migration,
   const [searching, setSearching] = useState(false)
   const [placeHits, setPlaceHits] = useState<Row[]>([])
   const [placeSearching, setPlaceSearching] = useState(false)
-  // Focus inside the click itself, so a phone raises its keyboard at once.
+  // Desktop focuses the box at once; a phone doesn't, so the keyboard stays down until the box is tapped.
   const openSearch = () => {
     if (searchOpen) { setSearchOpen(false); setPanelHidden(true); return }
     flushSync(() => { setSearchOpen(true); setPanelHidden(false) })
-    searchInput.current?.focus()
+    if (desktop) searchInput.current?.focus()
   }
   const atAll = !country
   const [places, setPlaces] = useState<Row[]>([])
@@ -885,7 +885,7 @@ export default function FeedClient({ country, site, institution, era, migration,
         <div className={`fd-panel${palette ? " fd-palette" : ""}${desktop ? " fd-panel-static" : ""}`}>
           <a href="/" className="fd-panel-logo" aria-label="exsitu"><LogoLower /></a>
           <div className="fd-searchrow">
-            <input ref={searchInput} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { if (q) setQ(""); else { setSearchOpen(false); setPanelHidden(true) } } }} placeholder="Search" aria-label="Search places, sites, collections" autoFocus={!desktop} autoComplete="off" enterKeyHint="search" />
+            <input ref={searchInput} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { if (q) setQ(""); else { setSearchOpen(false); setPanelHidden(true) } } }} placeholder="Search" aria-label="Search places, sites, collections" autoComplete="off" enterKeyHint="search" />
             <button type="button" onClick={() => { setSearchOpen(false); setPanelHidden(true) }}>Close</button>
           </div>
           <div className="fd-here">
