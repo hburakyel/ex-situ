@@ -232,13 +232,16 @@ async function fetchSubArcs(country: string, dates: ReturnType<typeof eraToDateF
 }
 
 function Section({ title, rows, active, onPick, nested, nestedActive, onNested }: { title: string; rows: Row[]; active?: string | null; onPick: (name: string) => void; nested?: Row[]; nestedActive?: string | null; onNested?: (name: string) => void }) {
+  // The chosen row moves to the top of the scrolling list, so its sites are in view underneath it.
+  const activeRow = useRef<HTMLLIElement>(null)
+  useEffect(() => { if (active && nested?.length) activeRow.current?.scrollIntoView({ block: "start" }) }, [active, nested?.length])
   if (rows.length === 0) return null
   return (
     <div className="fd-sec">
       {title && <div className="fd-head">{title}</div>}
       <ul>
         {rows.map((r) => (
-          <li key={r.name}>
+          <li key={r.name} ref={active === r.name ? activeRow : undefined}>
             <button type="button" className={active === r.name ? "on" : undefined} onClick={() => onPick(r.name)}>
               {r.label ?? r.name} <span>{r.count.toLocaleString("en-US")}</span>
               {NEW_COLLECTIONS.has(r.name) && <i className="fd-new" title="New collection"><span className="fd-sr">New collection</span></i>}
