@@ -50,7 +50,7 @@ We do not shade countries by number of artifacts. Records name a place, and bord
 
 ## 6. Corrections
 
-Every artifact page has “Send feedback”, which opens an email to [contact@exsitu.org](mailto:contact@exsitu.org) with the record’s details filled in. “Send feedback” under About does the same for any page. Give the inventory number, the institution and what is wrong. We check a corrected origin against the institution’s own record. We never change the place name as it appears in the source. We refresh it only from the institution’s current record, and keep the old value in a note.
+Every artifact page has “Send feedback”, which opens an email to [contact@exsitu.org](mailto:contact@exsitu.org) with the record’s details filled in. Or write to the same address from “Contact” under About. Give the inventory number, the institution and what is wrong. We check a corrected origin against the institution’s own record. We never change the place name as it appears in the source. We refresh it only from the institution’s current record, and keep the old value in a note.
 
 ## 7. Linked Art and CIDOC-CRM {#linked-art}
 

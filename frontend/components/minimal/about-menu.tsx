@@ -3,7 +3,6 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { mailtoUrl } from "@/lib/correction-link"
 import { Accessibility } from "./access"
 
 const GITHUB = "https://github.com/hburakyel/ex-situ"
@@ -25,7 +24,6 @@ export function AboutMenu() {
   }, [open])
 
   const close = () => setOpen(false)
-  const feedback = () => mailtoUrl("Feedback", `Page: ${window.location.href}\n\n`)
 
   return (
     <div ref={ref} className="fd-about">
@@ -47,7 +45,7 @@ export function AboutMenu() {
           </div>
           <div className="fd-about-col">
             <p className="fd-about-h">Help</p>
-            <a href="mailto:contact@exsitu.org" onClick={(e) => { e.currentTarget.href = feedback() }}>Send feedback</a>
+            <a href="mailto:contact@exsitu.org">Contact</a>
             <Link href="/methodology#limits" onClick={close}>Limits of the data</Link>
           </div>
           <div className="fd-about-col fd-about-wide">

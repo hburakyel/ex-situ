@@ -79,4 +79,4 @@ Source institutions update their own records continuously. Ex Situ reflects a sn
 
 ## Reporting issues
 
-Found something wrong or outdated? Use "Send feedback" on an artifact page or under About, or write to contact@exsitu.org.
+Found something wrong or outdated? Use "Send feedback" on an artifact page, or write to contact@exsitu.org (Contact under About).
