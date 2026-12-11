@@ -103,7 +103,7 @@ print(p["pm2_env"].get("NEXT_DIST_DIR") or ".next")')
   NEXT_DIST_DIR=$next pnpm build
 
   NEXT_DIST_DIR=$next pm2 restart exsitu-frontend --update-env >/dev/null
-  if ! wait_for "$SITE/map" 120; then
+  if ! wait_for "$SITE/" 120; then
     log "ERROR: new frontend build does not answer — switching back to $current"
     NEXT_DIST_DIR=$current pm2 restart exsitu-frontend --update-env >/dev/null
     exit 1
