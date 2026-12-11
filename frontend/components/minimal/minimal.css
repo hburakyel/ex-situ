@@ -866,12 +866,13 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd .fd-searchrow input { font-size: 16px; }
   .fd .fd-searchrow > button { display: none; }
   .fd .fd-panel, .fd .fd-panel.fd-panel-static { padding-inline: 16px; }
-  .fd .fd-bar:has(.fd-viewbtn), .fd .fd-panel-pages {
+  .fd .fd-bar:has(.fd-viewbtn) {
     display: grid;
     grid-template-columns: minmax(44px, 1fr) minmax(68px, 1fr) minmax(82px, 1fr) minmax(44px, 1fr) minmax(44px, 1fr);
     justify-items: center;
     gap: 0;
   }
-  .fd .fd-panel-pages { margin-inline: -16px; padding: 0 8px; }
-  .fd .fd-panel-pages a { min-height: 48px; min-width: 44px; justify-content: center; font-size: 14px; }
+  /* Page links: each as wide as its word, the space between them equal, the row centred. */
+  .fd .fd-panel-pages { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 0; margin-inline: -16px; padding: 0 16px; }
+  .fd .fd-panel-pages a { min-height: 48px; min-width: 44px; justify-content: center; font-size: 13px; padding: 0 2px; }
 }
