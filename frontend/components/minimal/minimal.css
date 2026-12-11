@@ -784,3 +784,33 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd .fd-panel-pages a { min-height: 44px; display: inline-flex; align-items: center; color: var(--fd-g1); font-size: 13px; }
   .fd .fd-sec li button { min-height: 36px; }
 }
+
+/* Grid: an even grid of equal cells; each picture keeps its own proportions and sits in the middle of its cell, with air between. */
+.fd .fd-grid[data-view="grid"] { display: grid; columns: auto; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 56px 32px; align-items: stretch; }
+.fd .fd-grid[data-view="grid"] .fd-tile { display: flex; align-items: center; justify-content: center; width: 100%; margin: 0; aspect-ratio: 1 !important; flex: none; background: transparent !important; break-inside: auto; }
+.fd .fd-grid[data-view="grid"] .fd-tile img { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+@media (max-width: 899px) { .fd .fd-grid[data-view="grid"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 20px; } }
+
+/* ── Phone search panel (2026-12-11): fits the screen above the bottom menu. One section is open;
+   only its list scrolls. The page links stay at the panel's foot. ── */
+@media (max-width: 899px) {
+  .fd .fd-bar { z-index: 102; }
+  .fd .fd-panel, .fd .fd-panel.fd-panel-static {
+    top: 0; bottom: calc(48px + env(safe-area-inset-bottom)); height: auto;
+    display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0;
+  }
+  .fd .fd-panel > * { flex: 0 0 auto; }
+  .fd .fd-panel .fd-acc, .fd .fd-panel .fd-acc.fd-acc-open { margin-top: 0; min-height: 0; }
+  .fd .fd-panel .fd-acc.fd-acc-open, .fd .fd-panel .fd-acc.fd-acc-open.fd-acc-places { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
+  .fd .fd-panel .fd-acc-body { max-height: none; flex: 1 1 0; min-height: 0; overflow-y: auto; }
+  .fd .fd-panel .fd-acc .fd-head { min-height: 40px; align-items: center; }
+  .fd .fd-sec li button { min-height: 34px; }
+  .fd .fd-panel-pages { margin-top: auto; padding: 8px 0; border-top: 1px solid var(--fd-g4); flex: 0 0 auto; }
+}
+.fd .fd-panel-pages a, .fd .fd-panel-pages a[href^="http"] { color: var(--fd-g1); }
+.fd .fd-panel-pages a:hover { color: var(--fd-fg); }
+
+/* Grid: pictureless objects take the same equal cells as the pictures, as small squares in the strip colours. */
+.fd .fd-noimg.fd-noimg-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 56px 32px; margin-top: 56px; }
+.fd .fd-noimg.fd-noimg-grid li { flex: none; width: 100%; aspect-ratio: 1 !important; font-size: 11px; }
+@media (max-width: 899px) { .fd .fd-noimg.fd-noimg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 20px; margin-top: 40px; } }

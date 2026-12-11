@@ -553,8 +553,17 @@ export default function FeedClient({ country, site, institution, era, migration,
   const [drill, setDrill] = useState<Set<string>>(new Set(["places", "collections", "time", "migration"]))
   const [shut, setShut] = useState<Set<string>>(new Set())
   const flip = (set: Set<string>, id: string) => { const n = new Set(set); if (n.has(id)) n.delete(id); else n.add(id); return n }
-  const toggleDrill = (id: string) => setDrill((d) => flip(d, id))
-  const toggleShut = (id: string) => setShut((d) => flip(d, id))
+  // Phone: one section open at a time, so the panel fits the screen and only the open list scrolls.
+  const toggleDrill = (id: string) => setDrill((d) => (desktop ? flip(d, id) : d.has(id) ? new Set() : new Set([id])))
+  const toggleShut = (id: string) => setShut((d) => {
+    if (desktop) return flip(d, id)
+    const all = ["places", "collections", "time", "migration", "objects"]
+    return d.has(id) ? new Set(all.filter((x) => x !== id)) : new Set(all)
+  })
+  useEffect(() => {
+    if (desktop) { setDrill(new Set(["places", "collections", "time", "migration"])); setShut(new Set()) }
+    else setDrill(new Set(["places"]))
+  }, [desktop])
   const hit = (rows: Row[]) => (needle ? rows.filter((r) => r.name.toLowerCase().includes(needle)) : rows)
 
   const go = (next: { place?: string | null; site?: string | null; institution?: string | null; era?: string | null; migration?: string | null; view?: string | null }) => {
@@ -860,7 +869,7 @@ export default function FeedClient({ country, site, institution, era, migration,
       )}
       {!grouped && view !== "list" && <div ref={sentinel} aria-hidden="true" />}
       {!grouped && view !== "list" && noImage.length > 0 && (
-        <ul className="fd-noimg" aria-label="Artifacts without an image">
+        <ul className={view === "grid" ? "fd-noimg fd-noimg-grid" : "fd-noimg"} aria-label="Artifacts without an image">
           {noImage.map((it) => {
             const a = it.object.attributes
             const id = a.inventory_number || String(it.object.id)
