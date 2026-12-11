@@ -27,6 +27,8 @@ import { track } from "@/lib/analytics"
 const SplitMap = dynamic(() => import("@/components/minimal/split-map"), { ssr: false })
 
 const PAGE_SIZE = 60
+// Collections added recently: a small blinking square in the strip's green beside their name.
+const NEW_COLLECTIONS = new Set(["Musée du Louvre"])
 const PRELOAD_TIMEOUT_MS = 8000
 const STALL_MS = 12000 // a tile whose image is still empty after this long moves to the ID row
 const FIRST_SCREEN = 8
@@ -221,6 +223,7 @@ function Section({ title, rows, active, onPick, nested, nestedActive, onNested }
           <li key={r.name}>
             <button type="button" className={active === r.name ? "on" : undefined} onClick={() => onPick(r.name)}>
               {r.label ?? r.name} <span>{r.count.toLocaleString("en-US")}</span>
+              {NEW_COLLECTIONS.has(r.name) && <i className="fd-new" title="New collection"><span className="fd-sr">New collection</span></i>}
             </button>
             {/* The chosen place opens its sites underneath, indented. */}
             {active === r.name && nested && nested.length > 0 && onNested && (
@@ -772,10 +775,20 @@ export default function FeedClient({ country, site, institution, era, migration,
   const right = (
     <>
       {/* One Map switch in every state; Full/Half lives on the map itself. */}
-      <button type="button" aria-expanded={mapOpen} className={mapOpen ? "fd-on" : undefined} onClick={() => { if (mapOpen) setMapFull(false); setMapOpen((o) => !o) }}>Map</button>
+      <button type="button" aria-expanded={mapOpen} className={mapOpen ? "fd-on" : undefined} onClick={() => {
+        // Phone: Map is a full-screen page of its own, like a tab; Search closes.
+        if (mapOpen) { setMapFull(false); setMapOpen(false); return }
+        if (!desktop) { setSearchOpen(false); setMapFull(true) }
+        setMapOpen(true)
+      }}>Map</button>
       {/* Desktop: every display as its own link. Phone: one button named after the current display opens the list. */}
       <span className="fd-views">{viewButtons(() => {})}</span>
-      <button type="button" className="fd-viewbtn" aria-expanded={viewsOpen} onClick={() => { setViewsOpen((o) => !o); setExportOpen(false) }}>{VIEWS.find((v) => v.id === view)?.label ?? "Feed"}</button>
+      <button type="button" className="fd-viewbtn" aria-expanded={viewsOpen} onClick={() => {
+        setExportOpen(false)
+        // Phone: from the map or Search, the view's tab goes back to the pictures; on them it lists the views.
+        if (mapOpen || searchOpen) { setMapOpen(false); setMapFull(false); setSearchOpen(false); setViewsOpen(false); return }
+        setViewsOpen((o) => !o)
+      }}>{VIEWS.find((v) => v.id === view)?.label ?? "Feed"}</button>
       {viewsOpen && <div className="fd-viewmenu">{viewButtons(() => setViewsOpen(false))}</div>}
       <button type="button" aria-expanded={exportOpen} onClick={() => { setExportOpen((o) => !o); setViewsOpen(false) }}>Export</button>
       {exportOpen && (
