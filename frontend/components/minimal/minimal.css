@@ -426,12 +426,18 @@
   .fd .fd-bar .fd-links { padding-top: 0; }
 }
 
-/* Object, place and collection pages: facts only, in the minimal frame. */
+/* Object, place, site and collection pages in the minimal frame. */
 .fd .fd-doc .fd-lk, .fd .fd-doc .fd-lk * { color: var(--fd-link); }
 .fd .fd-doc .fd-lk:hover { text-decoration: underline; }
 .fd .fd-ent-kind, .fd .fd-ent-kind a, .fd .fd-muted { color: var(--fd-g1); }
 .fd .fd-ent-title { font-size: 13px; }
 .fd .fd-ent-body { margin-top: 24px; }
+.fd .fd-ent:has(.fd-ent-artifacts) { max-width: 1000px; }
+.fd .fd-ent-artifacts { margin-bottom: 32px; }
+.fd .fd-ent-artifacts .fd-ent-grid { margin: 16px 0; width: 100%; gap: 20px; }
+.fd .fd-ent-grid .fd-tile { text-align: center; overflow-wrap: anywhere; }
+.fd .fd-ent-pagination { display: flex; gap: 20px; }
+.fd .fd-ent-object-image { display: block; max-width: 100%; width: auto; height: auto; max-height: 65vh; margin: 0 auto 24px; }
 .fd .fd-facts { display: block; margin: 0; }
 .fd .fd-fact { display: grid; grid-template-columns: 9rem 1fr; gap: 0 16px; padding: 2px 0; }
 .fd .fd-fact dt { color: var(--fd-g1); }

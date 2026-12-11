@@ -2,6 +2,7 @@
 import { cache } from "react"
 import type { MuseumObject } from "@/types"
 import { fetchArcTotals, groupByInstitution, groupByPlace, type Group } from "./arc-index"
+import { siteKey } from "./site-key"
 import { bySlug } from "./slug"
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:1337/api").replace("localhost", "127.0.0.1")
@@ -16,6 +17,44 @@ export async function collectionBySlug(slug: string) {
   return bySlug(await collectionGroups(), slug)
 }
 
+export const placeSites = cache(async (place: string) => {
+  const params = new URLSearchParams({ zoom: "4", country: place })
+  try {
+    const res = await fetch(`${API_BASE}/museum-objects/geospatial?${params}`, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(6000) })
+    if (!res.ok) return []
+    const { data } = await res.json()
+    const sites = new Map<string, { name: string; count: number }>()
+    const countryKey = siteKey(place)
+    for (const arc of data ?? []) {
+      const name = (arc.place_name_normalized || arc.place_name || "").trim()
+      const key = siteKey(name)
+      if (!key || key === countryKey) continue
+      const site = sites.get(key) ?? { name, count: 0 }
+      site.count += Number(arc.object_count) || 0
+      sites.set(key, site)
+    }
+    return [...sites.values()].sort((a, b) => b.count - a.count)
+  } catch {
+    return []
+  }
+})
+
+export async function fetchEntityArtifacts(view: { place?: string; site?: string; institution?: string }, page: number) {
+  const params = new URLSearchParams({ page: String(page), pageSize: "24" })
+  if (view.place) params.set("country", view.place)
+  if (view.site) params.set("site", view.site)
+  if (view.institution) params.set("institution", view.institution)
+  try {
+    const res = await fetch(`${API_BASE}/museum-objects/by-country?${params}`, { next: { revalidate: 600 }, signal: AbortSignal.timeout(8000) })
+    if (!res.ok) return null
+    const { data, meta } = await res.json()
+    if (!Array.isArray(data)) return null
+    return { objects: data as MuseumObject[], pageCount: Number(meta?.pagination?.pageCount) || 0 }
+  } catch {
+    return null
+  }
+}
+
 export type ObjectResult = { status: "ok"; object: MuseumObject } | { status: "missing" } | { status: "error" }
 
 // Only a 404 means the object does not exist; any other failure (API down) is "error",
@@ -23,7 +62,7 @@ export type ObjectResult = { status: "ok"; object: MuseumObject } | { status: "m
 export const fetchObject = cache(async (id: string): Promise<ObjectResult> => {
   if (!/^\d+$/.test(id)) return { status: "missing" }
   try {
-    const res = await fetch(`${API_BASE}/museum-objects/${id}?populate=*`, { next: { revalidate: 600 } })
+    const res = await fetch(`${API_BASE}/museum-objects/${id}?populate=*`, { next: { revalidate: 600 }, signal: AbortSignal.timeout(6000) })
     if (res.status === 404) return { status: "missing" }
     if (!res.ok) return { status: "error" }
     const object = (await res.json())?.data as MuseumObject | undefined

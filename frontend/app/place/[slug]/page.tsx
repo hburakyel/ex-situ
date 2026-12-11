@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { EntityPage, FactList, LinkList } from "@/components/entity-page"
-import { collectionGroups, placeBySlug, placeGroups } from "@/lib/entity-data"
+import { EntityArtifactGrid, EntityPage, FactList, LinkList, type EntitySearchParams } from "@/components/entity-page"
+import { collectionGroups, placeBySlug, placeGroups, placeSites } from "@/lib/entity-data"
 import { MAP_DEFAULT_TITLE, mapPreviewImage, mapTitle, withSiteName } from "@/lib/map-title"
 import { placeDisplayLabels } from "@/lib/place-label"
 import { siteUrl } from "@/lib/site"
@@ -9,7 +9,7 @@ import { bySlug, slugify } from "@/lib/slug"
 
 export const revalidate = 86400
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = { params: Promise<{ slug: string }>; searchParams: EntitySearchParams }
 
 // Description from counts and names only.
 function describe(group: { count: number; related: { name: string }[] }) {
@@ -34,16 +34,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function PlacePage({ params }: Props) {
+export default async function PlacePage({ params, searchParams }: Props) {
   const group = await placeBySlug((await params).slug)
   if (!group) notFound()
-  const institutions = await collectionGroups()
-  const labels = placeDisplayLabels((await placeGroups()).map((g) => g.name))
+  const [institutions, places, sites] = await Promise.all([collectionGroups(), placeGroups(), placeSites(group.name)])
+  const labels = placeDisplayLabels(places.map((g) => g.name))
   const label = labels.get(group.name) ?? group.name
+  const path = `/place/${slugify(group.name)}`
 
   return (
     <EntityPage kind="Place" title={label} mapHref={`/?place=${encodeURIComponent(group.name)}&map=1`}>
+      <EntityArtifactGrid view={{ place: group.name }} path={path} searchParams={searchParams} />
       <FactList rows={[["Artifacts", group.count.toLocaleString("en-US")], ["Holding institutions", String(group.related.length)]]} />
+      <LinkList heading="Sites" items={sites.flatMap((site) => {
+        const slug = slugify(site.name)
+        return slug && bySlug(sites, slug) === site ? [{ href: `${path}/site/${slug}`, label: site.name, count: site.count }] : []
+      })} />
       <LinkList
         heading="Held by"
         items={group.related.flatMap((r) => {

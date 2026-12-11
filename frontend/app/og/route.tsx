@@ -5,10 +5,12 @@ import { type NextRequest } from "next/server"
 import sharp from "sharp"
 import { LogoLower } from "@/components/minimal/logo"
 import { STRIP } from "@/components/minimal/palette"
+import { fetchObject } from "@/lib/entity-data"
 import { openImageCredit } from "@/lib/image-rights"
-import { resolveImageSrc, THUMB_WIDTH } from "@/lib/image-src"
+import { LARGE_WIDTH, resolveImageSrc, THUMB_WIDTH } from "@/lib/image-src"
 import { mapTitle } from "@/lib/map-title"
 import { fetchAllowedImage, isAllowedImageUrl } from "@/lib/remote-image-url"
+import { isWithdrawn } from "@/lib/withdrawn"
 
 // Link-preview image for a place or museum view of the map (/og?place=Egypt&site=Luxor):
 // The site's wordmark and colour scale frame a collage of openly licensed images.
@@ -33,6 +35,7 @@ type Obj = {
   img_url: string | null
   institution_name: string | null
   image_rights: string | null
+  source_withdrawn?: boolean
 }
 
 const cache = new Map<string, { body: Buffer; at: number }>()
@@ -105,10 +108,10 @@ async function fetchObjects(q: Record<string, string>): Promise<Obj[]> {
 }
 
 // An object's image, scaled down to at most the preview's size.
-async function loadImage(src: string): Promise<Buffer | null> {
+async function loadImage(src: string, width: number): Promise<Buffer | null> {
   // resolveImageSrc picks a web-sized rendition; proxied hosts come back as our own
   // /api/proxy/img path, so fetch those from the museum directly.
-  const resolved = resolveImageSrc(src, THUMB_WIDTH)
+  const resolved = resolveImageSrc(src, width)
   const url = resolved.startsWith("/api/proxy/img") ? src : resolved
   if (!isAllowedImageUrl(url)) return null
   try {
@@ -128,11 +131,11 @@ async function loadImage(src: string): Promise<Buffer | null> {
   }
 }
 
-async function render(q: Record<string, string>, title: string): Promise<Buffer | null> {
+async function render(objects: Obj[], title: string, width: number): Promise<Buffer | null> {
   const seen = new Set<string>()
-  const candidates = (await fetchObjects(q))
+  const candidates = objects
     .flatMap((o) => {
-      if (!o.img_url || seen.has(o.img_url)) return []
+      if (o.source_withdrawn || !o.img_url || seen.has(o.img_url)) return []
       const credit = openImageCredit(o.institution_name ?? "", o.image_rights)
       if (!credit) return []
       seen.add(o.img_url)
@@ -142,7 +145,7 @@ async function render(q: Record<string, string>, title: string): Promise<Buffer 
   if (candidates.length === 0) return null
 
   // Pick the layout the loaded images fill.
-  const loaded = (await Promise.all(candidates.map(async (c) => ({ ...c, img: await loadImage(c.url) }))))
+  const loaded = (await Promise.all(candidates.map(async (c) => ({ ...c, img: await loadImage(c.url, width) }))))
     .filter((c): c is typeof c & { img: Buffer } => c.img !== null)
   const [cols, rows] = loaded.length >= 8 ? [4, 2] : loaded.length >= 4 ? [2, 2] : [loaded.length, 1]
   if (!cols) return null
@@ -165,24 +168,35 @@ async function render(q: Record<string, string>, title: string): Promise<Buffer 
 }
 
 export async function GET(request: NextRequest) {
+  const objectId = request.nextUrl.searchParams.get("object")
   const q: Record<string, string> = {}
   for (const key of PARAMS) {
     const value = request.nextUrl.searchParams.get(key)?.trim()
     if (value && value.length <= 200) q[key] = value
   }
-  const title = mapTitle(q)
-  if ((!q.place && !q.institution) || !title) {
+  const objectRequest = objectId !== null && /^\d{1,15}$/.test(objectId)
+  const viewTitle = mapTitle(q)
+  if (!objectRequest && ((!q.place && !q.institution) || !viewTitle)) {
     return jpeg(await readFile(path.join(process.cwd(), "public/og-image.jpg")))
   }
 
-  const key = JSON.stringify(q)
+  const key = objectRequest ? `object:${objectId}` : JSON.stringify(q)
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return jpeg(hit.body)
 
+  const result = objectRequest ? await fetchObject(objectId) : null
+  if (result?.status === "missing") return new Response(null, { status: 404 })
+  const attributes = result?.status === "ok" && !isWithdrawn(result.object) ? result.object.attributes : null
+  const title = objectRequest ? attributes?.inventory_number?.trim() || `Object ${objectId}` : viewTitle!
   // Crawlers often ask for the same image several times at once: render it once.
   let pending = rendering.get(key)
   if (!pending) {
-    pending = render(q, title)
+    const objects = objectRequest ? Promise.resolve(attributes ? [{
+      img_url: attributes.img_url ?? null,
+      institution_name: attributes.institution_name,
+      image_rights: attributes.image_rights ?? null,
+    }] : []) : fetchObjects(q)
+    pending = objects.then((rows) => render(rows, title, objectRequest ? LARGE_WIDTH : THUMB_WIDTH))
       .catch((err) => {
         console.error("[og] render failed", err)
         return null

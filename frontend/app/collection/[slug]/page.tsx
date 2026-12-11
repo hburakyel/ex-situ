@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { EntityPage, FactList, LinkList } from "@/components/entity-page"
+import { EntityArtifactGrid, EntityPage, FactList, LinkList, type EntitySearchParams } from "@/components/entity-page"
 import { collectionBySlug, placeGroups } from "@/lib/entity-data"
 import { MAP_DEFAULT_TITLE, mapPreviewImage, mapTitle, withSiteName } from "@/lib/map-title"
 import { placeDisplayLabels } from "@/lib/place-label"
@@ -9,7 +9,7 @@ import { bySlug, slugify } from "@/lib/slug"
 
 export const revalidate = 86400
 
-type Props = { params: Promise<{ slug: string }> }
+type Props = { params: Promise<{ slug: string }>; searchParams: EntitySearchParams }
 
 function describe(group: { count: number; related: { name: string }[] }) {
   const shown = group.related.slice(0, 3).map((r) => r.name).join(", ")
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function CollectionPage({ params }: Props) {
+export default async function CollectionPage({ params, searchParams }: Props) {
   const group = await collectionBySlug((await params).slug)
   if (!group) notFound()
   const places = await placeGroups()
@@ -41,6 +41,7 @@ export default async function CollectionPage({ params }: Props) {
 
   return (
     <EntityPage kind="Collection" title={group.name} mapHref={`/?institution=${encodeURIComponent(group.name)}&map=1`}>
+      <EntityArtifactGrid view={{ institution: group.name }} path={`/collection/${slugify(group.name)}`} searchParams={searchParams} />
       <FactList rows={[["Artifacts with a located origin", group.count.toLocaleString("en-US")], ["Places of origin", String(group.related.length)]]} />
       <LinkList
         heading="From"
