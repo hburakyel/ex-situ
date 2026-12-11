@@ -658,7 +658,7 @@ export default function FeedClient({ country, site, institution, era, migration,
   const migrationBody = (rows: Row[]) => (
     <>
       <form className="fd-year" onSubmit={(e) => { e.preventDefault(); applyYear() }}>
-        <input value={yearInput} onChange={(e) => setYearInput(e.target.value)} inputMode="numeric" pattern="-?[0-9]*" placeholder="Exact year, e.g. 1925" aria-label="Exact acquisition year" />
+        <input value={yearInput} onChange={(e) => setYearInput(e.target.value)} inputMode="numeric" pattern="-?[0-9]*" placeholder="Year acquired, e.g. 1925" aria-label="Exact acquisition year" />
         <button type="submit">Go</button>
       </form>
       <Section title="" rows={rows} active={migrationBucket ? (migrationBucket.undated ? "Undated" : migrationBucket.label) : null} onPick={pickMigration} />
@@ -902,7 +902,7 @@ export default function FeedClient({ country, site, institution, era, migration,
         <div className={`fd-panel${palette ? " fd-palette" : ""}${desktop ? " fd-panel-static" : ""}`}>
           <a href="/" className="fd-panel-logo" aria-label="exsitu"><LogoLower /></a>
           <div className="fd-searchrow">
-            <input ref={searchInput} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { if (q) setQ(""); else { setSearchOpen(false); setPanelHidden(true) } } }} placeholder="Search" aria-label="Search places, sites, collections" autoComplete="off" enterKeyHint="search" />
+            <input ref={searchInput} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { if (q) setQ(""); else { setSearchOpen(false); setPanelHidden(true) } } }} placeholder="Place, museum, inventory no." aria-label="Search places, sites, collections" autoComplete="off" enterKeyHint="search" />
             <button type="button" onClick={() => { setSearchOpen(false); setPanelHidden(true) }}>Close</button>
           </div>
           <div className="fd-here">
@@ -921,6 +921,9 @@ export default function FeedClient({ country, site, institution, era, migration,
             <div className="fd-panel-loading">
               <button type="button" onClick={() => setIndexAttempt((attempt) => attempt + 1)}>Could not load filters. Retry</button>
             </div>
+          )}
+          {palette && needle.length >= 2 && !placeSearching && !searching && worldStatus !== "loading" && hit(places).length + placeHits.length + searchCollections.length + hit(times).length + hit(migrations).length === 0 && !(hits && hits.length) && (
+            <p className="fd-muted" role="status">No results for “{q.trim()}”. Try a place, a museum or an inventory number.</p>
           )}
           {palette ? (
             <>
