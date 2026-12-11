@@ -774,8 +774,24 @@ export default function FeedClient({ country, site, institution, era, migration,
     return () => { io.disconnect(); root.style.removeProperty("--fd-scope-h") }
   }, [crumbs.length])
   useEffect(() => { if (!mapOpen) setViewport(null) }, [mapOpen])
-  const [exportOpen, setExportOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [shareStatus, setShareStatus] = useState<string | null>(null)
   const [exportState, setExportState] = useState<string | null>(null)
+  const shareLink = async () => {
+    setShareStatus(null)
+    const url = window.location.href
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: document.title, url })
+      } else {
+        await navigator.clipboard.writeText(url)
+        setShareStatus("Link copied")
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return
+      setShareStatus("Could not share the link. Copy it from the address bar.")
+    }
+  }
   const capped = total !== null && total > EXPORT_ROW_CAP
   const runExport = async (format: "csv" | "json" | "geojson" | "md") => {
     if (exportState?.startsWith("Exporting")) return
@@ -806,16 +822,16 @@ export default function FeedClient({ country, site, institution, era, migration,
   }
 
   const [viewsOpen, setViewsOpen] = useState(false)
-  // Escape or a click elsewhere (Aa included) closes Export and the display list.
+  // Escape or a click elsewhere closes Share and the display list.
   useEffect(() => {
-    if (!exportOpen && !viewsOpen) return
-    const close = () => { setExportOpen(false); setViewsOpen(false) }
+    if (!shareOpen && !viewsOpen) return
+    const close = () => { setShareOpen(false); setViewsOpen(false) }
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") close() }
     const away = (e: MouseEvent) => { if (!(e.target as Element | null)?.closest?.(".fd-view")) close() }
     window.addEventListener("keydown", key)
     window.addEventListener("mousedown", away)
     return () => { window.removeEventListener("keydown", key); window.removeEventListener("mousedown", away) }
-  }, [exportOpen, viewsOpen])
+  }, [shareOpen, viewsOpen])
   const viewButtons = (after: () => void) => VIEWS.filter((v) => v.id !== "group" || view === "group" || groupList.length > 0).map((v) =>
     v.id === view ? <button key={v.id} type="button" className="fd-on" aria-current="page" onClick={after}>{v.label}</button> : (
       <button key={v.id} type="button" onClick={() => { after(); go({ view: v.id === "column" ? null : v.id }) }}>{v.label}</button>
@@ -833,16 +849,19 @@ export default function FeedClient({ country, site, institution, era, migration,
       {/* Desktop: every display as its own link. Phone: one button named after the current display opens the list. */}
       <span className="fd-views">{viewButtons(() => {})}</span>
       <button type="button" className="fd-viewbtn" aria-expanded={viewsOpen} onClick={() => {
-        setExportOpen(false)
+        setShareOpen(false)
         // Phone: from the map or Search, the view's tab goes back to the pictures; on them it lists the views.
         if (mapOpen || searchOpen) { setMapOpen(false); setMapFull(false); setSearchOpen(false); setViewsOpen(false); return }
         setViewsOpen((o) => !o)
       }}>{VIEWS.find((v) => v.id === view)?.label ?? "Feed"}</button>
       {viewsOpen && <div className="fd-viewmenu">{viewButtons(() => setViewsOpen(false))}</div>}
-      <button type="button" aria-expanded={exportOpen} onClick={() => { setExportOpen((o) => !o); setViewsOpen(false) }}>Export</button>
-      {exportOpen && (
-        <div className="fd-export">
-          <div className="fd-formats">
+      <button type="button" aria-expanded={shareOpen} onClick={() => { setShareOpen((open) => !open); setShareStatus(null); setViewsOpen(false) }}>Share</button>
+      {shareOpen && (
+        <div className="fd-export" role="group" aria-label="Share options">
+          <button type="button" onClick={shareLink}>Share link</button>
+          {shareStatus && <span className="fd-note" role="status">{shareStatus}</span>}
+          <span>Export</span>
+          <div className="fd-formats" role="group" aria-label="Export formats">
             <button type="button" onClick={() => runExport("csv")}>CSV</button>
             <button type="button" onClick={() => runExport("json")}>JSON</button>
             <button type="button" onClick={() => runExport("geojson")}>GeoJSON</button>

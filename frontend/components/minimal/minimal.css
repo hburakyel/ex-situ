@@ -836,7 +836,7 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd .fd-badge button { min-width: 44px; min-height: 44px; }
   .fd .fd-searchrow input { min-height: 44px; }
   .fd .fd-searchrow button { min-height: 44px; }
-  .fd .fd-export { left: 8px; right: 8px; align-items: stretch; padding: 4px 12px; border: 1px solid var(--fd-g4); }
+  .fd .fd-export { left: 8px; right: 8px; z-index: 1020; align-items: stretch; padding: 4px 12px; border: 1px solid var(--fd-g4); }
   .fd .fd-export .fd-formats { flex-direction: row; justify-content: space-between; align-items: center; }
   .fd .fd-export .fd-formats button, .fd .fd-export button { min-height: 44px; min-width: 64px; }
   .fd .fd-export .fd-note { width: auto; text-align: left; }
