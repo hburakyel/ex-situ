@@ -25,7 +25,7 @@ export function MinimalShell({ left, right, children, split, full, count, dock, 
       <div className="fd-top">
         <header>
           {/* The logo shows everything: a mix of all countries. */}
-          <a href="/?all=1" className="fd-logo" aria-label="exsitu"><LogoLower /></a>
+          <a href="/" className="fd-logo" aria-label="exsitu"><LogoLower /></a>
         </header>
       </div>
       <div className="fd-colours" aria-hidden="true">{/* A fixed strip: equal slices of the colour scale, the same on every page. */COLOURS.map((c) => <i key={c} style={{ background: c, flexGrow: 1 }} />)}</div>

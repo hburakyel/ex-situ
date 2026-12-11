@@ -6,27 +6,6 @@ import { slugify } from "@/lib/slug"
 
 export const dynamic = "force-dynamic"
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:1337/api").replace("localhost", "127.0.0.1")
-
-// Opening the home page shows a random origin country (every country with at least
-// 20 objects and an image is equally likely). The logo reloads it, so it picks again.
-async function randomCountry(): Promise<string> {
-  try {
-    const res = await fetch(`${API_BASE}/museum-objects/geospatial?zoom=1`, { cache: "no-store" })
-    const rows: { place_name: string; object_count: number; sample_img_url: string | null }[] = (await res.json()).data ?? []
-    const m = new Map<string, { n: number; img: boolean }>()
-    for (const r of rows) {
-      const e = m.get(r.place_name) ?? { n: 0, img: false }
-      e.n += r.object_count
-      e.img = e.img || !!r.sample_img_url
-      m.set(r.place_name, e)
-    }
-    const pool = [...m.entries()].filter(([, e]) => e.n >= 20 && e.img).map(([name]) => name)
-    if (pool.length) return pool[Math.floor(Math.random() * pool.length)]
-  } catch {}
-  return "Cyprus"
-}
-
 type Params = { [key: string]: string | string[] | undefined }
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 
@@ -49,7 +28,7 @@ function pageMetadata(o: {
     alternates: { canonical: o.canonical },
     ...(o.robots ? { robots: o.robots } : {}),
     openGraph: { title: o.title, ...(o.description ? { description: o.description } : {}), url: o.canonical, siteName: MAP_DEFAULT_TITLE, type: "website", images: [o.image] },
-    twitter: { card: "summary_large_image", title: o.title, ...(o.description ? { description: o.description } : {}), images: [o.image.url] },
+    twitter: { card: o.image.width === o.image.height ? "summary" : "summary_large_image", title: o.title, ...(o.description ? { description: o.description } : {}), images: [o.image.url] },
   }
 }
 
@@ -61,7 +40,12 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const site = one(p.site)
   const institution = one(p.institution)
   if (!place && !institution) {
-    return pageMetadata({ title: MAP_DEFAULT_TITLE, canonical: "/", image: SITE_PREVIEW_IMAGE })
+    return pageMetadata({
+      title: "exsitu.org",
+      description: "Explore cultural artifacts by place of origin and the institutions that hold them today.",
+      canonical: "/",
+      image: SITE_PREVIEW_IMAGE,
+    })
   }
 
   const arcs = await fetchArcTotals()
@@ -81,7 +65,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const p = await searchParams
   return (
     <FeedClient
-      country={one(p.place) ?? (one(p.institution) || one(p.all) === "1" ? null : await randomCountry())}
+      country={one(p.place) ?? null}
       site={one(p.site)}
       institution={one(p.institution)}
       era={one(p.era)}

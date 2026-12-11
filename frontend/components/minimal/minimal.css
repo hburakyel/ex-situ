@@ -175,6 +175,7 @@
 
 /* Group display: mosaic cards, square, no gaps inside a card. */
 .fd .fd-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px 12px; max-width: 1450px; margin: 0 auto; padding: 0 10px; }
+@media (max-width: 899px) { .fd .fd-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 900px) { .fd .fd-groups { width: calc(100% - 340px); padding: 0; } }
 .fd.fd-split .fd-groups { width: calc(50% - 20px); margin-left: 10px; margin-right: auto; padding: 0; }
 .fd .fd-card { min-width: 0; }
@@ -837,8 +838,8 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd .fd-searchrow input { min-height: 44px; }
   .fd .fd-searchrow button { min-height: 44px; }
   .fd .fd-export { left: 8px; right: 8px; z-index: 1020; align-items: stretch; padding: 4px 12px; border: 1px solid var(--fd-g4); }
-  .fd .fd-export .fd-formats { flex-direction: row; justify-content: space-between; align-items: center; }
-  .fd .fd-export .fd-formats button, .fd .fd-export button { min-height: 44px; min-width: 64px; }
+  .fd .fd-export .fd-formats { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)) minmax(60px, 1fr) minmax(68px, 1fr); }
+  .fd .fd-export .fd-formats button { display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 0; margin: 0; padding: 0; white-space: nowrap; }
   .fd .fd-export .fd-note { width: auto; text-align: left; }
   .fd .fd-viewmenu { border: 1px solid var(--fd-g4); }
   /* List: image, inventory, origin, date, institution and source; the rest are in the exports. */

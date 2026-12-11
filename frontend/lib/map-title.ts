@@ -6,10 +6,10 @@ export const withSiteName = (title: string) => `${title} — ${MAP_DEFAULT_TITLE
 
 // Link-preview image for pages without a preview of their own.
 export const SITE_PREVIEW_IMAGE = {
-  url: "/og-image.jpg?v=3",
-  width: 1200,
-  height: 630,
-  alt: "exsitu and a collage of artifacts from The Metropolitan Museum of Art",
+  url: "/og-image.jpg?v=4",
+  width: 300,
+  height: 300,
+  alt: "exsitu logo",
 }
 
 const PREVIEW_VERSION = "4"

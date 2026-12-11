@@ -78,7 +78,7 @@ function cell(o: MuseumObject, col: (typeof LIST_COLUMNS)[number]) {
   if (typeof v === "number" && col.endsWith("itude")) return v.toFixed(4)
   return String(v)
 }
-function ListView({ items, sentinel }: { items: Item[]; sentinel: React.RefObject<HTMLDivElement | null> }) {
+function ListView({ items, sentinel, openArtifact }: { items: Item[]; sentinel: React.RefObject<HTMLDivElement | null>; openArtifact: boolean }) {
   return (
     <div className="fd-listwrap" tabIndex={0} role="region" aria-label="Database table, scrolls in both directions">
       <table className="fd-list">
@@ -88,7 +88,7 @@ function ListView({ items, sentinel }: { items: Item[]; sentinel: React.RefObjec
             <tr key={o.id}>
               <td className="fd-thumb">
                 {photo && (
-                  <a href={o.attributes.source_link ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={o.attributes.inventory_number ?? "Artifact"}>
+                  <a href={openArtifact ? `/object/${o.id}` : o.attributes.source_link ?? undefined} target={openArtifact ? undefined : "_blank"} rel="noopener noreferrer" aria-label={o.attributes.inventory_number ?? "Artifact"}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={resolveImageSrc(photo, 160)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = "hidden" }} />
                   </a>
@@ -96,6 +96,7 @@ function ListView({ items, sentinel }: { items: Item[]; sentinel: React.RefObjec
               </td>
               {LIST_COLUMNS.map((c) => {
                 const text = cell(o, c)
+                if (openArtifact && c === "inventory_number") return <td key={c}><Link href={`/object/${o.id}`} prefetch={false}>{text}</Link></td>
                 const href = URL_COLUMNS.includes(c) ? text : c === "inventory_number"
                   ? sought ? cell(o, "object_page") : cell(o, "source_link")
                   : null
@@ -110,7 +111,7 @@ function ListView({ items, sentinel }: { items: Item[]; sentinel: React.RefObjec
   )
 }
 
-function Tile({ item, onBroken, selected, onSelect, mapOpen }: { item: Item; onBroken: (id: MuseumObject["id"]) => void; mapOpen: boolean; selected: boolean; onSelect: (o: MuseumObject) => void }) {
+function Tile({ item, onBroken, selected, onSelect, mapOpen, openArtifact }: { item: Item; onBroken: (id: MuseumObject["id"]) => void; mapOpen: boolean; openArtifact: boolean; selected: boolean; onSelect: (o: MuseumObject) => void }) {
   const a = item.object.attributes
   const label = [a.title || a.inventory_number, a.institution_name].filter(Boolean).join(", ")
   const r = item.ratio ?? 1
@@ -149,6 +150,9 @@ function Tile({ item, onBroken, selected, onSelect, mapOpen }: { item: Item; onB
   const pct = (() => { const w = r >= 1 ? [100, 100, 88, 76] : [86, 72, 60, 74]; let h = 3; for (const ch of String(item.object.id)) h = (h * 31 + ch.charCodeAt(0)) | 0; return w[Math.abs(h) % w.length] })()
   const nw = !item.ratio ? "200px" : `min(${pct}%, ${item.width}px)`
   const style = { background: stripFor(String(item.object.id)), flexGrow: r, flexBasis: `calc(var(--fd-h) * ${r})`, aspectRatio: String(r), "--fd-nw": nw } as React.CSSProperties
+  if (openArtifact) {
+    return <Link className="fd-tile" style={style} href={`/object/${item.object.id}`} prefetch={false} aria-label={label || `Artifact ${item.object.id}`}>{inner}</Link>
+  }
   return a.source_link ? (
     <a
       className={`fd-tile${selected ? " fd-picked" : ""}`}
@@ -522,7 +526,6 @@ export default function FeedClient({ country, site, institution, era, migration,
   const sites = useMemo(() => {
     const m = new Map<string, { name: string; count: number }>()
     for (const a of subArcs) {
-      if (!a.sample_img_url) continue
       const name = (a.place_name_normalized || a.place_name || "").trim()
       const key = siteKey(name)
       if (!key) continue
@@ -615,11 +618,11 @@ export default function FeedClient({ country, site, institution, era, migration,
       setViewport(null)
     }
     for (const [k, val] of Object.entries(v)) if (val) p.set(k, val)
-    if (!p.get("place") && !p.get("institution")) p.set("all", "1")
     if (mapOpen) p.set("map", mapFull ? "full" : "1")
     // A pick from typed search clears the box, so every section shows again.
     if (palette) setQ("")
-    router.push(`/?${p.toString()}`)
+    const query = p.toString()
+    router.push(query ? `/?${query}` : "/")
   }
   // Phone: a choice that narrows the feed closes the search panel, so the result is in view.
   // Picking a country in the drill-down keeps it open: its sites open underneath.
@@ -661,7 +664,7 @@ export default function FeedClient({ country, site, institution, era, migration,
     </>
   )
 
-  // Group: the places (or the sites of the chosen place) as cards; inside a site, the objects.
+  // Group opens places, then sites, then the site’s artifacts.
   const groupList = !country ? places : site ? [] : sites
   // The colour bar on the left shows the listed counts as shares: the top eight, the rest as one.
   const barShares = useMemo(() => {
@@ -672,8 +675,8 @@ export default function FeedClient({ country, site, institution, era, migration,
     return rest > 0 ? [...top, rest] : top
   }, [groupList])
   const grouped = view === "group" && groupList.length > 0
-  // Group view shows cards, not the feed: don't fetch feed batches (and their images) behind them.
-  const feedOff = view === "group" && (grouped || (!country ? worldStatus === "loading" : !site && localStatus === "loading"))
+  const groupsLoading = view === "group" && !site && (country ? localStatus : worldStatus) === "loading"
+  const feedOff = grouped || groupsLoading
   useEffect(() => {
     generation.current += 1
     busy.current = false
@@ -715,6 +718,7 @@ export default function FeedClient({ country, site, institution, era, migration,
 
   // ── Export: the whole filtered set, 200 per request, capped at EXPORT_ROW_CAP ──
   const [mapOpen, setMapOpen] = useState(false)
+  const openArtifact = !desktop && !mapOpen
   // Other pages link here with ?map=1 to land on the map.
   useEffect(() => {
     const m = new URLSearchParams(window.location.search).get("map")
@@ -832,7 +836,7 @@ export default function FeedClient({ country, site, institution, era, migration,
     window.addEventListener("mousedown", away)
     return () => { window.removeEventListener("keydown", key); window.removeEventListener("mousedown", away) }
   }, [shareOpen, viewsOpen])
-  const viewButtons = (after: () => void) => VIEWS.filter((v) => v.id !== "group" || view === "group" || groupList.length > 0).map((v) =>
+  const viewButtons = (after: () => void) => VIEWS.map((v) =>
     v.id === view ? <button key={v.id} type="button" className="fd-on" aria-current="page" onClick={after}>{v.label}</button> : (
       <button key={v.id} type="button" onClick={() => { after(); go({ view: v.id === "column" ? null : v.id }) }}>{v.label}</button>
     ),
@@ -858,15 +862,14 @@ export default function FeedClient({ country, site, institution, era, migration,
       <button type="button" aria-expanded={shareOpen} onClick={() => { setShareOpen((open) => !open); setShareStatus(null); setViewsOpen(false) }}>Share</button>
       {shareOpen && (
         <div className="fd-export" role="group" aria-label="Share options">
-          <button type="button" onClick={shareLink}>Share link</button>
-          {shareStatus && <span className="fd-note" role="status">{shareStatus}</span>}
-          <span>Export</span>
-          <div className="fd-formats" role="group" aria-label="Export formats">
-            <button type="button" onClick={() => runExport("csv")}>CSV</button>
-            <button type="button" onClick={() => runExport("json")}>JSON</button>
-            <button type="button" onClick={() => runExport("geojson")}>GeoJSON</button>
-            <button type="button" onClick={() => runExport("md")}>Markdown</button>
+          <div className="fd-formats">
+            <button type="button" aria-label="Share link" onClick={shareLink}>Link</button>
+            <button type="button" aria-label="Download CSV" onClick={() => runExport("csv")}>CSV</button>
+            <button type="button" aria-label="Download JSON" onClick={() => runExport("json")}>JSON</button>
+            <button type="button" aria-label="Download GeoJSON" onClick={() => runExport("geojson")}>GeoJSON</button>
+            <button type="button" aria-label="Download Markdown" onClick={() => runExport("md")}>Markdown</button>
           </div>
+          {shareStatus && <span className="fd-note" role="status">{shareStatus}</span>}
           {capped && <span className="fd-note">The set has {total!.toLocaleString("en-US")} artifacts; an export holds the first {EXPORT_ROW_CAP.toLocaleString("en-US")}.</span>}
           {exportState && <span className="fd-note" role="status">{exportState}</span>}
         </div>
@@ -880,7 +883,7 @@ export default function FeedClient({ country, site, institution, era, migration,
       <button type="button" className="fd-link fd-searchbtn" aria-expanded={searchOpen} onClick={openSearch}>Search</button>
       {panelOn && (
         <div className={`fd-panel${palette ? " fd-palette" : ""}${desktop ? " fd-panel-static" : ""}`}>
-          <a href="/?all=1" className="fd-panel-logo" aria-label="exsitu"><LogoLower /></a>
+          <a href="/" className="fd-panel-logo" aria-label="exsitu"><LogoLower /></a>
           <div className="fd-searchrow">
             <input ref={searchInput} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { if (q) setQ(""); else { setSearchOpen(false); setPanelHidden(true) } } }} placeholder="Search" aria-label="Search places, sites, collections" autoFocus={!desktop} autoComplete="off" enterKeyHint="search" />
             <button type="button" onClick={() => { setSearchOpen(false); setPanelHidden(true) }}>Close</button>
@@ -909,11 +912,13 @@ export default function FeedClient({ country, site, institution, era, migration,
               <Acc id="time" title="Time" meta={String(hit(times).length)} open={!shut.has("time") && hit(times).length > 0} onToggle={toggleShut}><Section title="" rows={hit(times)} active={eraBucket?.label} onPick={pickTime} /></Acc>
               {showMigration && <Acc id="migration" title="Migration" meta={String(hit(migrations).length)} open={!shut.has("migration") && hit(migrations).length > 0} onToggle={toggleShut}>{migrationBody(hit(migrations))}</Acc>}
               {/* Source links only for an inventory-number style search (it has a digit) or for "unlocated". */}
-              {(/\d/.test(needle) || (needle.length >= 3 && "unlocated".startsWith(needle))) && <Acc id="objects" title="Source" meta={searching ? "…" : hits ? `${hits.length}${hits.length === 20 ? "+" : ""}` : ""} open={!shut.has("objects")} onToggle={toggleShut}>
+              {(/\d/.test(needle) || (needle.length >= 3 && "unlocated".startsWith(needle))) && <Acc id="objects" title={openArtifact ? "Artifacts" : "Source"} meta={searching ? "…" : hits ? `${hits.length}${hits.length === 20 ? "+" : ""}` : ""} open={!shut.has("objects")} onToggle={toggleShut}>
                                 <ul className="fd-hits">
                   {hits?.map((h) => (
                     <li key={h.id}>
-                      {h.source_link ? (
+                      {openArtifact ? (
+                        <Link href={`/object/${h.id}`} prefetch={false}>{h.inventory_number ?? `Artifact ${h.id}`}</Link>
+                      ) : h.source_link ? (
                         <a href={h.source_link} target="_blank" rel="noopener noreferrer">{h.inventory_number ?? "—"}</a>
                       ) : (
                         <span>{h.inventory_number ?? "—"}</span>
@@ -960,13 +965,15 @@ export default function FeedClient({ country, site, institution, era, migration,
           {crumbs.map((c, i) => <span key={c.key}>{i > 0 && <i>/</i>}{c.node}</span>)}
         </nav>
       </div>
-      {grouped ? (
+      {groupsLoading && !grouped ? (
+        <div className="fd-loading" role="status" aria-label="Loading groups"><SpinnerMark size="2" /></div>
+      ) : grouped ? (
         <GroupCards groups={groupList} country={country} activeName={country ? site : null} onPick={country ? pickSite : pickPlace} />
       ) : view === "list" ? (
-        <ListView items={items} sentinel={sentinel} />
+        <ListView items={items} sentinel={sentinel} openArtifact={openArtifact} />
       ) : (
         <main className="fd-grid" data-view={view === "group" ? "rows" : view}>
-          {withImage.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} />)}
+          {withImage.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} openArtifact={openArtifact} />)}
         </main>
       )}
       {!grouped && view !== "list" && <div ref={sentinel} aria-hidden="true" />}
@@ -976,7 +983,7 @@ export default function FeedClient({ country, site, institution, era, migration,
             const a = it.object.attributes
             const id = a.inventory_number || String(it.object.id)
             const bg = stripFor(id)
-            return <li key={it.object.id} style={{ background: bg, color: inkFor(bg), flexGrow: ratioFor(id), flexBasis: `calc(var(--fd-h) * 0.6 * ${ratioFor(id)})`, aspectRatio: String(ratioFor(id)) }}>{it.sought ? <a href={`/object/${it.object.id}`}>{id}</a> : a.source_link ? <a href={a.source_link} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{id}</a> : id}</li>
+            return <li key={it.object.id} style={{ background: bg, color: inkFor(bg), flexGrow: ratioFor(id), flexBasis: `calc(var(--fd-h) * 0.6 * ${ratioFor(id)})`, aspectRatio: String(ratioFor(id)) }}>{openArtifact || it.sought ? <Link href={`/object/${it.object.id}`} prefetch={false} style={{ color: "inherit" }}>{id}</Link> : a.source_link ? <a href={a.source_link} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{id}</a> : id}</li>
           })}
         </ul>
       )}

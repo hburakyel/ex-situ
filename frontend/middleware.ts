@@ -6,9 +6,15 @@ import { renamedCountry } from "@/lib/country-names.server"
 // /map shows everything. Viewport params (lat, lng, zoom, precise …) are dropped. An older
 // spelling of a country (/map?place=Ivory Coast) is renamed on the way.
 export function middleware(request: NextRequest) {
+  const url = request.nextUrl.clone()
+  if (url.pathname === "/") {
+    if (!url.searchParams.has("all")) return NextResponse.next()
+    url.searchParams.delete("all")
+    return NextResponse.redirect(url, 308)
+  }
+
   const q = request.nextUrl.searchParams
   const artifactId = q.get("artifactId")
-  const url = request.nextUrl.clone()
   url.search = ""
   if (artifactId) {
     url.pathname = `/object/${encodeURIComponent(artifactId)}`
@@ -21,9 +27,8 @@ export function middleware(request: NextRequest) {
   if (place) url.searchParams.set("place", renamedCountry(place) ?? place)
   if (site) url.searchParams.set("site", site)
   if (institution) url.searchParams.set("institution", institution)
-  if (!place && !institution) url.searchParams.set("all", "1")
   url.searchParams.set("map", "1")
   return NextResponse.redirect(url, 308)
 }
 
-export const config = { matcher: "/map", runtime: "nodejs" }
+export const config = { matcher: ["/", "/map"], runtime: "nodejs" }

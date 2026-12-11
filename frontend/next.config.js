@@ -124,7 +124,7 @@ const nextConfig = {
       },
       {
         source: "/research",
-        destination: "/?all=1",
+        destination: "/",
         permanent: false,
       },
     ]

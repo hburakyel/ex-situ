@@ -11,6 +11,6 @@ export function pageMeta({ title, description, path }: { title: string; descript
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, siteName: MAP_DEFAULT_TITLE, type: "website", images: [SITE_PREVIEW_IMAGE] },
-    twitter: { card: "summary_large_image", title, description, images: [SITE_PREVIEW_IMAGE.url] },
+    twitter: { card: "summary", title, description, images: [SITE_PREVIEW_IMAGE.url] },
   }
 }

@@ -91,7 +91,7 @@ export const metadata = {
   },
   // The map image by default; artifacts with a photo show their own.
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title: MAP_DEFAULT_TITLE,
     description: 'Ex Situ is an open-source spatial index that maps cultural artifacts from where they were made or found to the institution that holds them today.',
     images: [SITE_PREVIEW_IMAGE.url],
