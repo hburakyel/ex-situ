@@ -78,7 +78,7 @@ function cell(o: MuseumObject, col: (typeof LIST_COLUMNS)[number]) {
   if (typeof v === "number" && col.endsWith("itude")) return v.toFixed(4)
   return String(v)
 }
-function ListView({ items, sentinel, openArtifact }: { items: Item[]; sentinel: React.RefObject<HTMLDivElement | null>; openArtifact: boolean }) {
+function ListView({ items, sentinel, onDrill }: { items: Item[]; sentinel: React.RefObject<HTMLDivElement | null>; onDrill: (o: MuseumObject) => boolean }) {
   return (
     <div className="fd-listwrap" tabIndex={0} role="region" aria-label="Database table, scrolls in both directions">
       <table className="fd-list">
@@ -88,7 +88,7 @@ function ListView({ items, sentinel, openArtifact }: { items: Item[]; sentinel: 
             <tr key={o.id}>
               <td className="fd-thumb">
                 {photo && (
-                  <a href={openArtifact ? `/object/${o.id}` : o.attributes.source_link ?? undefined} target={openArtifact ? undefined : "_blank"} rel="noopener noreferrer" aria-label={o.attributes.inventory_number ?? "Artifact"}>
+                  <a href={o.attributes.source_link ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={o.attributes.inventory_number ?? "Artifact"} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; if (onDrill(o)) e.preventDefault() }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={resolveImageSrc(photo, 160)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = "hidden" }} />
                   </a>
@@ -96,7 +96,6 @@ function ListView({ items, sentinel, openArtifact }: { items: Item[]; sentinel: 
               </td>
               {LIST_COLUMNS.map((c) => {
                 const text = cell(o, c)
-                if (openArtifact && c === "inventory_number") return <td key={c}><Link href={`/object/${o.id}`} prefetch={false}>{text}</Link></td>
                 const href = URL_COLUMNS.includes(c) ? text : c === "inventory_number"
                   ? sought ? cell(o, "object_page") : cell(o, "source_link")
                   : null
@@ -111,7 +110,7 @@ function ListView({ items, sentinel, openArtifact }: { items: Item[]; sentinel: 
   )
 }
 
-function Tile({ item, onBroken, selected, onSelect, mapOpen, openArtifact }: { item: Item; onBroken: (id: MuseumObject["id"]) => void; mapOpen: boolean; openArtifact: boolean; selected: boolean; onSelect: (o: MuseumObject) => void }) {
+function Tile({ item, onBroken, selected, onSelect, mapOpen, onDrill }: { item: Item; onBroken: (id: MuseumObject["id"]) => void; mapOpen: boolean; onDrill: (o: MuseumObject) => boolean; selected: boolean; onSelect: (o: MuseumObject) => void }) {
   const a = item.object.attributes
   const label = [a.title || a.inventory_number, a.institution_name].filter(Boolean).join(", ")
   const r = item.ratio ?? 1
@@ -150,9 +149,6 @@ function Tile({ item, onBroken, selected, onSelect, mapOpen, openArtifact }: { i
   const pct = (() => { const w = r >= 1 ? [100, 100, 88, 76] : [86, 72, 60, 74]; let h = 3; for (const ch of String(item.object.id)) h = (h * 31 + ch.charCodeAt(0)) | 0; return w[Math.abs(h) % w.length] })()
   const nw = !item.ratio ? "200px" : `min(${pct}%, ${item.width}px)`
   const style = { background: stripFor(String(item.object.id)), flexGrow: r, flexBasis: `calc(var(--fd-h) * ${r})`, aspectRatio: String(r), "--fd-nw": nw } as React.CSSProperties
-  if (openArtifact) {
-    return <Link className="fd-tile" style={style} href={`/object/${item.object.id}`} prefetch={false} aria-label={label || `Artifact ${item.object.id}`}>{inner}</Link>
-  }
   return a.source_link ? (
     <a
       className={`fd-tile${selected ? " fd-picked" : ""}`}
@@ -164,10 +160,12 @@ function Tile({ item, onBroken, selected, onSelect, mapOpen, openArtifact }: { i
       aria-label={label}
       aria-current={selected ? "true" : undefined}
       onClick={(e) => {
-        // Map open: the first click shows where it comes from. Map closed: straight to the source. Click again (or the Source link
-        // below, or a modified click) to open the museum's page.
-        if (!mapOpen || selected || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
-        if (!objectPosition(item.object)) return
+        // Map closed: a click goes one level down (country, then site); at the lowest level it opens the museum's page.
+        // Map open: the first click shows where it comes from, a second one opens the museum's page.
+        // A modified click always opens the museum's page.
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+        if (!mapOpen) { if (onDrill(item.object)) e.preventDefault(); return }
+        if (selected || !objectPosition(item.object)) return
         e.preventDefault()
         onSelect(item.object)
       }}
@@ -718,7 +716,23 @@ export default function FeedClient({ country, site, institution, era, migration,
 
   // ── Export: the whole filtered set, 200 per request, capped at EXPORT_ROW_CAP ──
   const [mapOpen, setMapOpen] = useState(false)
-  const openArtifact = !desktop && !mapOpen
+  // One level down from an artifact: its country, then its site. Nothing lower: false, and the click opens the museum's page.
+  const drillInto = (o: MuseumObject): boolean => {
+    const a = o.attributes
+    if (!country) {
+      const c = a.country_en?.trim()
+      if (!c) return false
+      go({ place: c, site: null })
+      return true
+    }
+    if (!site) {
+      const st = (a.place_name_normalized || a.place_name || "").trim()
+      if (!siteKey(st)) return false
+      go({ site: st })
+      return true
+    }
+    return false
+  }
   // Other pages link here with ?map=1 to land on the map.
   useEffect(() => {
     const m = new URLSearchParams(window.location.search).get("map")
@@ -912,13 +926,11 @@ export default function FeedClient({ country, site, institution, era, migration,
               <Acc id="time" title="Time" meta={String(hit(times).length)} open={!shut.has("time") && hit(times).length > 0} onToggle={toggleShut}><Section title="" rows={hit(times)} active={eraBucket?.label} onPick={pickTime} /></Acc>
               {showMigration && <Acc id="migration" title="Migration" meta={String(hit(migrations).length)} open={!shut.has("migration") && hit(migrations).length > 0} onToggle={toggleShut}>{migrationBody(hit(migrations))}</Acc>}
               {/* Source links only for an inventory-number style search (it has a digit) or for "unlocated". */}
-              {(/\d/.test(needle) || (needle.length >= 3 && "unlocated".startsWith(needle))) && <Acc id="objects" title={openArtifact ? "Artifacts" : "Source"} meta={searching ? "…" : hits ? `${hits.length}${hits.length === 20 ? "+" : ""}` : ""} open={!shut.has("objects")} onToggle={toggleShut}>
+              {(/\d/.test(needle) || (needle.length >= 3 && "unlocated".startsWith(needle))) && <Acc id="objects" title="Source" meta={searching ? "…" : hits ? `${hits.length}${hits.length === 20 ? "+" : ""}` : ""} open={!shut.has("objects")} onToggle={toggleShut}>
                                 <ul className="fd-hits">
                   {hits?.map((h) => (
                     <li key={h.id}>
-                      {openArtifact ? (
-                        <Link href={`/object/${h.id}`} prefetch={false}>{h.inventory_number ?? `Artifact ${h.id}`}</Link>
-                      ) : h.source_link ? (
+                      {h.source_link ? (
                         <a href={h.source_link} target="_blank" rel="noopener noreferrer">{h.inventory_number ?? "—"}</a>
                       ) : (
                         <span>{h.inventory_number ?? "—"}</span>
@@ -970,10 +982,10 @@ export default function FeedClient({ country, site, institution, era, migration,
       ) : grouped ? (
         <GroupCards groups={groupList} country={country} activeName={country ? site : null} onPick={country ? pickSite : pickPlace} />
       ) : view === "list" ? (
-        <ListView items={items} sentinel={sentinel} openArtifact={openArtifact} />
+        <ListView items={items} sentinel={sentinel} onDrill={drillInto} />
       ) : (
         <main className="fd-grid" data-view={view === "group" ? "rows" : view}>
-          {withImage.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} openArtifact={openArtifact} />)}
+          {withImage.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} onDrill={drillInto} />)}
         </main>
       )}
       {!grouped && view !== "list" && <div ref={sentinel} aria-hidden="true" />}
@@ -983,7 +995,7 @@ export default function FeedClient({ country, site, institution, era, migration,
             const a = it.object.attributes
             const id = a.inventory_number || String(it.object.id)
             const bg = stripFor(id)
-            return <li key={it.object.id} style={{ background: bg, color: inkFor(bg), flexGrow: ratioFor(id), flexBasis: `calc(var(--fd-h) * 0.6 * ${ratioFor(id)})`, aspectRatio: String(ratioFor(id)) }}>{openArtifact || it.sought ? <Link href={`/object/${it.object.id}`} prefetch={false} style={{ color: "inherit" }}>{id}</Link> : a.source_link ? <a href={a.source_link} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{id}</a> : id}</li>
+            return <li key={it.object.id} style={{ background: bg, color: inkFor(bg), flexGrow: ratioFor(id), flexBasis: `calc(var(--fd-h) * 0.6 * ${ratioFor(id)})`, aspectRatio: String(ratioFor(id)) }}>{it.sought ? <a href={`/object/${it.object.id}`}>{id}</a> : a.source_link ? <a href={a.source_link} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{id}</a> : id}</li>
           })}
         </ul>
       )}
