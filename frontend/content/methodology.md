@@ -54,7 +54,7 @@ Every artifact page has “Report a correction”, which opens a GitHub issue wi
 
 ## 7. Linked Art and CIDOC-CRM {#linked-art}
 
-The linked-data API describes records in Linked Art, which builds on CIDOC-CRM. It states only what the data holds: no artifact type, makers, donors, dates or Wikidata identifiers.
+The linked-data API describes records in Linked Art, which builds on CIDOC-CRM. It states only what the data holds: no artifact type, makers, donors or dates. Countries, regions and holding institutions carry Wikidata and GeoNames identifiers where a match is held. The matches are a desk review, not verified by the institutions or by Wikidata.
 
 {{linked-art}}
 
