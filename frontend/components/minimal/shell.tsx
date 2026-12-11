@@ -5,7 +5,6 @@ import { STRIP } from "./palette"
 import { Accessibility } from "./access"
 import { NavLink } from "./nav-link"
 import { TrackOutbound } from "./track-outbound"
-import { BLUE, ORANGE } from "./palette"
 import "./minimal.css"
 
 
