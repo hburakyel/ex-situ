@@ -54,7 +54,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
         heading="Held by"
         items={group.related.flatMap((r) => {
           const inst = bySlug(institutions, slugify(r.name))
-          return inst ? [{ href: `/collection/${slugify(inst.name)}`, label: inst.name, count: r.count }] : []
+          return inst ? [{ href: `/collection/${slugify(inst.name)}/${slugify(group.name)}`, label: inst.name, count: r.count }] : []
         })}
       />
     </EntityPage>
