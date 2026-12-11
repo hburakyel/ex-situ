@@ -14,7 +14,7 @@ import { isWithdrawn } from "@/lib/withdrawn"
 
 // Link-preview image for a place or museum view of the map (/og?place=Egypt&site=Luxor):
 // The site's wordmark and colour scale frame a collage of openly licensed images.
-// With no usable images, the card shows the world map and retains the view title.
+// With no usable images, the card shows the frame and the view title only.
 
 export const runtime = "nodejs"
 
@@ -67,10 +67,9 @@ async function frame(title: string, credit = "") {
 }
 
 async function fallback(title: string) {
-  const map = await sharp(path.join(process.cwd(), "public/og-arcs.jpg"))
-    .resize(COLLAGE_WIDTH, H - TOP - BOTTOM, { fit: "cover" }).toBuffer()
+  // No usable pictures: the frame alone (wordmark, colour strip and title) on white.
   return jpeg(await sharp({ create: { width: W, height: H, channels: 3, background: "#ffffff" } })
-    .composite([{ input: map, left: STRIP_WIDTH, top: TOP }, { input: await frame(title), left: 0, top: 0 }])
+    .composite([{ input: await frame(title), left: 0, top: 0 }])
     .jpeg({ quality: 88 }).toBuffer(), 60)
 }
 
