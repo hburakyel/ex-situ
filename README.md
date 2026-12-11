@@ -1,6 +1,6 @@
 # Ex Situ
 
-**An open-source spatial index of the migration of cultural artifacts, from their place of origin to the institution that holds them today.**
+**An open-source geospatial infrastructure that transforms institutional hyperlinks into a unified spatial index of cultural heritage provenance.**
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org)
