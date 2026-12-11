@@ -181,9 +181,13 @@ let worldArcs: Promise<WorldArc[]> | null = null
 function loadWorld(): Promise<WorldArc[]> {
   if (!worldArcs) {
     worldArcs = fetch("/api/proxy/geospatial?zoom=1")
-      .then((r) => (r.ok ? r.json() : { data: [] }))
-      .then((d: { data?: WorldArc[] }) => d.data ?? [])
-      .catch(() => { worldArcs = null; return [] })
+      .then(async (r) => {
+        if (!r.ok) throw new Error("Could not load places and collections")
+        const { data } = await r.json()
+        if (!Array.isArray(data)) throw new Error("Invalid places and collections response")
+        return data as WorldArc[]
+      })
+      .catch((error) => { worldArcs = null; throw error })
   }
   return worldArcs
 }
@@ -202,15 +206,15 @@ async function loadPool(): Promise<Pool> {
 }
 
 async function fetchSubArcs(country: string, dates: ReturnType<typeof eraToDateFilters>): Promise<SubArc[]> {
-  try {
-    const params = new URLSearchParams({ zoom: "4", country })
-    if (dates.dateStart !== undefined) params.set("dateStart", String(dates.dateStart))
-    if (dates.dateEnd !== undefined) params.set("dateEnd", String(dates.dateEnd))
-    if (dates.undated) params.set("undated", "true")
-    const res = await fetch(`/api/proxy/geospatial?${params.toString()}`)
-    if (!res.ok) return []
-    return ((await res.json()).data || []) as SubArc[]
-  } catch { return [] }
+  const params = new URLSearchParams({ zoom: "4", country })
+  if (dates.dateStart !== undefined) params.set("dateStart", String(dates.dateStart))
+  if (dates.dateEnd !== undefined) params.set("dateEnd", String(dates.dateEnd))
+  if (dates.undated) params.set("undated", "true")
+  const res = await fetch(`/api/proxy/geospatial?${params.toString()}`)
+  if (!res.ok) throw new Error("Could not load sites and collections")
+  const { data } = await res.json()
+  if (!Array.isArray(data)) throw new Error("Invalid sites and collections response")
+  return data as SubArc[]
 }
 
 function Section({ title, rows, active, onPick, nested, nestedActive, onNested }: { title: string; rows: Row[]; active?: string | null; onPick: (name: string) => void; nested?: Row[]; nestedActive?: string | null; onNested?: (name: string) => void }) {
@@ -304,6 +308,7 @@ export default function FeedClient({ country, site, institution, era, migration,
       } else if (!country && !institution) {
         if (!pool.current) pool.current = await loadPool()
         const pl = pool.current
+        if (pl.length === 0) { setDone(true); return }
         const start = (page.current - 1) * MIX_COUNTRIES
         const results = await Promise.all(
           Array.from({ length: MIX_COUNTRIES }, (_, i) => {
@@ -323,7 +328,7 @@ export default function FeedClient({ country, site, institution, era, migration,
         // to nothing but taking turns, and small collections show up early.
         if (country && !institution) {
           if (!insts.current || insts.current.key !== `${country}|${site ?? ""}|${JSON.stringify(dates)}`) {
-            const arcs = await fetchSubArcs(country, dates)
+            const arcs = await fetchSubArcs(country, dates).catch(() => [])
             const m = new Map<string, number>()
             for (const a of arcs) {
               if (site && siteKey((a.place_name_normalized || a.place_name || "").trim()) !== siteKey(site)) continue
@@ -444,6 +449,7 @@ export default function FeedClient({ country, site, institution, era, migration,
   const [placeSearching, setPlaceSearching] = useState(false)
   // Focus inside the click itself, so a phone raises its keyboard at once.
   const openSearch = () => {
+    if (searchOpen) { setSearchOpen(false); setPanelHidden(true); return }
     flushSync(() => { setSearchOpen(true); setPanelHidden(false) })
     searchInput.current?.focus()
   }
@@ -455,27 +461,40 @@ export default function FeedClient({ country, site, institution, era, migration,
   const [acqExact, setAcqExact] = useState<number | null>(null)
   const [yearInput, setYearInput] = useState("")
   const [worldColl, setWorldColl] = useState<Row[]>([])
+  const [worldStatus, setWorldStatus] = useState<"loading" | "ready" | "error">("loading")
+  const [localStatus, setLocalStatus] = useState<"loading" | "ready" | "error">("loading")
+  const [indexAttempt, setIndexAttempt] = useState(0)
 
   // Country level of the index: the same arcs the map draws, summed per origin country.
   useEffect(() => {
+    let active = true
+    setWorldStatus("loading")
     loadWorld()
       .then((data) => {
-        const d = { data }
+        if (!active) return
         const ci = new Map<string, number>()
-        for (const a of d.data ?? []) if (a.institution_name) ci.set(a.institution_name, (ci.get(a.institution_name) ?? 0) + a.object_count)
-        setWorldColl([...ci.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count))
         const m = new Map<string, number>()
-        for (const a of d.data ?? []) m.set(a.place_name, (m.get(a.place_name) ?? 0) + a.object_count)
+        for (const a of data) {
+          if (a.institution_name) ci.set(a.institution_name, (ci.get(a.institution_name) ?? 0) + a.object_count)
+          m.set(a.place_name, (m.get(a.place_name) ?? 0) + a.object_count)
+        }
+        setWorldColl([...ci.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count))
         setPlaces([...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count))
+        setWorldStatus("ready")
       })
-      .catch(() => {})
-  }, [])
+      .catch(() => { if (active) setWorldStatus("error") })
+    return () => { active = false }
+  }, [indexAttempt])
   useEffect(() => {
     let off = false
-    if (!country) { setSubArcs([]); return }
-    fetchSubArcs(country, dates).then((d) => { if (!off) setSubArcs(d) })
+    setSubArcs([])
+    if (!country) return
+    setLocalStatus("loading")
+    fetchSubArcs(country, dates)
+      .then((data) => { if (!off) { setSubArcs(data); setLocalStatus("ready") } })
+      .catch(() => { if (!off) setLocalStatus("error") })
     return () => { off = true }
-  }, [country, dates])
+  }, [country, dates, indexAttempt])
   useEffect(() => {
     let off = false
     fetchDateBucketCounts({ countries: country ? [country] : undefined, cities: site ? [site] : undefined, institutions: institution ? [institution] : undefined }).then((d) => { if (!off) { setBuckets(d.objectDateBuckets ?? []); setAcqBuckets(d.acquisitionBuckets ?? []); setAcqExact(d.acquisitionExactCount ?? 0) } }).catch(() => {})
@@ -586,6 +605,13 @@ export default function FeedClient({ country, site, institution, era, migration,
   const pickPlace = (name: string) => { if (palette) { closeOnPhone(); track("search_pick", { kind: "place" }) } go({ place: name, site: null }) }
   const pickSite = (name: string) => { closeOnPhone(); if (palette) track("search_pick", { kind: "site" }); go({ site: name === site ? null : name }) }
   const pickColl = (name: string) => { closeOnPhone(); if (palette) track("search_pick", { kind: "collection" }); go({ institution: name === institution ? null : name }) }
+  const searchCollections = hit(worldColl)
+  const pickSearchCollection = (name: string) => {
+    if (!country || collections.some((r) => r.name === name)) { pickColl(name); return }
+    closeOnPhone()
+    track("search_pick", { kind: "collection" })
+    go({ place: null, site: null, institution: name })
+  }
   const pickTime = (label: string) => {
     closeOnPhone()
     const b = ERA_BUCKETS.find((e) => e.label === label || (label === "Unknown" && e.undated))
@@ -829,10 +855,15 @@ export default function FeedClient({ country, site, institution, era, migration,
             </ul>
             <span className="fd-here-count">{total !== null ? `${total.toLocaleString("en-US")} artifacts` : ""}{collections.length > 0 ? ` · ${collections.length} ${collections.length === 1 ? "collection" : "collections"}` : ""}</span>
           </div>
+          {(worldStatus === "error" || (country && localStatus === "error")) && (
+            <div className="fd-panel-loading">
+              <button type="button" onClick={() => setIndexAttempt((attempt) => attempt + 1)}>Could not load filters. Retry</button>
+            </div>
+          )}
           {palette ? (
             <>
               <Acc id="places" title="Places" meta={placeSearching ? "…" : String(hit(places).length + placeHits.length)} open={!shut.has("places") && hit(places).length + placeHits.length > 0} onToggle={toggleShut}><Section title="" rows={[...hit(places), ...placeHits.filter((r) => !hit(places).some((p) => p.name === r.name))]} active={country} onPick={pickPlaceRow} nested={hit(sites)} nestedActive={site} onNested={pickSite} /></Acc>
-              <Acc id="collections" title="Collections" meta={String(hit(collections).length)} open={!shut.has("collections") && hit(collections).length > 0} onToggle={toggleShut}><Section title="" rows={hit(collections)} active={institution} onPick={pickColl} /></Acc>
+              <Acc id="collections" title="Collections" meta={worldStatus === "loading" ? "…" : String(searchCollections.length)} open={!shut.has("collections") && searchCollections.length > 0} onToggle={toggleShut}><Section title="" rows={searchCollections} active={institution} onPick={pickSearchCollection} /></Acc>
               <Acc id="time" title="Time" meta={String(hit(times).length)} open={!shut.has("time") && hit(times).length > 0} onToggle={toggleShut}><Section title="" rows={hit(times)} active={eraBucket?.label} onPick={pickTime} /></Acc>
               {showMigration && <Acc id="migration" title="Migration" meta={String(hit(migrations).length)} open={!shut.has("migration") && hit(migrations).length > 0} onToggle={toggleShut}>{migrationBody(hit(migrations))}</Acc>}
               {/* Source links only for an inventory-number style search (it has a digit) or for "unlocated". */}
@@ -855,11 +886,14 @@ export default function FeedClient({ country, site, institution, era, migration,
           ) : (
             <>
               <Acc id="places" title="Places" open={drill.has("places")} onToggle={toggleDrill}>
-                {places.length === 0 && <div className="fd-panel-loading"><SpinnerMark size="1" /></div>}
+                {worldStatus === "loading" && <div className="fd-panel-loading"><SpinnerMark size="1" /></div>}
                 <ul className="fd-everywhere"><li><button type="button" className={!country && !institution && !eraBucket && !migrationBucket ? "on" : undefined} aria-label="Everywhere: clear place, collection and date filters" onClick={() => { closeOnPhone(); go({ place: null, site: null, institution: null, era: null, migration: null }) }}>Everywhere</button></li></ul>
                 <Section title="" rows={places} active={country} onPick={pickPlace} nested={sites} nestedActive={site} onNested={pickSite} />
               </Acc>
-              <Acc id="collections" title="Collections" open={drill.has("collections")} onToggle={toggleDrill}><Section title="" rows={collections} active={institution} onPick={pickColl} /></Acc>
+              <Acc id="collections" title="Collections" open={drill.has("collections")} onToggle={toggleDrill}>
+                {(country ? localStatus : worldStatus) === "loading" && <div className="fd-panel-loading"><SpinnerMark size="1" /></div>}
+                <Section title="" rows={collections} active={institution} onPick={pickColl} />
+              </Acc>
               <Acc id="time" title="Time" open={drill.has("time")} onToggle={toggleDrill}><Section title="" rows={times} active={eraBucket?.label} onPick={pickTime} /></Acc>
               {showMigration && <Acc id="migration" title="Migration" open={drill.has("migration")} onToggle={toggleDrill}>{migrationBody(migrations)}</Acc>}
             </>

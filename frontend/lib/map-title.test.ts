@@ -19,6 +19,6 @@ describe("mapTitle", () => {
     expect(mapTitle({})).toBeNull()
   })
   it("ends with the site name", () => {
-    expect(withSiteName("Palestine")).toBe("Palestine — Ex Situ")
+    expect(withSiteName("Palestine")).toBe("Palestine — exsitu")
   })
 })

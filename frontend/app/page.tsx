@@ -48,7 +48,7 @@ function pageMetadata(o: {
     ...(o.description ? { description: o.description } : {}),
     alternates: { canonical: o.canonical },
     ...(o.robots ? { robots: o.robots } : {}),
-    openGraph: { title: o.title, ...(o.description ? { description: o.description } : {}), url: o.canonical, siteName: "Ex Situ", type: "website", images: [o.image] },
+    openGraph: { title: o.title, ...(o.description ? { description: o.description } : {}), url: o.canonical, siteName: MAP_DEFAULT_TITLE, type: "website", images: [o.image] },
     twitter: { card: "summary_large_image", title: o.title, ...(o.description ? { description: o.description } : {}), images: [o.image.url] },
   }
 }

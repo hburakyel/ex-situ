@@ -1,17 +1,15 @@
 // The map with nothing picked: the title search results, tabs and link previews show.
-export const MAP_DEFAULT_TITLE = "Ex Situ"
+export const MAP_DEFAULT_TITLE = "exsitu"
 
-// A picked view's title in tabs, search results and link previews: "Palestine — Ex Situ".
-export const withSiteName = (title: string) => `${title} — Ex Situ`
+// A picked view's title in tabs, search results and link previews: "Palestine — exsitu".
+export const withSiteName = (title: string) => `${title} — ${MAP_DEFAULT_TITLE}`
 
-// Link-preview image for pages without one of their own: a grid of 24 objects from 11 countries,
-// laid out like the place previews (app/og/route.tsx). Only Met (CC0) and Rijksmuseum (Public
-// Domain) images, so it carries no credit line. Resolved against metadataBase in app/layout.tsx.
+// Link-preview image for pages without a preview of their own.
 export const SITE_PREVIEW_IMAGE = {
-  url: "/og-image.jpg",
+  url: "/og-image.jpg?v=2",
   width: 1200,
   height: 630,
-  alt: "Artifacts from China, Egypt, India, Indonesia, Iran, Iraq, Japan, Mexico, Nigeria, Peru and the United States",
+  alt: "exsitu and a collage of artifacts from The Metropolitan Museum of Art",
 }
 
 // For a link to one artifact with no image of its own, where a grid of other objects would read
@@ -26,7 +24,7 @@ export const ARCS_PREVIEW_IMAGE = {
 
 // Link-preview image for a place or museum view: its objects as a grid (app/og/route.tsx).
 export function mapPreviewImage(view: { place?: string; site?: string; precise?: string; institution?: string }) {
-  const params = new URLSearchParams()
+  const params = new URLSearchParams({ v: "2" })
   for (const [key, value] of Object.entries(view)) if (value) params.set(key, value)
   const title = mapTitle(view)
   return { url: `/og?${params}`, width: 1200, height: 630, alt: title ? `Artifacts from ${title}` : SITE_PREVIEW_IMAGE.alt }

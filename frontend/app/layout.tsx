@@ -85,7 +85,7 @@ export const metadata = {
     title: MAP_DEFAULT_TITLE,
     description: 'Ex Situ is an open-source spatial index that maps cultural artifacts from where they were made or found to the institution that holds them today.',
     url: SITE_URL,
-    siteName: 'Ex Situ',
+    siteName: MAP_DEFAULT_TITLE,
     type: 'website',
     images: [SITE_PREVIEW_IMAGE],
   },

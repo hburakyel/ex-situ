@@ -6,7 +6,7 @@ import { EntityPage, FactList } from "@/components/entity-page"
 import { fetchObject } from "@/lib/entity-data"
 import { openImageCredit } from "@/lib/image-rights"
 import { LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
-import { ARCS_PREVIEW_IMAGE, withSiteName } from "@/lib/map-title"
+import { MAP_DEFAULT_TITLE, ARCS_PREVIEW_IMAGE, withSiteName } from "@/lib/map-title"
 import { objectFeedUrl } from "@/lib/object-map-url"
 import { displayObjectDate } from "@/lib/object-date"
 import { originFromLabel } from "@/lib/place-label"
@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: url, types: { "application/ld+json": siteUrl(`/api/linked-data/objects/${id}`) } },
     robots: isWithdrawn(result.object) ? { index: false } : undefined,
-    openGraph: { title, description, url, siteName: "Ex Situ", type: "website", images: [image] },
+    openGraph: { title, description, url, siteName: MAP_DEFAULT_TITLE, type: "website", images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image.url] },
   }
 }

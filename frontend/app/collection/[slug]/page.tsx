@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { EntityPage, FactList, LinkList } from "@/components/entity-page"
 import { collectionBySlug, placeGroups } from "@/lib/entity-data"
-import { mapPreviewImage, mapTitle, withSiteName } from "@/lib/map-title"
+import { MAP_DEFAULT_TITLE, mapPreviewImage, mapTitle, withSiteName } from "@/lib/map-title"
 import { placeDisplayLabels } from "@/lib/place-label"
 import { siteUrl } from "@/lib/site"
 import { bySlug, slugify } from "@/lib/slug"
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, siteName: "Ex Situ", type: "website", images: [image] },
+    openGraph: { title, description, url, siteName: MAP_DEFAULT_TITLE, type: "website", images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image.url] },
   }
 }
