@@ -33,7 +33,7 @@ Ex Situ is a Relational Spatial Index — an indexer, not a hoster. Images are n
 | **Arc** | Directional provenance connection: origin site → destination institution |
 | **Resolver** | ETL pipeline that ingests and geolocates collection data |
 
-The home page is a feed of artifact images (Feed, Grid, Group by place, List) with a search panel for places, collections, time and acquisition year. The map opens beside the feed, or full screen, and renders arcs at three zoom levels:
+The map renders arcs at three zoom levels:
 
 | Zoom | View | Arc Logic |
 |------|------|-----------|
