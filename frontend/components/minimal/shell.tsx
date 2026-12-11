@@ -4,6 +4,7 @@ import { LogoLower } from "./logo"
 import { STRIP } from "./palette"
 import { Accessibility } from "./access"
 import { NavLink } from "./nav-link"
+import { AboutMenu } from "./about-menu"
 import { TrackOutbound } from "./track-outbound"
 import "./minimal.css"
 
@@ -44,6 +45,7 @@ export function MinimalShell({ left, right, children, split, full, count, dock, 
         <NavLink href="/developers">API</NavLink>
         <a href={GITHUB} target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
+      <AboutMenu />
       </div>
     </div>
   )

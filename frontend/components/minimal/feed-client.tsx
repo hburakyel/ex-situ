@@ -813,6 +813,7 @@ export default function FeedClient({ country, site, institution, era, migration,
       setShareStatus("Could not share the link. Copy it from the address bar.")
     }
   }
+  const canExport = !!(country || institution)
   const capped = total !== null && total > EXPORT_ROW_CAP
   const runExport = async (format: "csv" | "json" | "geojson" | "md") => {
     if (exportState?.startsWith("Exporting")) return
@@ -874,20 +875,21 @@ export default function FeedClient({ country, site, institution, era, migration,
         // Phone: from the map or Search, the view's tab goes back to the pictures; on them it lists the views.
         if (mapOpen || searchOpen) { setMapOpen(false); setMapFull(false); setSearchOpen(false); setViewsOpen(false); return }
         setViewsOpen((o) => !o)
-      }}>{VIEWS.find((v) => v.id === view)?.label ?? "Feed"}</button>
+      }}>View</button>
       {viewsOpen && <div className="fd-viewmenu">{viewButtons(() => setViewsOpen(false))}</div>}
       <button type="button" aria-expanded={shareOpen} onClick={() => { setShareOpen((open) => !open); setShareStatus(null); setViewsOpen(false) }}>Share</button>
       {shareOpen && (
         <div className="fd-export" role="group" aria-label="Share options">
           <div className="fd-formats">
             <button type="button" aria-label="Share link" onClick={shareLink}>Link</button>
-            <button type="button" aria-label="Download CSV" onClick={() => runExport("csv")}>CSV</button>
-            <button type="button" aria-label="Download JSON" onClick={() => runExport("json")}>JSON</button>
-            <button type="button" aria-label="Download GeoJSON" onClick={() => runExport("geojson")}>GeoJSON</button>
-            <button type="button" aria-label="Download Markdown" onClick={() => runExport("md")}>Markdown</button>
+            <button type="button" aria-label="Download CSV" disabled={!canExport} onClick={() => runExport("csv")}>CSV</button>
+            <button type="button" aria-label="Download JSON" disabled={!canExport} onClick={() => runExport("json")}>JSON</button>
+            <button type="button" aria-label="Download GeoJSON" disabled={!canExport} onClick={() => runExport("geojson")}>GeoJSON</button>
+            <button type="button" aria-label="Download Markdown" disabled={!canExport} onClick={() => runExport("md")}>Markdown</button>
           </div>
           {shareStatus && <span className="fd-note" role="status">{shareStatus}</span>}
-          {capped && <span className="fd-note">The set has {total!.toLocaleString("en-US")} artifacts; an export holds the first {EXPORT_ROW_CAP.toLocaleString("en-US")}.</span>}
+          {!canExport && <span className="fd-note">Pick a place or a collection to export data.</span>}
+          {canExport && capped && <span className="fd-note">The set has {total!.toLocaleString("en-US")} artifacts; an export holds the first {EXPORT_ROW_CAP.toLocaleString("en-US")}.</span>}
           {exportState && <span className="fd-note" role="status">{exportState}</span>}
         </div>
       )}
@@ -963,14 +965,6 @@ export default function FeedClient({ country, site, institution, era, migration,
               {showMigration && <Acc id="migration" title="Acquisition year" open={drill.has("migration")} onToggle={toggleDrill}>{migrationBody(migrations)}</Acc>}
             </>
           )}
-          {/* Phone: the page links live here, so the bottom menu stays one row. */}
-          <nav className="fd-panel-pages" aria-label="Pages">
-            <Link href="/about">About</Link>
-            <Link href="/collections">Collections</Link>
-            <Link href="/methodology">Methodology</Link>
-            <Link href="/developers">API</Link>
-            <a href="https://github.com/hburakyel/ex-situ" target="_blank" rel="noopener noreferrer">GitHub</a>
-          </nav>
         </div>
       )}
     </>

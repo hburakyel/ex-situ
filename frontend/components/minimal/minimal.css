@@ -886,3 +886,25 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd .fd-panel.fd-panel-static .fd-acc.fd-acc-open.fd-acc-places { flex-grow: 2; }
   .fd .fd-panel.fd-panel-static .fd-acc-body { flex: 1 1 auto; max-height: none; min-height: 0; overflow-y: auto; }
 }
+
+/* ── Phone About tab (2026-12-11): the last tab of the bar opens one grouped sheet (Project, Data, Help,
+   Accessibility). The bar sits above the full-screen map, so Share and About open over it. ── */
+.fd .fd-about { display: none; }
+@media (max-width: 899px) {
+  .fd .fd-bar { z-index: 1010; }
+  .fd .fd-bar .fd-access, .fd .fd-panel-pages { display: none; }
+  .fd .fd-bar .fd-about { display: flex; }
+  .fd .fd-bar .fd-about > button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 44px; padding: 0 6px; font-size: 14px; color: var(--fd-g1); }
+  .fd .fd-bar .fd-about > button.fd-on { color: var(--fd-fg); }
+  .fd .fd-about-sheet { position: fixed; left: 0; right: 0; bottom: calc(var(--fd-bar-h, 48px)); max-height: calc(100dvh - var(--fd-bar-h, 48px) - 64px); overflow-y: auto; background: var(--fd-bg); border-top: 1px solid var(--fd-g4); padding: 8px 16px 12px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; z-index: 1020; text-align: left; }
+  .fd .fd-about-col { display: flex; flex-direction: column; padding-bottom: 8px; }
+  .fd .fd-about-wide { grid-column: 1 / -1; }
+  .fd .fd-about-h { margin: 8px 0 0; font-size: 13px; line-height: 190%; color: var(--fd-g2); }
+  .fd .fd-about-col a { display: flex; align-items: center; min-height: 44px; font-size: 15px; color: var(--fd-fg); text-decoration: none; }
+  .fd .fd-a-inline .fd-a-row { font-size: 15px; }
+  .fd .fd-a-inline .fd-a-row button { font-size: 15px; }
+}
+.fd .fd-export button:disabled { color: var(--fd-g4); cursor: default; }
+@media (max-width: 899px) {
+  .fd .fd-about-col a, .fd .fd-about-col a[href^="http"], .fd .fd-about-col a[href^="http"]:hover { color: var(--fd-fg); text-decoration: none; }
+}

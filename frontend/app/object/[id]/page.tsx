@@ -4,6 +4,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { EntityPage, FactList } from "@/components/entity-page"
 import { fetchObject } from "@/lib/entity-data"
+import { artifactCorrectionUrl } from "@/lib/correction-link"
 import { openImageCredit } from "@/lib/image-rights"
 import { displayImage, LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
 import { louvreSoughtStatus } from "@/lib/louvre-image-server"
@@ -78,6 +79,7 @@ export default async function ObjectPage({ params }: Props) {
   const credit = photo ? openImageCredit(a.institution_name ?? "", photo.rights) : null
   const date = displayObjectDate(a.object_date)
 
+  const a_ = { title: a.title, inventory_number: a.inventory_number, institution_name: a.institution_name, place_name: a.place_name, place_name_normalized: a.place_name_normalized, country_en: a.country_en, latitude: a.latitude, longitude: a.longitude, manual_latitude: a.manual_latitude, manual_longitude: a.manual_longitude, geocoding_status: a.geocoding_status, source_link: a.source_link }
   const rows: [string, ReactNode][] = []
   rows.push(["From", originText && !/^n\/?a$/i.test(originText) ? originText : "Not recorded"])
   if (institution) {
@@ -107,6 +109,7 @@ export default async function ObjectPage({ params }: Props) {
     <EntityPage kind="Artifact" title={label} mapHref={objectFeedUrl(o)}>
       {photo && <img className="fd-ent-object-image" src={resolveImageSrc(photo.url, LARGE_WIDTH)} alt={label} decoding="async" />}
       <FactList rows={rows} />
+      <p><a href={artifactCorrectionUrl({ id, ...a_ })} target="_blank" rel="noopener noreferrer" className="fd-lk">Report a correction</a></p>
     </EntityPage>
   )
 }
