@@ -908,3 +908,5 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 @media (max-width: 899px) {
   .fd .fd-about-col a, .fd .fd-about-col a[href^="http"], .fd .fd-about-col a[href^="http"]:hover { color: var(--fd-fg); text-decoration: none; }
 }
+/* An anchor jump leaves the headline below the fixed logo. */
+.fd [id] { scroll-margin-top: 72px; }

@@ -87,7 +87,7 @@ export default function DevelopersPage() {
             <p><b>Movement.</b> The link from the origin place to the holding institution, as a Linked Art Provenance Activity with one Move per named origin. It names those two places only, with no date, route or reason. The artifact record points to it in a Link header. The origin place and the institution&rsquo;s place are served as Linked Art Place records at <b>/linked-data/place-records</b> and <b>/linked-data/institution-places</b>.</p>
             <Example path="/linked-data/movements/55828" />
 
-            <p><b>Linked Places GeoJSON, one place.</b> A feature collection in the Linked Places format: the place first, then the institutions that hold artifacts from it, largest first. Parameters: country, site, page and pageSize.</p>
+            <p id="linked-places"><b>Linked Places GeoJSON, one place.</b> A feature collection in the Linked Places format: the place first, then the institutions that hold artifacts from it, largest first. Parameters: country, site, page and pageSize.</p>
             <Example path="/linked-data/places?country=Iraq&site=Al-Shirqat" />
 
             <p><b>Linked Places GeoJSON, one institution.</b> The institution first, then its origin places, largest first.</p>
