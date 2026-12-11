@@ -902,7 +902,7 @@ export default function FeedClient({ country, site, institution, era, migration,
         <div className={`fd-panel${palette ? " fd-palette" : ""}${desktop ? " fd-panel-static" : ""}`}>
           <a href="/" className="fd-panel-logo" aria-label="exsitu"><LogoLower /></a>
           <div className="fd-searchrow">
-            <input ref={searchInput} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { if (q) setQ(""); else { setSearchOpen(false); setPanelHidden(true) } } }} placeholder="Place, museum, inventory no." aria-label="Search places, sites, collections" autoComplete="off" enterKeyHint="search" />
+            <input ref={searchInput} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { if (q) setQ(""); else { setSearchOpen(false); setPanelHidden(true) } } }} placeholder="Search" aria-label="Search places, sites, collections" autoComplete="off" enterKeyHint="search" />
             <button type="button" onClick={() => { setSearchOpen(false); setPanelHidden(true) }}>Close</button>
           </div>
           <div className="fd-here">
