@@ -431,21 +431,29 @@
 .fd .fd-doc .fd-lk, .fd .fd-doc .fd-lk * { color: var(--fd-link); }
 .fd .fd-doc .fd-lk:hover { text-decoration: underline; }
 .fd .fd-ent-kind, .fd .fd-ent-kind a, .fd .fd-muted { color: var(--fd-g1); }
-.fd .fd-ent-title { font-size: 13px; }
-.fd .fd-ent-body { margin-top: 24px; }
-.fd .fd-ent:has(.fd-ent-artifacts) { max-width: 1000px; }
-.fd .fd-ent-artifacts { margin-bottom: 32px; }
-.fd .fd-ent-artifacts .fd-ent-grid { margin: 16px 0; width: 100%; }
+/* One column for every entity page, so the left edge never moves between place, collection, site and artifact. */
+.fd .fd-ent { max-width: 760px; }
+.fd .fd-doc p.fd-ent-kind { margin: 0 0 2px; }
+.fd .fd-doc .fd-ent-title { margin: 0 0 2px; }
+.fd .fd-doc .fd-ent-title + p { margin: 0; }
+.fd .fd-doc .fd-ent-title + p a.fd-ico { display: inline-flex; white-space: nowrap; padding: 6px 0; }
+.fd .fd-ent-body { margin-top: 28px; }
+.fd .fd-ent-body > :last-child { margin-bottom: 0; }
+.fd .fd-ent-artifacts { margin: 28px 0 0; }
+.fd .fd-ent-artifacts h2, .fd .fd-linklist h2 { margin: 0 0 8px; }
+/* Beats the shell's grid margins (260px beside the desktop panel), which are for the feed. */
+.fd .fd-ent .fd-ent-artifacts .fd-ent-grid { margin: 0 0 12px; width: 100%; max-width: none; }
 .fd .fd-ent-grid .fd-tile { text-align: center; overflow-wrap: anywhere; }
 .fd .fd-ent-grid .fd-tile:has(> span) { display: grid; min-height: 80px; align-items: center; }
-.fd .fd-ent-pagination { display: flex; gap: 20px; }
-.fd .fd-ent-object-image { display: block; max-width: 100%; width: auto; height: auto; max-height: 65vh; margin: 0 auto 24px; }
+.fd .fd-ent-pagination { display: flex; gap: 20px; margin: 0; }
+.fd .fd-ent-object-image { display: block; max-width: 100%; width: auto; height: auto; max-height: 65vh; margin: 0 0 16px; }
 /* Facts: the same ruled table as the methodology page, label column on the left. */
 .fd .fd-facts { width: 100%; border-collapse: collapse; margin: 0 0 16px; }
 .fd .fd-facts th, .fd .fd-facts td { padding: 8px 10px; vertical-align: top; text-align: left; font-weight: 400; border: 1px solid var(--fd-grid, #b3b3b3); }
 .fd .fd-facts th { width: 9rem; color: var(--fd-g1); }
 .fd .fd-facts td { overflow-wrap: anywhere; }
-.fd .fd-linklist h2 { margin: 28px 0 8px; font-weight: 400; color: var(--fd-g1); }
+.fd .fd-linklist { margin-top: 28px; }
+.fd .fd-linklist h2 { font-weight: 400; color: var(--fd-g1); }
 .fd .fd-linklist ul { list-style: none; margin: 0; padding: 0; }
 .fd .fd-linklist li { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; }
 .fd .fd-linklist li span { color: var(--fd-g1); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
