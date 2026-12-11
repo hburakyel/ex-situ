@@ -79,7 +79,7 @@ export default async function ObjectPage({ params }: Props) {
   const date = displayObjectDate(a.object_date)
 
   const rows: [string, ReactNode][] = []
-  rows.push(["Origin", originText && !/^n\/?a$/i.test(originText) ? originText : "Not recorded"])
+  rows.push(["From", originText && !/^n\/?a$/i.test(originText) ? originText : "Not recorded"])
   if (institution) {
     rows.push([
       "Institution",

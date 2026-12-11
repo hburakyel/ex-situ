@@ -61,7 +61,7 @@ function measure(src: string): Promise<Measured> {
 // object, where it comes from, when, who holds it, and the source first; the rest after.
 const LIST_COLUMNS = ["inventory_number", "place_name", "object_date", "institution_name", "source_link", "object_page", "country_en", "city_en", "acquisition_year", "institution_place", "linked_art", "latitude", "longitude", "institution_latitude", "institution_longitude", "img_url", "id"] as const
 const LIST_HEADS: Record<(typeof LIST_COLUMNS)[number], string> = {
-  inventory_number: "Inventory", place_name: "Origin", object_date: "Date", institution_name: "Institution", source_link: "Source", object_page: "Page",
+  inventory_number: "Inventory", place_name: "From", object_date: "Date", institution_name: "Institution", source_link: "Source", object_page: "Page",
   country_en: "Country", city_en: "City", acquisition_year: "Acquired", institution_place: "Institution city", linked_art: "Linked Art",
   latitude: "Latitude", longitude: "Longitude", institution_latitude: "Institution latitude", institution_longitude: "Institution longitude",
   img_url: "Image URL", id: "ID",
