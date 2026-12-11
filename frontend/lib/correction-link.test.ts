@@ -17,7 +17,7 @@ describe("artifactCorrectionUrl", () => {
       manual_latitude: 6.340000152587891,
       manual_longitude: 5.62,
     }))
-    expect(p.get("title")).toBe("Correction: VII c 123 (Ethnologisches Museum)")
+    expect(p.get("subject")).toBe("Correction: VII c 123 (Ethnologisches Museum)")
     const body = p.get("body")!
     expect(body).toContain("/object/42")
     expect(body).toContain("- Place shown: Benin City")
@@ -30,7 +30,7 @@ describe("artifactCorrectionUrl", () => {
 
   it("falls back to the id and dashes for missing fields", () => {
     const p = parse(artifactCorrectionUrl({ id: 7 }))
-    expect(p.get("title")).toBe("Correction: #7")
+    expect(p.get("subject")).toBe("Correction: #7")
     expect(p.get("body")).toContain("- Coordinates: —")
   })
 })

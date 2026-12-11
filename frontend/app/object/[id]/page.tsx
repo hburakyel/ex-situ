@@ -99,7 +99,7 @@ export default async function ObjectPage({ params }: Props) {
   if (sourceUrl) {
     rows.push([
       "Source record",
-      <a key="s" href={sourceUrl} target="_blank" rel="noopener noreferrer" className="fd-lk" style={{ wordBreak: "break-all" }}>
+      <a key="s" href={sourceUrl} className="fd-lk" style={{ wordBreak: "break-all" }}>
         {hostOf(sourceUrl)}
       </a>,
     ])
@@ -109,7 +109,7 @@ export default async function ObjectPage({ params }: Props) {
     <EntityPage kind="Artifact" title={label} mapHref={objectFeedUrl(o)}>
       {photo && <img className="fd-ent-object-image" src={resolveImageSrc(photo.url, LARGE_WIDTH)} alt={label} decoding="async" />}
       <FactList rows={rows} />
-      <p><a href={artifactCorrectionUrl({ id, ...a_ })} target="_blank" rel="noopener noreferrer" className="fd-lk">Report a correction</a></p>
+      <p><a href={artifactCorrectionUrl({ id, ...a_ })} className="fd-lk">Send feedback</a></p>
     </EntityPage>
   )
 }

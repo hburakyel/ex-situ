@@ -97,7 +97,7 @@ export default function DevelopersPage() {
           <section className="end" id="use">
             <h2>Use and licence</h2>
             <p>
-              The MCP endpoint allows 300 requests per minute from one address and 1,200 per minute in total. For the REST endpoints we have not set a published limit. Please cache what you fetch, and do not walk the whole index one artifact at a time. If you need all of it, <a href={`${GITHUB}/issues/new`} rel="noopener noreferrer">write to us</a>.
+              The MCP endpoint allows 300 requests per minute from one address and 1,200 per minute in total. For the REST endpoints we have not set a published limit. Please cache what you fetch, and do not walk the whole index one artifact at a time. If you need all of it, <a href="mailto:contact@exsitu.org">write to us</a>.
             </p>
             <p>
               The code is released under the GNU Affero General Public License v3.0. Records and images keep the licences of the institutions that publish them, listed on the <Link href="/collections">Collections</Link> page. We have not yet chosen a licence for the places, points and precision labels that Ex Situ adds. Until then, credit Ex Situ and the holding institution wherever you show a record.

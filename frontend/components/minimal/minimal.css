@@ -440,10 +440,11 @@
 .fd .fd-ent-grid .fd-tile:has(> span) { display: grid; min-height: 80px; align-items: center; }
 .fd .fd-ent-pagination { display: flex; gap: 20px; }
 .fd .fd-ent-object-image { display: block; max-width: 100%; width: auto; height: auto; max-height: 65vh; margin: 0 auto 24px; }
-.fd .fd-facts { display: block; margin: 0; }
-.fd .fd-fact { display: grid; grid-template-columns: 9rem 1fr; gap: 0 16px; padding: 2px 0; }
-.fd .fd-fact dt { color: var(--fd-g1); }
-.fd .fd-fact dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* Facts: the same ruled table as the methodology page, label column on the left. */
+.fd .fd-facts { width: 100%; border-collapse: collapse; margin: 0 0 16px; }
+.fd .fd-facts th, .fd .fd-facts td { padding: 8px 10px; vertical-align: top; text-align: left; font-weight: 400; border: 1px solid var(--fd-grid, #b3b3b3); }
+.fd .fd-facts th { width: 9rem; color: var(--fd-g1); }
+.fd .fd-facts td { overflow-wrap: anywhere; }
 .fd .fd-linklist h2 { margin: 28px 0 8px; font-weight: 400; color: var(--fd-g1); }
 .fd .fd-linklist ul { list-style: none; margin: 0; padding: 0; }
 .fd .fd-linklist li { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; }

@@ -83,14 +83,16 @@ export async function EntityArtifactGrid({ view, path, searchParams }: {
 
 export function FactList({ rows }: { rows: [label: string, value: ReactNode][] }) {
   return (
-    <dl className="fd-facts">
-      {rows.map(([label, value]) => (
-        <div key={label} className="fd-fact">
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <table className="fd-facts">
+      <tbody>
+        {rows.map(([label, value]) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            <td>{value}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
