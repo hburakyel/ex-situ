@@ -145,7 +145,7 @@ function Tile({ item, onBroken, selected, onSelect, mapOpen, onDrill }: { item: 
     <span className="fd-inv">{a.inventory_number}</span>
   )
   // Column: a sharp image fills the column, a small one stays at its own size.
-  // Feed pictures differ in width, as on a mood board: by a stable hash of the id, landscapes run wide, portraits narrower.
+  // Feed pictures differ in width: by a stable hash of the id, landscapes run wide, portraits narrower.
   const pct = (() => { const w = r >= 1 ? [100, 100, 88, 76] : [86, 72, 60, 74]; let h = 3; for (const ch of String(item.object.id)) h = (h * 31 + ch.charCodeAt(0)) | 0; return w[Math.abs(h) % w.length] })()
   const nw = !item.ratio ? "200px" : `min(${pct}%, ${item.width}px)`
   const style = { background: stripFor(String(item.object.id)), flexGrow: r, flexBasis: `calc(var(--fd-h) * ${r})`, aspectRatio: String(r), "--fd-nw": nw } as React.CSSProperties
