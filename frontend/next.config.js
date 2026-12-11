@@ -107,6 +107,12 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        // Safari asks for these paths by name (share sheet, Reading List); the icon is app/apple-icon.png.
+        source: "/apple-touch-icon:suffix(-precomposed)?.png",
+        destination: "/apple-icon.png",
+        permanent: false,
+      },
+      {
         source: "/research/arc/:slug",
         destination: "/place/:slug",
         permanent: false,
