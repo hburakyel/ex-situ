@@ -7,8 +7,8 @@ export const ORANGE_RGB = hex(ORANGE)
 export const RED = "#f73f1b"
 export const RED_RGB = hex(RED)
 
-// The strip follows the printed colour scale on the museum photographs: its ten colours in order (purple through red), then four steps of its grey ramp (light to black). Sampled from the photographs. A card with no picture takes one by a stable hash of its name.
-export const STRIP = ["#912999", "#5f3cb1", "#275bcd", BLUE, "#20b0be", "#249a44", "#98d831", "#feff28", ORANGE, RED, "#b3b5b4", "#7f7f7d", "#50504e", "#262725"]
+// The strip takes the colour bars of the reference test card (yellow, cyan, green, magenta, red) with the site's blue between them, then four steps of a grey ramp (light to black). A card with no picture takes one by a stable hash of its name.
+export const STRIP = ["#fbd704", "#5fc0d3", BLUE, "#00b304", "#e84b92", "#e43528", "#b3b5b4", "#7f7f7d", "#50504e", "#262725"]
 export const stripFor = (name: string) => { let h = 0; for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0; return STRIP[Math.abs(h) % STRIP.length] }
 // Readable text on a strip colour: black on the light ones, white on the dark ones.
 export const inkFor = (hex: string) => {
