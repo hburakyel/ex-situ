@@ -55,7 +55,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const narrowed = !!site || !!(place && institution)
   const view = place ? { place: group.name, site, institution } : { institution: group.name }
   const title = withSiteName(mapTitle(view)!)
-  const description = `${group.count.toLocaleString("en-US")} artifacts · ${names(group.related)}`
+  // A picked site has no count of its own here: the country's totals would describe the wrong place.
+  const description = site ? `Artifacts from ${site.split("|").length > 1 ? group.name : `${site}, ${group.name}`}` : `${group.count.toLocaleString("en-US")} artifacts · ${names(group.related)}`
   const image = mapPreviewImage(view)
   const canonical = place ? `/place/${slugify(group.name)}` : `/collection/${slugify(group.name)}`
   return pageMetadata({ title, description, canonical, image, robots: narrowed ? { index: false, follow: true } : undefined })
