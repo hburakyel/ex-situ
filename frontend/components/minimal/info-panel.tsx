@@ -71,12 +71,13 @@ export function InfoPanel({ object, photo, mapOpen, onClose, onPrev, onNext }: {
   const image = photo ? <img src={resolveImageSrc(photo, LARGE_WIDTH)} alt={a.inventory_number ?? "Artifact"} decoding="async" referrerPolicy="no-referrer" /> : null
 
   const rows: [string, ReactNode][] = []
+  // The credit leads the table so it stands right under the picture, on the first screen.
+  if (photo) rows.push(["Image credit", imageCreditLine(a.institution_name ?? "", a.image_rights)])
   rows.push(["From", country ? <>{ownSite ? <>{link(feed({ place: country, site: ownSite }, mapOpen), ownSite)}, </> : null}{link(feed({ place: country }, mapOpen), country)}</> : site || "Not recorded"])
   if (a.institution_name) rows.push(["Institution", link(feed({ institution: a.institution_name }, mapOpen), a.institution_name)])
   if (a.inventory_number) rows.push(["Inventory number", link(`/object/${object.id}`, a.inventory_number)])
   if (date) rows.push(["Date", era ? link(feed({ era: era.id }, mapOpen), date) : date])
   if (a.acquisition_year) rows.push(["Acquisition year", link(feed({ migration: `year-${a.acquisition_year}` }, mapOpen), a.acquisition_year)])
-  if (photo) rows.push(["Image credit", imageCreditLine(a.institution_name ?? "", a.image_rights)])
   if (source) rows.push(["Source", <a key="s" href={source} target="_blank" rel="noopener noreferrer">{new URL(source, "https://exsitu.org").hostname}</a>])
 
   return (
