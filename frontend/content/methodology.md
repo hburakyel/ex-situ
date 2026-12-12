@@ -6,7 +6,7 @@ We are an index. Every record links to the institution’s own page. Where a sou
 
 ## 1. Reading the records
 
-- **Source records.** We read open collection data, public catalog exports and the public collection pages of institutions.
+- **Source records.** We read open collection data, public catalog exports and the public collection pages of institutions. Some records reach us through an aggregator: Europeana, and for some Berlin state museum records museum-digital. The Berlin museums themselves are read from the SMB API. Each record is credited to its holding institution, and the [Collections](/collections) page names the route for each.
 - **What “ex situ” means here.** The holding institution differs from the documented origin. We say nothing about how the artifact got there, or about legality or intent. Those questions belong to the sources.
 - **What “origin” means.** “From” in the interface is the origin the institution recorded. Origin is whatever the holding institution’s own record gives as a place. We read one field per source and do not reinterpret it. A record may not separate a findspot from a place of making or use, and neither do we. Where a record says the place is a findspot, a place of use or an uncertain attribution, we keep that.
 - **Nothing is overwritten.** The inventory number, the source link and the place name as the source wrote it stay with every record, so each entry can be traced back to the institution.
