@@ -19,6 +19,7 @@ function apply(p: Prefs) {
   if (!el) return
   ;(el.style as CSSStyleDeclaration & { zoom: string }).zoom = p.size === 1 ? "" : String(p.size)
   const set = (attr: string, v: string | null) => (v === null ? el.removeAttribute(attr) : el.setAttribute(attr, v))
+  set("data-a-big", p.size > 1 ? "1" : null)
   set("data-a-lh", p.lh ? "1" : null)
   set("data-a-ls", p.ls ? "1" : null)
   set("data-a-font", p.font === "serif" ? "serif" : null)

@@ -982,3 +982,18 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd .fd-panel a.fd-panel-logo { margin: -2px -16px 14px; padding-top: 0; }
   .fd .fd-panel a.fd-panel-logo .fd-logo-svg { height: 32px; }
 }
+
+/* Larger type (Accessibility): the side columns grow with the words, so they keep only what they
+   need and the pictures get the rest, never less room than at the normal size. */
+@media (min-width: 900px) {
+  .fd[data-a-big]:not(.fd-split) .fd-grid,
+  .fd[data-a-big]:not(.fd-split) .fd-groups,
+  .fd[data-a-big]:not(.fd-split) .fd-noimg { margin-left: 110px; margin-right: 110px; width: auto; max-width: none; }
+  .fd[data-a-big]:not(.fd-split):has(.fd-panel-static) .fd-panel.fd-panel-static { width: 200px; }
+  .fd[data-a-big]:not(.fd-split):has(.fd-panel-static) .fd-grid,
+  .fd[data-a-big]:not(.fd-split):has(.fd-panel-static) .fd-groups,
+  .fd[data-a-big]:not(.fd-split):has(.fd-panel-static) .fd-noimg,
+  .fd[data-a-big]:not(.fd-split):has(.fd-panel-static) .fd-listwrap,
+  .fd[data-a-big]:not(.fd-split):has(.fd-panel-static) .fd-scope { margin-left: 110px; margin-right: 215px; width: auto; max-width: none; }
+  .fd[data-a-big]:not(.fd-split):has(.fd-panel-static) header { left: 110px; right: 215px; }
+}
