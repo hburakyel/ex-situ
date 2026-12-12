@@ -32,7 +32,7 @@ async function loadInstitutions(): Promise<{ totals: { total: number; located: n
 // What we know about the collections read directly from the institution (not through an aggregator).
 // Licence: what the institution states for what it publishes. Check the source link of a record.
 const DIRECT: Record<string, { how: string; licence: string }> = {
-  "Ethnologisches Museum": { how: "SMB API (search.smb.museum)", licence: "Images CC BY-NC-SA" },
+  "Ethnologisches Museum": { how: "SMB API", licence: "Images CC BY-NC-SA" },
   "Rijksmuseum": { how: "OAI-PMH", licence: "Open data" },
   "Weltmuseum Wien": { how: "Public pages", licence: "Images CC BY-NC-SA 4.0, © KHM" },
   "Art Institute of Chicago": { how: "Public API", licence: "CC0 where marked public domain" },
@@ -45,6 +45,74 @@ const DIRECT: Record<string, { how: string; licence: string }> = {
   "Museum für Asiatische Kunst": { how: "museum-digital (SMB)", licence: "Images CC BY-NC-SA" },
   "Vorderasiatisches Museum": { how: "museum-digital (SMB)", licence: "Images CC BY-NC-SA" },
   "Musée du Louvre": { how: "Public pages", licence: "Images © Musée du Louvre" },
+}
+
+// Where the records link to: the institution's own site, as seen in the source links of its records.
+// Identifier resolvers (id.smb.museum, purl.…) are shown by the public site they lead to.
+const SOURCE_SITE: Record<string, string> = {
+  "Musée du Louvre": "collections.louvre.fr",
+  "Ethnologisches Museum": "search.smb.museum",
+  "Rijksmuseum": "www.rijksmuseum.nl",
+  "Weltmuseum Wien": "www.weltmuseumwien.at",
+  "Art Institute of Chicago": "www.artic.edu",
+  "Museum of Ethnography": "collections.smvk.se",
+  "The Metropolitan Museum of Art": "www.metmuseum.org",
+  "Victoria and Albert Museum": "collections.vam.ac.uk",
+  "Museum of Far Eastern Antiquities": "collections.smvk.se",
+  "Museum für Islamische Kunst": "smb.museum-digital.de",
+  "The Museum of Mediterranean and Near Eastern Antiquities": "collections.smvk.se",
+  "The Walters Art Museum": "art.thewalters.org",
+  "Museum of World Culture": "collections.smvk.se",
+  "Dresden State Art Collections. Porcelain collection": "skd-online-collection.skd.museum",
+  "Ägyptisches Museum und Papyrussammlung": "smb.museum-digital.de",
+  "Antikensammlung": "smb.museum-digital.de",
+  "Museum für Asiatische Kunst": "smb.museum-digital.de",
+  "Vorderasiatisches Museum": "smb.museum-digital.de",
+  "Chester Beatty": "viewer.cbl.ie",
+  "Museum of Gothenburg": "samlingar.goteborgsstadsmuseum.se",
+  "East Asian Collections in Slovenia": "vazcollections.si",
+  "Vänersborgs museum": "digitaltmuseum.se",
+  "Sörmland Museum": "sokisamlingar.sormlandsmuseum.se",
+  "Army Museum": "digitaltmuseum.se",
+  "Manos & Anastasia Faltaits Folk Art & Ethnographic Museum": "faltaits.gr",
+  "Skansen": "digitaltmuseum.se",
+  "National Museum of Art of Romania": "clasate.cimec.ro",
+  "Peleș National Museum": "clasate.cimec.ro",
+  "Lusto - The Finnish Forest Museum": "kantapuu.finna.fi",
+  "Museum for Sepulchral Culture": "hessen.museum-digital.de",
+  "Asia and Pacific Museum": "fbc.pionier.net.pl",
+  "Naval Museum": "digitaltmuseum.se",
+  "Riksidrottsmuseum": "rim.kulturhotell.se",
+  "Skelleftea museum": "samlingar.skellefteamuseum.se",
+  "National Museum of Lithuania": "www.limis.lt",
+  "ASTRA National Museum Complex": "clasate.cimec.ro",
+  "GoTellGo Cultural Association": "citytelling.org",
+  "Ploiești Museum of History and Archeology": "clasate.cimec.ro",
+  "Blekinge Museum": "blm.kulturhotell.se",
+  "Museum of Arts and Crafts, Zagreb": "repozitorij.muo.hr",
+  "Trakai History Museum": "www.limis.lt",
+  "Iron Gates Region Museum": "clasate.cimec.ro",
+  "OTE Museum of Telecommunications": "collections.otegroupmuseum.gr",
+  "Norrbottens Museum": "samlingar.norrbottensmuseum.se",
+  "Swedish Railway Museum": "digitaltmuseum.se",
+  "Constanța Folk Art Museum": "clasate.cimec.ro",
+  "Vytautas the Great War Museum": "www.limis.lt",
+  "Brașov County History Museum": "clasate.cimec.ro",
+  "National Maritime Museum": "digitaltmuseum.se",
+  "National Museum of Romanian History": "clasate.cimec.ro",
+  "Malmö Museum": "carlotta.malmo.se",
+  "Hochschule Luzern – Design Film Kunst": "www.silkmemory.ch",
+  "Hälsinglands Museum": "digitaltmuseum.se",
+  "German Clock Museum": "bawue.museum-digital.de",
+  "National Museum of Transylvanian History": "culturalia.ro",
+  "Paul Păltănea Galați History Museum": "clasate.cimec.ro",
+  "George Enescu National Museum": "clasate.cimec.ro",
+  "Brukenthal National Museum": "clasate.cimec.ro",
+  "Székely National Museum": "clasate.cimec.ro",
+  "Teohari Antonescu Giurgiu County Museum": "clasate.cimec.ro",
+  "National Museum of Banat": "clasate.cimec.ro",
+  "Kulturparken Småland": "digitaltmuseum.se",
+  "Jönköping County Museum": "digitaltmuseum.se",
 }
 
 const fmt = (n: number) => n.toLocaleString("en-US")
@@ -91,7 +159,7 @@ export default async function CollectionsPage() {
                       <td><InstLink name={i.name} />{i.place ? <div className="side">{i.place}</div> : null}</td>
                       <td className="num" data-label="Artifacts">{fmt(i.totalObjects)}</td>
                       <td className="num" data-label="Located">{pct(i.geocodedCount, i.totalObjects)}</td>
-                      <td data-label="Source">{DIRECT[i.name] ? DIRECT[i.name].how : "Aggregator"}</td>
+                      <td data-label="Source">{DIRECT[i.name] ? DIRECT[i.name].how : "Aggregator"}{SOURCE_SITE[i.name] ? <> · <a href={`https://${SOURCE_SITE[i.name]}`} target="_blank" rel="noopener noreferrer">{SOURCE_SITE[i.name]}</a></> : null}</td>
                       <td data-label="Licence">{DIRECT[i.name] ? DIRECT[i.name].licence : "As credited on each record"}</td>
                     </tr>
                   ))}
