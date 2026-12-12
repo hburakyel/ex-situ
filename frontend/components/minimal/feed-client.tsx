@@ -42,7 +42,7 @@ const FULL_MIN_WIDTH = 700
 type Row = { name: string; count: number; label?: string }
 // The site that carries the country's own name has no specific location: shown last, as "Unlocated".
 const UNLOCATED = "Unlocated"
-type Hit = { id: number; inventory_number: string | null; institution_name: string | null; place_name: string | null; country_en: string | null; source_link: string | null; object_date: string | null }
+type Hit = { id: number; inventory_number: string | null; institution_name: string | null; place_name: string | null; country_en: string | null; source_link: string | null; object_date: string | null; match?: string }
 type SubArc = { place_name: string; place_name_normalized?: string; institution_name: string; object_count: number; sample_img_url: string | null }
 
 // An image's own proportions, known before its tile appears, so rows never move.
@@ -590,6 +590,10 @@ export default function FeedClient({ country, site, institution, era, migration,
     const [c, st] = name.split("\u0001")
     if (st) { closeOnPhone(); track("search_pick", { kind: "site" }); go({ place: c, site: st }) } else pickPlace(name)
   }
+  // Artifacts are listed for an inventory-number style search (it has a digit) or "unlocated";
+  // for other words, only those found by their title (which is not shown).
+  const listAll = /\d/.test(needle) || (needle.length >= 3 && "unlocated".startsWith(needle))
+  const shownHits = listAll ? hits : hits?.filter((h) => h.match === "title") ?? null
   // Search opens as the drill-down side panel; typing opens the detailed palette on the same spot.
   const palette = panelOn && needle.length >= 2
   const [drill, setDrill] = useState<Set<string>>(new Set(["places"])) // desktop opens all (effect below)
@@ -929,7 +933,7 @@ export default function FeedClient({ country, site, institution, era, migration,
             </div>
           )}
           {palette && needle.length >= 2 && !placeSearching && !searching && worldStatus !== "loading" && hit(places).length + placeHits.length + searchCollections.length + hit(times).length + hit(migrations).length === 0 && !(hits && hits.length) && (
-            <p className="fd-muted" role="status">No results for “{q.trim()}”. Try a place, a museum or an inventory number.</p>
+            <p className="fd-muted" role="status">No results for “{q.trim()}”. Try a place, a museum, a title or an inventory number.</p>
           )}
           {palette ? (
             <>
@@ -937,10 +941,9 @@ export default function FeedClient({ country, site, institution, era, migration,
               <Acc id="collections" title="Collections" meta={worldStatus === "loading" ? "…" : String(searchCollections.length)} open={!shut.has("collections") && searchCollections.length > 0} onToggle={toggleShut}><Section title="" rows={searchCollections} active={institution} onPick={pickSearchCollection} /></Acc>
               <Acc id="time" title="Time" meta={String(hit(times).length)} open={!shut.has("time") && hit(times).length > 0} onToggle={toggleShut}><Section title="" rows={hit(times)} active={eraBucket?.label} onPick={pickTime} /></Acc>
               {showMigration && <Acc id="migration" title="Acquisition year" meta={String(hit(migrations).length)} open={!shut.has("migration") && hit(migrations).length > 0} onToggle={toggleShut}>{migrationBody(hit(migrations))}</Acc>}
-              {/* Source links only for an inventory-number style search (it has a digit) or for "unlocated". */}
-              {(/\d/.test(needle) || (needle.length >= 3 && "unlocated".startsWith(needle))) && <Acc id="objects" title="Source" meta={searching ? "…" : hits ? `${hits.length}${hits.length === 20 ? "+" : ""}` : ""} open={!shut.has("objects")} onToggle={toggleShut}>
+              {(listAll || !!shownHits?.length) && <Acc id="objects" title="Source" meta={searching ? "…" : shownHits ? `${shownHits.length}${shownHits.length === 20 ? "+" : ""}` : ""} open={!shut.has("objects")} onToggle={toggleShut}>
                                 <ul className="fd-hits">
-                  {hits?.map((h) => (
+                  {shownHits?.map((h) => (
                     <li key={h.id}>
                       {h.source_link ? (
                         <a href={h.source_link} target="_blank" rel="noopener noreferrer">{h.inventory_number ?? "—"}</a>
@@ -950,7 +953,7 @@ export default function FeedClient({ country, site, institution, era, migration,
                       <span className="fd-hit-sub">{[h.place_name, h.institution_name, h.object_date].filter(Boolean).join(" · ")}</span>
                     </li>
                   ))}
-                  {hits && hits.length === 0 && !searching && <li className="fd-hit-sub">No artifacts found</li>}
+                  {shownHits && shownHits.length === 0 && !searching && <li className="fd-hit-sub">No artifacts found</li>}
                 </ul>
               </Acc>}
             </>

@@ -391,8 +391,8 @@
 }
 
 
-/* The colour bar stays in its place on top of the Search panel (and the map). */
-.fd .fd-colours { z-index: 1100; }
+/* The colour bar stays in its place on top of the Search panel, the map and the picture record. */
+.fd .fd-colours { z-index: 1101; }
 .fd .fd-panel { padding-left: 16px; }
 @media (max-width: 899px) { .fd .fd-panel { padding-left: 16px; } }
 
