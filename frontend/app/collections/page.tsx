@@ -151,7 +151,7 @@ export default async function CollectionsPage() {
             <div className="scroll">
               <table className="table stack">
                 <thead>
-                  <tr><th>Institution</th><th className="num">Artifacts</th><th className="num">Located</th><th>Route</th><th>Source</th><th>Licence</th></tr>
+                  <tr><th>Institution</th><th className="num">Artifacts</th><th className="num">Located</th><th>Source</th><th>Licence</th></tr>
                 </thead>
                 <tbody>
                   {all.map((i) => (
@@ -159,7 +159,6 @@ export default async function CollectionsPage() {
                       <td><InstLink name={i.name} />{i.place ? <div className="side">{i.place}</div> : null}</td>
                       <td className="num" data-label="Artifacts">{fmt(i.totalObjects)}</td>
                       <td className="num" data-label="Located">{pct(i.geocodedCount, i.totalObjects)}</td>
-                      <td data-label="Route">{DIRECT[i.name] ? "Direct" : "Aggregator"}</td>
                       <td data-label="Source">{SOURCE_SITE[i.name] ? <a href={`https://${SOURCE_SITE[i.name]}`} target="_blank" rel="noopener noreferrer">{SOURCE_SITE[i.name]}</a> : null}</td>
                       <td data-label="Licence">{DIRECT[i.name] ? DIRECT[i.name].licence : "As credited on each record"}</td>
                     </tr>

@@ -124,6 +124,11 @@
   .fd .fd-doc table.stack, .fd .fd-doc table.stack tbody, .fd .fd-doc table.stack tr, .fd .fd-doc table.stack td { display: block; width: 100%; }
   .fd .fd-doc table.stack tr { margin-bottom: -1px; padding: 8px 10px; border: 1px solid var(--fd-grid, #b3b3b3); }
   .fd .fd-doc table.stack td { padding: 0; border: 0; }
+  .fd .fd-doc table.stack td .side { margin: 0 0 4px; }
+  .fd .fd-doc table.stack td.num { display: inline-block; width: auto; margin-right: 16px; text-align: left; }
+  .fd .fd-doc table.stack td[data-label="Source"], .fd .fd-doc table.stack td[data-label="Licence"] { font-size: 13px; }
+  /* An overflow box on a phone swallows the first swipe that starts on the table. */
+  .fd .fd-doc .scroll:has(> table.stack) { overflow: visible; }
   .fd .fd-doc ul.rows:not(.plain) li { grid-template-columns: 1fr; }
   .fd .fd-doc ul.rows:not(.plain) li b { border-right: 0; border-bottom: 1px solid var(--fd-grid, #b3b3b3); }
   .fd .fd-doc table.stack td[data-label]::before { content: attr(data-label) ": "; color: var(--fd-g1); }
@@ -613,7 +618,7 @@
   .fd .fd-bar { position: fixed; left: 0; right: 0; bottom: 0; margin-top: 0; }
   .fd { padding-bottom: calc(var(--fd-bar-h, 80px) + 12px); }
   .fd.fd-split:not(.fd-full) { padding-bottom: calc(40dvh + var(--fd-bar-h, 80px) + 20px); }
-  .fd .fd-top header { position: fixed; background: var(--fd-bg); padding-bottom: 6px; }
+  .fd .fd-top header { position: fixed; top: 0; background: var(--fd-bg); padding-top: 10px; padding-bottom: 6px; }
   .fd.fd-full header { position: fixed; background: transparent; }
   .fd .fd-pick { left: 12px; right: 12px; transform: none; max-width: none; box-sizing: border-box; padding: 4px 0; }
   .fd .fd-pick > :first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
