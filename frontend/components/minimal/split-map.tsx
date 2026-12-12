@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { Maximize2, Minimize2, Minus, Plus, Scan, X } from "lucide-react"
 import type { Map as MapLibreMap } from "maplibre-gl"
 import { siteKey } from "@/lib/site-key"
 
@@ -20,11 +21,16 @@ type ArcRow = {
 type Arc = { place: string; from: [number, number]; to: [number, number]; count: number }
 type Engine = typeof import("@/lib/map-engine")
 
+// Where the camera was when the map was last closed: opening it again on the same pick
+// starts there instead of flying in from the whole world each time.
+let lastCamera: { key: string; center: [number, number]; zoom: number } | null = null
+
 import { BLUE_RGB, RED_RGB } from "./palette"
+const ICON = { size: 20, strokeWidth: 2, "aria-hidden": true } as const
 const ORIGIN: [number, number, number] = RED_RGB // red: where an object comes from
 const MUSEUM: [number, number, number] = BLUE_RGB // blue: the museum, and the arcs in general
 
-export default function SplitMap({ country, site, onPick, onPickSite, full, onFull, onClose, onHome, onViewport, focus }: { focus: { lng: number; lat: number; key: number } | null; onHome: () => void; country: string | null; site: string | null; onViewport: (b: { north: number; south: number; east: number; west: number } | null) => void; onPick: (place: string) => void; onPickSite: (site: string) => void; full: boolean; onFull: () => void; onClose: () => void }) {
+export default function SplitMap({ country, site, onPick, onPickSite, full, onFull, onClose, onViewport, focus }: { focus: { lng: number; lat: number; key: number } | null; country: string | null; site: string | null; onViewport: (b: { north: number; south: number; east: number; west: number } | null) => void; onPick: (place: string) => void; onPickSite: (site: string) => void; full: boolean; onFull: () => void; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const engineRef = useRef<Engine | null>(null)
@@ -47,6 +53,10 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
 
   // Clicking an arc zooms in on where it starts; the automatic fit stays out of the way meanwhile.
   const flownAt = useRef(0)
+  // While the pick is the one the map opened with, the camera is placed, not flown.
+  const pickKey = () => `${countryRef.current ?? ""}|${siteRef.current ?? ""}`
+  const openedWith = useRef<string | null>(null)
+  const restored = useRef(false)
   const flyToArc = (arc: Arc, siteMode: boolean) => {
     const map = mapRef.current
     if (!map) return
@@ -80,8 +90,8 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
           data: arcs,
           getSourcePosition: (d: Arc) => d.from,
           getTargetPosition: (d: Arc) => d.to,
-          getSourceColor: (d: Arc): [number, number, number, number] => (siteMode ? (d.place === sel || d.place === hover ? [...ORIGIN, 255] : !sel ? [...ORIGIN, alpha(d)] : [...MUSEUM, 60]) : !c ? [...MUSEUM, alpha(d)] : d.place === c ? [...ORIGIN, alpha(d)] : [...MUSEUM, 60]),
-          getTargetColor: (d: Arc): [number, number, number, number] => (siteMode ? (d.place === sel || d.place === hover ? [...MUSEUM, 255] : !sel ? [...MUSEUM, alpha(d)] : [...MUSEUM, 60]) : !c ? [...MUSEUM, alpha(d)] : d.place === c ? [...MUSEUM, alpha(d)] : [...MUSEUM, 60]),
+          getSourceColor: (d: Arc): [number, number, number, number] => (siteMode ? (d.place === sel || d.place === hover ? [...ORIGIN, 255] : !sel ? [...ORIGIN, alpha(d)] : [...MUSEUM, 60]) : !c ? [...ORIGIN, alpha(d)] : d.place === c ? [...ORIGIN, alpha(d)] : [...MUSEUM, 60]),
+          getTargetColor: (d: Arc): [number, number, number, number] => (siteMode ? (d.place === sel || d.place === hover ? [...MUSEUM, 255] : !sel ? [...MUSEUM, alpha(d)] : [...MUSEUM, 60]) : !c ? [...ORIGIN, alpha(d)] : d.place === c ? [...MUSEUM, alpha(d)] : [...MUSEUM, 60]),
           getWidth: width,
           widthMinPixels: 1.5,
           pickable: true,
@@ -129,7 +139,9 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
   }, [focus, ready])
 
   const fitRef = useRef<() => void>(() => {})
-  const fit = () => {
+  const fit = (auto = true) => {
+    const opening = auto && openedWith.current === pickKey()
+    if (opening && restored.current) return
     const map = mapRef.current
     if (!map || focusRef.current) return // a picked object keeps the view
     if (Date.now() - flownAt.current < 3000) return // an arc click keeps its zoom
@@ -142,7 +154,8 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
     const bounds: [[number, number], [number, number]] = [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]
     const cam = map.cameraForBounds(bounds, { padding: 60, maxZoom: 6 })
     // Fly there like the live map does, instead of a quick pan.
-    if (cam && cam.center) map.flyTo({ center: cam.center as [number, number], zoom: cam.zoom, duration: 1600, essential: true })
+    if (opening && cam?.center) map.jumpTo({ center: cam.center, zoom: cam.zoom })
+    else if (cam && cam.center) map.flyTo({ center: cam.center as [number, number], zoom: cam.zoom, duration: 1600, essential: true })
     else map.fitBounds(bounds, { padding: 60, duration: 1200, maxZoom: 6 })
   }
   fitRef.current = fit
@@ -164,11 +177,14 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
         else sum.set(k, { place: r.place_name, from: [r.longitude, r.latitude], to: [r.institution_longitude, r.institution_latitude], count: r.object_count })
       }
       arcsRef.current = [...sum.values()]
+      openedWith.current = pickKey()
+      const saved = lastCamera?.key === openedWith.current ? lastCamera : null
+      restored.current = !!saved
       map = new engine.maplibregl.Map({
         container: box.current,
         style: engine.DARK_STYLE,
-        center: [20, 25],
-        zoom: 1.3,
+        center: saved?.center ?? [20, 25],
+        zoom: saved?.zoom ?? 1.3,
         attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
@@ -195,6 +211,7 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
       // As on the live map: zoomed in on the world view, the feed shows the objects in view.
       let timer: ReturnType<typeof setTimeout> | undefined
       map.on("moveend", () => {
+        if (map) { const at = map.getCenter(); lastCamera = { key: pickKey(), center: [at.lng, at.lat], zoom: map.getZoom() } }
         if (timer) clearTimeout(timer)
         timer = setTimeout(() => {
           if (focusRef.current) return // selecting an artifact does not reload the grid under it
@@ -244,15 +261,19 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
     return () => { off = true }
   }, [country])
 
+  // Once the pick changes, moves are flown again.
+  useEffect(() => { if (openedWith.current !== null && openedWith.current !== pickKey()) openedWith.current = null }, [country, site])
+
   useEffect(() => {
     if (!ready) return
     draw()
     const map = mapRef.current
     if (!map || focusRef.current) return
+    if (openedWith.current === pickKey() && restored.current) return
     // A site picked in the panel (or on the map): fly in to where it starts; cleared: back out to the country.
     if (site && sitesFor === countryRef.current) {
       const arc = siteArcsRef.current.find((a) => siteKey(a.place) === siteKey(site))
-      if (arc) { flownAt.current = Date.now(); map.flyTo({ center: arc.from, zoom: 7, duration: 1800, essential: true }) }
+      if (arc) { flownAt.current = Date.now(); if (openedWith.current === pickKey()) map.jumpTo({ center: arc.from, zoom: 7 }); else map.flyTo({ center: arc.from, zoom: 7, duration: 1800, essential: true }) }
     } else if (!site) fit()
   }, [site, sitesFor, ready])
 
@@ -267,14 +288,13 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
       <div ref={box} className="fd-mapcanvas" />
       <p className="fd-mapcredit"><a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a> | © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></p>
       <div className="fd-mapzoom">
-        <button type="button" onClick={() => mapRef.current?.zoomIn()} aria-label="Zoom in">+</button>
-        <button type="button" onClick={() => mapRef.current?.zoomOut()} aria-label="Zoom out">−</button>
-        <button type="button" onClick={onHome} aria-label="Back to the start">Start</button>
+        <button type="button" onClick={() => mapRef.current?.zoomIn()} aria-label="Zoom in" title="Zoom in"><Plus {...ICON} /></button>
+        <button type="button" onClick={() => mapRef.current?.zoomOut()} aria-label="Zoom out" title="Zoom out"><Minus {...ICON} /></button>
       </div>
       <div className="fd-mapctl">
-        <button type="button" onClick={fit}>Fit</button>
-        <button type="button" className="fd-fullbtn" onClick={onFull}>{full ? "Half" : "Full"}</button>
-        <button type="button" onClick={onClose}>Close</button>
+        <button type="button" onClick={() => fit(false)} aria-label="Fit" title="Fit"><Scan {...ICON} /></button>
+        <button type="button" className="fd-fullbtn" onClick={onFull} aria-label={full ? "Half" : "Full"} title={full ? "Half" : "Full"}>{full ? <Minimize2 {...ICON} /> : <Maximize2 {...ICON} />}</button>
+        <button type="button" onClick={onClose} aria-label="Close" title="Close"><X {...ICON} /></button>
       </div>
     </div>
   )

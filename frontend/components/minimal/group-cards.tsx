@@ -2,6 +2,7 @@
 
 import { stripFor } from "./palette"
 import { useEffect, useRef, useState } from "react"
+import type { MuseumObject } from "@/types"
 import { PLACE_CARD_IMAGES } from "@/components/map/place-card"
 import { fetchObjectsByCountry } from "@/lib/api"
 import { displayImageUrl, resolveImageSrc } from "@/lib/image-src"
@@ -24,9 +25,9 @@ function series(inv: string | null | undefined): string {
 // The card's images: from the first objects of the place, at most one per series, so the
 // mosaic shows different objects instead of seven photos of one find. If the place has fewer
 // series than slots, the rest is filled up from the leftovers.
-async function loadCardImages(country: string | null, site?: string): Promise<{ urls: string[]; link: string | null }> {
+async function loadCardImages(country: string | null, site?: string): Promise<{ urls: string[]; first: MuseumObject | null }> {
   const { objects } = await fetchObjectsByCountry(country, 1, 40, site, undefined, true, undefined, undefined)
-  const link = objects[0]?.attributes.source_link ?? null
+  const first = objects[0] ?? null
   const seen = new Set<string>()
   const urls: string[] = []
   const rest: string[] = []
@@ -40,9 +41,9 @@ async function loadCardImages(country: string | null, site?: string): Promise<{ 
     if (k && seen.has(k)) { rest.push(u); continue }
     if (k) seen.add(k)
     urls.push(u)
-    if (urls.length === PLACE_CARD_IMAGES) return { urls, link }
+    if (urls.length === PLACE_CARD_IMAGES) return { urls, first }
   }
-  return { urls: [...urls, ...rest].slice(0, PLACE_CARD_IMAGES), link }
+  return { urls: [...urls, ...rest].slice(0, PLACE_CARD_IMAGES), first }
 }
 
 function Slot({ src, small }: { src?: string; small?: boolean }) {
@@ -54,11 +55,11 @@ function Slot({ src, small }: { src?: string; small?: boolean }) {
   )
 }
 
-function Card({ group, country, active, onPick, mapOpen }: { group: Group; country: string | null; active: boolean; onPick: (name: string) => void; mapOpen?: boolean }) {
+function Card({ group, country, active, onPick, mapOpen, onInfo }: { group: Group; country: string | null; active: boolean; onPick: (name: string) => void; mapOpen?: boolean; onInfo: (o: MuseumObject, photo: string | null) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [images, setImages] = useState<string[]>([])
   const [empty, setEmpty] = useState(false)
-  const [link, setLink] = useState<string | null>(null)
+  const [first, setFirst] = useState<MuseumObject | null>(null)
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -68,7 +69,7 @@ function Card({ group, country, active, onPick, mapOpen }: { group: Group; count
       started = true
       // A country card loads that country's images; a site card the site's.
       const load = country ? loadCardImages(country, group.name) : loadCardImages(group.name)
-      load.then(({ urls: u, link: l }) => { setImages(u.slice(0, PLACE_CARD_IMAGES)); setEmpty(u.length === 0); setLink(l) }).catch(() => {})
+      load.then(({ urls: u, first: f }) => { setImages(u.slice(0, PLACE_CARD_IMAGES)); setEmpty(u.length === 0); setFirst(f) }).catch(() => {})
     }
     const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { start(); io.disconnect() } }, { rootMargin: "300px" })
     io.observe(el)
@@ -76,16 +77,12 @@ function Card({ group, country, active, onPick, mapOpen }: { group: Group; count
   }, [group.name, country])
   const [a, b, c, ...small] = images
   // One object: its own image in its own proportions, as in the other displays, not a mosaic.
-  // With the map closed it opens the museum's page; with the map open it goes to the place, as before.
+  // With the map closed it opens the record; with the map open it goes to the place, as before.
   if (group.count === 1) {
     const inner = a ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={resolveImageSrc(a, 300)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : null
     return (
       <div ref={ref} className="fd-card">
-        {link && !mapOpen ? (
-          <a className="fd-single" style={empty ? { background: stripFor(group.name) } : undefined} href={link} target="_blank" rel="noopener noreferrer" aria-label={group.name}>{inner}</a>
-        ) : (
-          <button type="button" className="fd-single" style={empty ? { background: stripFor(group.name) } : undefined} onClick={() => onPick(group.name)} aria-label={group.name}>{inner}</button>
-        )}
+        <button type="button" className="fd-single" style={empty ? { background: stripFor(group.name) } : undefined} onClick={() => (first && !mapOpen ? onInfo(first, a ?? null) : onPick(group.name))} aria-label={group.name}>{inner}</button>
         <span className="fd-card-name">{group.label ?? group.name}</span>
       </div>
     )
@@ -103,10 +100,10 @@ function Card({ group, country, active, onPick, mapOpen }: { group: Group; count
   )
 }
 
-export function GroupCards({ groups, country, activeName, onPick, mapOpen }: { groups: Group[]; country: string | null; activeName?: string | null; onPick: (name: string) => void; mapOpen?: boolean }) {
+export function GroupCards({ groups, country, activeName, onPick, mapOpen, onInfo }: { groups: Group[]; country: string | null; activeName?: string | null; onPick: (name: string) => void; mapOpen?: boolean; onInfo: (o: MuseumObject, photo: string | null) => void }) {
   return (
     <div className="fd-groups">
-      {groups.map((g) => <Card key={g.name} group={g} country={country} active={activeName === g.name} onPick={onPick} mapOpen={mapOpen} />)}
+      {groups.map((g) => <Card key={g.name} group={g} country={country} active={activeName === g.name} onPick={onPick} mapOpen={mapOpen} onInfo={onInfo} />)}
     </div>
   )
 }
