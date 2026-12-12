@@ -184,7 +184,12 @@ export default function SplitMap({ country, site, onPick, onPickSite, full, onFu
           }
         }
       })
-      const overlay = new engine.MapboxOverlay({ interleaved: true, layers: [] })
+      const overlay = new engine.MapboxOverlay({
+        interleaved: true,
+        layers: [],
+        // A thin arc is hard to hit: the click or touch counts within this many pixels of it (wider for a finger).
+        pickingRadius: window.matchMedia("(pointer: coarse)").matches ? 14 : 8,
+      } as never)
       overlayRef.current = overlay
       map.addControl(overlay as never)
       // As on the live map: zoomed in on the world view, the feed shows the objects in view.
