@@ -949,7 +949,8 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 .fd .fd-info { position: fixed; inset: 0; z-index: 1100; overflow-y: auto; overscroll-behavior: contain; background: rgba(0, 0, 0, .5); }
 .fd .fd-info-sheet { box-sizing: border-box; width: min(720px, 100%); min-height: 100%; margin: 0 auto; padding: 10px 16px 32px; background: var(--fd-bg); }
 .fd .fd-info-image { display: flex; justify-content: center; margin: 0 0 16px; }
-.fd .fd-info-image img { max-width: 100%; max-height: 70vh; width: auto; height: auto; }
+/* Capped so the picture and the first rows of its record (credit first) share one screen. */
+.fd .fd-info-image img { max-width: 100%; max-height: 48svh; width: auto; height: auto; }
 .fd .fd-info .fd-facts { font-size: 13px; line-height: 165%; }
 .fd .fd-info .fd-facts a:not([href^="http"]) { text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 899px) {
