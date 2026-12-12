@@ -42,7 +42,7 @@ const FULL_MIN_WIDTH = 700
 type Row = { name: string; count: number; label?: string }
 // The site that carries the country's own name has no specific location: shown last, as "Unlocated".
 const UNLOCATED = "Unlocated"
-type Hit = { id: number; inventory_number: string | null; institution_name: string | null; place_name: string | null; country_en: string | null; source_link: string | null; object_date: string | null; match?: string }
+type Hit = { id: number; inventory_number: string | null; institution_name: string | null; place_name: string | null; country_en: string | null; source_link: string | null; object_date: string | null; match?: string; img_url?: string | null }
 type SubArc = { place_name: string; place_name_normalized?: string; institution_name: string; object_count: number; sample_img_url: string | null }
 
 // An image's own proportions, known before its tile appears, so rows never move.
@@ -943,16 +943,21 @@ export default function FeedClient({ country, site, institution, era, migration,
               {showMigration && <Acc id="migration" title="Acquisition year" meta={String(hit(migrations).length)} open={!shut.has("migration") && hit(migrations).length > 0} onToggle={toggleShut}>{migrationBody(hit(migrations))}</Acc>}
               {(listAll || !!shownHits?.length) && <Acc id="objects" title="Source" meta={searching ? "…" : shownHits ? `${shownHits.length}${shownHits.length === 20 ? "+" : ""}` : ""} open={!shut.has("objects")} onToggle={toggleShut}>
                                 <ul className="fd-hits">
-                  {shownHits?.map((h) => (
-                    <li key={h.id}>
-                      {h.source_link ? (
-                        <a href={h.source_link} target="_blank" rel="noopener noreferrer">{h.inventory_number ?? "—"}</a>
-                      ) : (
-                        <span>{h.inventory_number ?? "—"}</span>
-                      )}
-                      <span className="fd-hit-sub">{[h.place_name, h.institution_name, h.object_date].filter(Boolean).join(" · ")}</span>
-                    </li>
-                  ))}
+                  {shownHits?.map((h) => {
+                    // Each result opens the record here; on a phone it also carries a small picture.
+                    const photo = desktop ? null : displayImageUrl(h.img_url)
+                    return (
+                      <li key={h.id}>
+                        <Link href={`/object/${h.id}`} className="fd-hit">
+                          {photo && <img src={resolveImageSrc(photo, 160)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = "none" }} />}
+                          <span>
+                            <span className="fd-hit-no">{h.inventory_number ?? "—"}</span>
+                            <span className="fd-hit-sub">{[h.place_name, h.institution_name, h.object_date].filter(Boolean).join(" · ")}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    )
+                  })}
                   {shownHits && shownHits.length === 0 && !searching && <li className="fd-hit-sub">No artifacts found</li>}
                 </ul>
               </Acc>}
