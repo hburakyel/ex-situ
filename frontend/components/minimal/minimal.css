@@ -202,7 +202,10 @@
 .fd .fd-filters { font-size: 11px; line-height: 165%; color: var(--fd-g3); margin-bottom: 4px; }
 .fd .fd-hits { list-style: none; margin: 0; padding: 0; }
 .fd .fd-hits li { margin-bottom: 6px; }
-.fd .fd-hits a, .fd .fd-hits li > span:first-child { display: block; font-size: 13px; line-height: 165%; }
+.fd .fd-hit { display: flex; gap: 8px; align-items: flex-start; }
+.fd .fd-hit img { width: 44px; height: 44px; flex: none; object-fit: contain; }
+.fd .fd-hit > span { min-width: 0; overflow-wrap: anywhere; }
+.fd .fd-hit-no { display: block; font-size: 13px; line-height: 165%; }
 .fd .fd-hit-sub { display: block; font-size: 11px; line-height: 150%; color: var(--fd-g2); }
 .fd .fd-head .spinner { display: inline-block; vertical-align: middle; margin-left: 4px; }
 .fd .fd-single { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; }
