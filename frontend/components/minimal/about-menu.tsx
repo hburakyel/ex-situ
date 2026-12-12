@@ -11,6 +11,7 @@ const GITHUB = "https://github.com/hburakyel/ex-situ"
 // and the reader's own display settings. Desktop keeps its link column.
 export function AboutMenu() {
   const [open, setOpen] = useState(false)
+  const [a11y, setA11y] = useState(false)
   const path = usePathname()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => setOpen(false), [path])
@@ -23,6 +24,7 @@ export function AboutMenu() {
     return () => { window.removeEventListener("keydown", key); window.removeEventListener("pointerdown", away) }
   }, [open])
 
+  useEffect(() => { if (!open) setA11y(false) }, [open])
   const close = () => setOpen(false)
 
   return (
@@ -47,8 +49,8 @@ export function AboutMenu() {
             <Link href="/methodology#limits" onClick={close}>Limits of the data</Link>
           </div>
           <div className="fd-about-col fd-about-wide">
-            <p className="fd-about-h">Accessibility</p>
-            <Accessibility sheet />
+            <button type="button" className="fd-about-h fd-about-toggle" aria-expanded={a11y} aria-controls="fd-about-a11y" onClick={() => setA11y((v) => !v)}>Accessibility</button>
+            {a11y && <div id="fd-about-a11y"><Accessibility sheet /></div>}
           </div>
         </div>
       )}
