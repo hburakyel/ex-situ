@@ -435,9 +435,7 @@ export interface ApiMuseumObjectMuseumObject extends Schema.CollectionType {
     geocoding_confidence: Attribute.Float;
     geocoding_notes: Attribute.Text;
     geocoding_status: Attribute.Enumeration<['ok', 'ambiguous', 'disputed']>;
-    historical_name: Attribute.String;
     historical_relation: Attribute.Text;
-    image_rights: Attribute.String;
     img_url: Attribute.Text;
     institution_city_en: Attribute.String;
     institution_country: Attribute.String;
@@ -482,7 +480,6 @@ export interface ApiMuseumObjectMuseumObject extends Schema.CollectionType {
     >;
     place_name: Attribute.Text;
     place_name_normalized: Attribute.Text;
-    precise_place: Attribute.String;
     publishedAt: Attribute.DateTime;
     review_status: Attribute.Enumeration<['pending', 'verified', 'rejected']>;
     source_link: Attribute.Text;
