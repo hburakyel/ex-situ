@@ -28,8 +28,6 @@ import { track } from "@/lib/analytics"
 const SplitMap = dynamic(() => import("@/components/minimal/split-map"), { ssr: false })
 
 const PAGE_SIZE = 60
-// Collections added recently: a small blinking square in the strip's green beside their name.
-const NEW_COLLECTIONS = new Set(["Musée du Louvre"])
 const PRELOAD_TIMEOUT_MS = 8000
 const STALL_MS = 12000 // a tile whose image is still empty after this long moves to the ID row
 const FIRST_SCREEN = 8
@@ -244,7 +242,6 @@ function Section({ title, rows, active, onPick, nested, nestedActive, onNested }
           <li key={r.name} ref={active === r.name ? activeRow : undefined}>
             <button type="button" className={active === r.name ? "on" : undefined} onClick={() => onPick(r.name)}>
               {r.label ?? r.name} <span>{r.count.toLocaleString("en-US")}</span>
-              {NEW_COLLECTIONS.has(r.name) && <i className="fd-new" title="New collection"><span className="fd-sr">New collection</span></i>}
             </button>
             {/* The chosen place opens its sites underneath, indented. */}
             {active === r.name && nested && nested.length > 0 && onNested && (

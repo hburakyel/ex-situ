@@ -858,14 +858,6 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd .fd-doc p a, .fd .fd-doc li a { display: inline; min-height: 0; line-height: inherit; padding: 6px 0; }
 }
 
-/* A new collection: a small square in the strip's green at the right of its row, blinking slowly. */
-.fd .fd-sec li button { position: relative; }
-.fd .fd-new { position: absolute; right: 0; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; background: #249a44; animation: fd-blink 1.6s steps(1, end) infinite; }
-.fd .fd-sec li button:has(.fd-new) { width: 100%; text-align: left; padding-right: 16px; box-sizing: border-box; }
-.fd .fd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@keyframes fd-blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .fd .fd-new { animation: none; } }
-
 /* ── Phone tab bar (2026-12-11): fixed like an app's tab bar, hides on scroll down, returns on scroll up; Search has no
    Close (its tab closes it); the page links sit in a row laid out like the tab bar; the search box
    uses 16px type so iOS doesn't zoom in. ── */
