@@ -159,11 +159,14 @@ function Tile({ item, onBroken, selected, onSelect, mapOpen, onDrill }: { item: 
       aria-current={selected ? "true" : undefined}
       onClick={(e) => {
         // Map closed: a click goes one level down (country, then site); at the lowest level it opens the museum's page.
-        // Map open: the first click shows where it comes from, a second one opens the museum's page.
+        // Map open: on a phone the first click shows where it comes from and a second one opens the museum's page; on a desktop one click does both.
         // A modified click always opens the museum's page.
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
         if (!mapOpen) { if (onDrill(item.object)) e.preventDefault(); return }
-        if (selected || !objectPosition(item.object)) return
+        if (!objectPosition(item.object)) return
+        // Desktop: one click does both, the map flies to the origin and the museum's page opens in its tab.
+        if (window.matchMedia("(min-width: 900px)").matches) { onSelect(item.object); return }
+        if (selected) return
         e.preventDefault()
         onSelect(item.object)
       }}
