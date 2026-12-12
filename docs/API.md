@@ -62,10 +62,12 @@ Place autocomplete. Params: `q`, `limit`. Returns `data: [{place_name, country_e
 
 ### `GET /museum-objects/search`
 Objects by inventory number (exact, normalized like `by-inventory`, or as a prefix) or by words in the
-place/museum fields; every word must match. Unlocated objects are included. Titles are not searched.
+place/museum fields or the record's title; every word must match. Unlocated objects are included. Titles
+are searched but never returned.
 Params: `q` (min 2 chars), `limit` (max 20). Returns `data: [{id, inventory_number, institution_name,
 institution_place, place_name, city_en, country_en, img_url, source_link, object_date, acquisition_year,
-located, match}]` (`match`: `inventory_number` or `text`). Indexed by migration 017.
+located, match}]` (`match`: `inventory_number`, `title` or `text`). Indexed by migration 017 and, for titles,
+`idx_museum_objects_title_trgm` (`backend/src/index.js`).
 
 ### `GET /museum-objects/lookup`
 Objects at a named place. Params: `place_name` (required), `institution`.

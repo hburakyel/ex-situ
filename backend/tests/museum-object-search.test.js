@@ -85,8 +85,15 @@ test('every word must appear; LIKE wildcards in the query are literal', async ()
   const { query, bindings } = calls[0];
   assert.equal(bindings.w0, '%herat%');
   assert.equal(bindings.w1, '%50\\%\\_x%');
-  assert.match(query, /LIKE :w0 AND .* LIKE :w1/s);
-  assert.doesNotMatch(query, /title/, 'titles are not public and are not searched');
+  assert.match(query, /LIKE :w0\) AND .* LIKE :w1/s);
+});
+
+test('titles are searched, and a title hit is marked without returning the title', async () => {
+  const { service, calls } = makeService([{ ...METROW, match_rank: 2 }]);
+  const [hit] = await service.searchObjects('buddha');
+  assert.match(calls[0].query, /OR lower\(coalesce\(title, ''\)\) LIKE :w0/);
+  assert.equal(hit.match, 'title');
+  assert.equal('title' in hit, false);
 });
 
 test('limit is clamped to 1..20', async () => {
@@ -109,7 +116,7 @@ test('rows come back with the public date and whether they are on the map', asyn
 });
 
 test("a record with no city or country shows its own place text, not 'Unknown'", async () => {
-  const { service } = makeService([{ ...METROW, place_display: 'Unknown', place_name: 'Spain or North Africa', match_rank: 2 }]);
+  const { service } = makeService([{ ...METROW, place_display: 'Unknown', place_name: 'Spain or North Africa', match_rank: 3 }]);
   const [hit] = await service.searchObjects('spain');
   assert.equal(hit.place_name, 'Spain or North Africa');
   assert.equal(hit.match, 'text');

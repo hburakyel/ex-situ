@@ -31,6 +31,8 @@ function normalizeInventoryNumber(value) {
 // The text searchObjects matches words against. Migration 017 indexes this exact
 // expression (pg_trgm); change both together or the index stops being used.
 const OBJECT_SEARCH_TEXT = `lower(coalesce(inventory_number, '') || ' ' || coalesce(place_name, '') || ' ' || coalesce(place_name_normalized, '') || ' ' || coalesce(city_en, '') || ' ' || coalesce(country_en, '') || ' ' || coalesce(historical_name, '') || ' ' || coalesce(precise_place, '') || ' ' || coalesce(institution_name, ''))`;
+// Titles, matched by searchObjects only; src/index.js indexes this expression.
+const OBJECT_TITLE_TEXT = `lower(coalesce(title, ''))`;
 
 // One object per inventory number and institution, so duplicate rows show once;
 // rows without an inventory number stay apart. COLLATE "C" sorts the DISTINCT ON
@@ -2035,8 +2037,8 @@ module.exports = createCoreService('api::museum-object.museum-object', ({ strapi
    * Object search for the search palette and the MCP search_objects tool.
    * Matches the inventory number (exact, normalized as in migration 011, or as a
    * prefix) and the record's place fields; every word of the query must appear.
-   * Titles are not searched: they are not part of the public API
-   * (strip-object-titles.js), and a hit on a hidden field would read as a false match.
+   * Titles are searched but never returned: they are not part of the public API
+   * (strip-object-titles.js). A hit that needed the title is marked `match: 'title'`.
    *
    * Unlocated objects are found too: search is how a reader reaches a record
    * that has no point on the map.
@@ -2055,9 +2057,14 @@ module.exports = createCoreService('api::museum-object.museum-object', ({ strapi
     const words = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
 
     const bindings = { invExact, invPrefix, limit: safeLimit };
+    // Titles only when a word is long enough for the trigram index on them.
+    const inTitle = words.some((w) => w.length >= 3);
+    const placeClauses = [];
     const wordClauses = words.map((w, i) => {
       bindings[`w${i}`] = `%${escapeLike(w)}%`;
-      return `${OBJECT_SEARCH_TEXT} LIKE :w${i}`;
+      const place = `${OBJECT_SEARCH_TEXT} LIKE :w${i}`;
+      placeClauses.push(place);
+      return inTitle ? `(${place} OR ${OBJECT_TITLE_TEXT} LIKE :w${i})` : place;
     });
 
     const result = await db.raw(`
@@ -2071,7 +2078,8 @@ module.exports = createCoreService('api::museum-object.museum-object', ({ strapi
              CASE
                WHEN inventory_number_normalized = :invExact THEN 0
                WHEN lower(inventory_number) LIKE :invPrefix THEN 1
-               ELSE 2
+               WHEN NOT (${placeClauses.join(' AND ')}) THEN 2
+               ELSE 3
              END AS match_rank
       FROM museum_objects
       WHERE published_at IS NOT NULL
@@ -2103,7 +2111,7 @@ module.exports = createCoreService('api::museum-object.museum-object', ({ strapi
         object_date: object_date || null,
         acquisition_year,
         located: r.has_origin_points === true || (lat !== null && lat !== undefined && lng !== null && lng !== undefined),
-        match: r.match_rank < 2 ? 'inventory_number' : 'text',
+        match: r.match_rank < 2 ? 'inventory_number' : r.match_rank === 2 ? 'title' : 'text',
       };
     });
   },

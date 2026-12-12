@@ -29,6 +29,14 @@ const VA_DEDUPE_INDEX_SQL = `
       WHERE ((institution_name)::text = 'Victoria and Albert Museum'::text AND inventory_number IS NOT NULL);
 `;
 
+// Title search (searchObjects): trigram index on the same expression as OBJECT_TITLE_TEXT.
+// Built here, not in a migration: a migration start would rebuild the map views. On a large
+// database create it beforehand with CONCURRENTLY, and this does nothing.
+const TITLE_SEARCH_INDEX_SQL = `
+  CREATE INDEX IF NOT EXISTS idx_museum_objects_title_trgm
+      ON public.museum_objects USING gin (lower(coalesce(title, '')) gin_trgm_ops);
+`;
+
 const RESTORE_DEPENDENCIES_SQL = `
   -- Ensure columns exist
   ALTER TABLE public.museum_objects ADD COLUMN IF NOT EXISTS manual_latitude double precision;
@@ -74,6 +82,12 @@ module.exports = {
         await db.raw(VA_DEDUPE_INDEX_SQL);
       } catch (err) {
         strapi.log.warn(`[bootstrap] V&A dedupe index not restored: ${err.message}`);
+      }
+
+      try {
+        await db.raw(TITLE_SEARCH_INDEX_SQL);
+      } catch (err) {
+        strapi.log.warn(`[bootstrap] title search index not created: ${err.message}`);
       }
 
       // 2. Ensure materialized views
