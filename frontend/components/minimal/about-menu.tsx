@@ -39,8 +39,6 @@ export function AboutMenu() {
           <div className="fd-about-col">
             <p className="fd-about-h">Data</p>
             <Link href="/developers" onClick={close}>API</Link>
-            <Link href="/methodology#linked-art" onClick={close}>Linked Art</Link>
-            <Link href="/developers#linked-places" onClick={close}>Linked Places</Link>
             <a href={GITHUB} target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
           <div className="fd-about-col">
