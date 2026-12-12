@@ -24,7 +24,7 @@ This document tracks indexed collections, planned integrations, and contribution
 | 10 | Rijksmuseum | Amsterdam | 54,719 | OAI-PMH (EDM, open data) | ✅ Live |
 | 11 | The Walters Art Museum | Baltimore | 9,329 | Open data (CC0), Wikimedia Commons | ✅ Live |
 | 12 | Weltmuseum Wien | Vienna | 50,288 | Online collection pages (sitemap) | ✅ Live |
-| 13 | Musée du Louvre | Paris | 250,863 | Public collection pages (collections.louvre.fr) | ✅ Live |
+| 13 | Musée du Louvre | Paris | 250,863 | Public collection pages (collections.louvre.fr), robots.txt respected | ✅ Live |
 
 Weltmuseum Wien (October 2026): the origin is the object page's "Geography", the place of production;
 objects it places in Europe are left out (458, with the Canary Islands and Ceuta). 45,705 records are
