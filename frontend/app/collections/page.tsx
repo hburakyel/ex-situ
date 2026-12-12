@@ -29,21 +29,22 @@ async function loadInstitutions(): Promise<{ totals: { total: number; located: n
   }
 }
 
-// What we know about the twelve collections read directly from the institution.
+// What we know about the collections read directly from the institution (not through Europeana).
 // Licence: what the institution states for what it publishes. Check the source link of a record.
 const DIRECT: Record<string, { how: string; licence: string }> = {
-  "Ethnologisches Museum": { how: "SMB API", licence: "Images CC BY-NC-SA" },
+  "Ethnologisches Museum": { how: "SMB API (search.smb.museum)", licence: "Images CC BY-NC-SA" },
   "Rijksmuseum": { how: "OAI-PMH", licence: "Open data" },
   "Weltmuseum Wien": { how: "Public pages", licence: "Images CC BY-NC-SA 4.0, © KHM" },
   "Art Institute of Chicago": { how: "Public API", licence: "CC0 where marked public domain" },
   "The Metropolitan Museum of Art": { how: "Open Access API", licence: "CC0" },
   "Victoria and Albert Museum": { how: "Public API", licence: "Images © V&A" },
-  "Museum für Islamische Kunst": { how: "SMB API", licence: "Images CC BY-NC-SA" },
+  "Museum für Islamische Kunst": { how: "museum-digital (SMB)", licence: "Images CC BY-NC-SA" },
   "The Walters Art Museum": { how: "Open data, Commons", licence: "CC0" },
-  "Ägyptisches Museum und Papyrussammlung": { how: "SMB API", licence: "Images CC BY-NC-SA" },
-  "Antikensammlung": { how: "SMB API", licence: "Images CC BY-NC-SA" },
-  "Museum für Asiatische Kunst": { how: "SMB API", licence: "Images CC BY-NC-SA" },
-  "Vorderasiatisches Museum": { how: "SMB API", licence: "Images CC BY-NC-SA" },
+  "Ägyptisches Museum und Papyrussammlung": { how: "museum-digital (SMB)", licence: "Images CC BY-NC-SA" },
+  "Antikensammlung": { how: "museum-digital (SMB)", licence: "Images CC BY-NC-SA" },
+  "Museum für Asiatische Kunst": { how: "museum-digital (SMB)", licence: "Images CC BY-NC-SA" },
+  "Vorderasiatisches Museum": { how: "museum-digital (SMB)", licence: "Images CC BY-NC-SA" },
+  "Musée du Louvre": { how: "Public pages", licence: "Images © Musée du Louvre" },
 }
 
 const fmt = (n: number) => n.toLocaleString("en-US")

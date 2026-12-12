@@ -2,7 +2,7 @@
 
 Current (28 October 2026, from the public API): **360,326 artifacts on the map · 63 collections · 206 territories**
 
-400,820 records are indexed. The others have no located origin in their institution's record yet, have a point but no territory that can be assigned without guessing (regions such as Polynesia, or a place name that does not match its point), or are parts of one object that share an inventory number and are counted once. 12 collections are indexed directly, 51 via Europeana.
+400,820 records are indexed. The others have no located origin in their institution's record yet, have a point but no territory that can be assigned without guessing (regions such as Polynesia, or a place name that does not match its point), or are parts of one object that share an inventory number and are counted once. 13 collections are indexed directly; the others via Europeana.
 
 This document tracks indexed collections, planned integrations, and contribution priorities.
 
@@ -15,15 +15,16 @@ This document tracks indexed collections, planned integrations, and contribution
 | 1 | Ethnologisches Museum | Berlin | 99,365 | SMB API, search.smb.museum | ✅ Live |
 | 2 | Victoria and Albert Museum | London | 21,497 | REST API | ✅ Live |
 | 3 | The Metropolitan Museum of Art | New York | 19,587 | REST API (CC0) | ✅ Live |
-| 4 | Ägyptisches Museum und Papyrussammlung | Berlin | 6,328 | SMB API | ✅ Live |
-| 5 | Museum für Islamische Kunst | Berlin | 12,409 | SMB API | ✅ Live |
-| 6 | Antikensammlung | Berlin | 5,613 | SMB API | ✅ Live |
-| 7 | Museum für Asiatische Kunst | Berlin | 2,693 | SMB API | ✅ Live |
-| 8 | Vorderasiatisches Museum | Berlin | 1,061 | SMB API | ✅ Live |
+| 4 | Ägyptisches Museum und Papyrussammlung | Berlin | 6,328 | museum-digital (SMB) | ✅ Live |
+| 5 | Museum für Islamische Kunst | Berlin | 12,409 | museum-digital (SMB) | ✅ Live |
+| 6 | Antikensammlung | Berlin | 5,613 | museum-digital (SMB) | ✅ Live |
+| 7 | Museum für Asiatische Kunst | Berlin | 2,693 | museum-digital (SMB) | ✅ Live |
+| 8 | Vorderasiatisches Museum | Berlin | 1,061 | museum-digital (SMB) | ✅ Live |
 | 9 | Art Institute of Chicago | Chicago | 33,890 | REST API (CC0) | ✅ Live |
 | 10 | Rijksmuseum | Amsterdam | 54,719 | OAI-PMH (EDM, open data) | ✅ Live |
 | 11 | The Walters Art Museum | Baltimore | 9,329 | Open data (CC0), Wikimedia Commons | ✅ Live |
 | 12 | Weltmuseum Wien | Vienna | 50,288 | Online collection pages (sitemap) | ✅ Live |
+| 13 | Musée du Louvre | Paris | 250,863 | Public collection pages (collections.louvre.fr) | ✅ Live |
 
 Weltmuseum Wien (October 2026): the origin is the object page's "Geography", the place of production;
 objects it places in Europe are left out (458, with the Canary Islands and Ceuta). 45,705 records are
