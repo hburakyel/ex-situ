@@ -26,12 +26,12 @@ export function MinimalShell({ left, right, children, split, full, count, dock, 
         <header>
           {/* The logo shows everything: a mix of all countries. */}
           <a href="/" className="fd-logo" aria-label="exsitu"><LogoLower /></a>
+          {dock && <div className="fd-dock">{dock}</div>}
         </header>
       </div>
       <div className="fd-colours" aria-hidden="true">{/* A fixed strip: equal slices of the colour scale, the same on every page. */COLOURS.map((c) => <i key={c} style={{ background: c, flexGrow: 1 }} />)}</div>
       {children}
       <div className="fd-bar" id="fd-menu" tabIndex={-1}>
-      {dock && <div className="fd-dock">{dock}</div>}
       {count && <p className="fd-foot"><span>{count}</span></p>}
       <nav className="fd-side" aria-label="Search">
         {left ?? <Link href="/?search=1">Search</Link>}
