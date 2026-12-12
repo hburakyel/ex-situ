@@ -67,11 +67,11 @@
 .fd .fd-grid[data-view="column"]::after { display: none; }
 .fd .fd-grid[data-view="column"] { display: block; }
 .fd .fd-grid[data-view="column"] .fd-tile { width: min(100%, var(--fd-nw, 100%)); margin: 0 auto; }
-.fd .fd-grid[data-view="grid"] { display: block; columns: 4; column-gap: 0; }
+.fd .fd-grid[data-view="grid"] { display: flex; flex-wrap: nowrap; align-items: flex-start; }
+.fd .fd-grid[data-view="grid"] .fd-gcol { flex: 1 1 0; min-width: 0; }
 .fd .fd-grid[data-view="grid"]::after { display: none; }
 .fd .fd-grid[data-view="grid"] .fd-tile { width: 100%; break-inside: avoid; }
 .fd .fd-grid[data-view="grid"] .fd-tile img { width: 100%; height: auto; }
-@media (max-width: 899px) { .fd .fd-grid[data-view="grid"] { columns: 2; } }
 
 /* Bottom left, fixed. */
 .fd .fd-links { position: fixed; bottom: 10px; right: 10px; align-items: flex-end; text-align: right; display: flex; flex-direction: column; font-size: 11px; line-height: 165%; z-index: 95; font-family: arial; background: var(--fd-bg); padding: 0 4px; margin: 0 -4px; }

@@ -742,6 +742,27 @@ export default function FeedClient({ country, site, institution, era, migration,
     if (m === "1" || m === "full") setMapOpen(true)
     if (m === "full") setMapFull(true)
   }, [])
+  // Grid view: columns are filled here, each picture into the shortest one. CSS multi-column
+  // balancing left half of the columns empty in Safari.
+  const [gridCols, setGridCols] = useState(4)
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 900px)")
+    const set = () => setGridCols(mq.matches ? 4 : 2)
+    set()
+    mq.addEventListener("change", set)
+    return () => mq.removeEventListener("change", set)
+  }, [])
+  const gridColumns = useMemo(() => {
+    const cols: Item[][] = Array.from({ length: gridCols }, () => [])
+    const heights = new Array(gridCols).fill(0)
+    for (const it of withImage) {
+      let k = 0
+      for (let i = 1; i < gridCols; i++) if (heights[i] < heights[k] - 1e-6) k = i
+      cols[k].push(it)
+      heights[k] += 1 / (it.ratio || 1)
+    }
+    return cols
+  }, [withImage, gridCols])
   const [picked, setPicked] = useState<MuseumObject | null>(null)
   const [focus, setFocus] = useState<{ lng: number; lat: number; key: number } | null>(null)
   const pickObject = (o: MuseumObject) => {
@@ -985,7 +1006,9 @@ export default function FeedClient({ country, site, institution, era, migration,
         <ListView items={items} sentinel={sentinel} onDrill={drillInto} />
       ) : (
         <main className="fd-grid" data-view={view === "group" ? "rows" : view}>
-          {withImage.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} onDrill={drillInto} />)}
+          {view === "grid"
+            ? gridColumns.map((col, i) => <div key={i} className="fd-gcol">{col.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} onDrill={drillInto} />)}</div>)
+            : withImage.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} onDrill={drillInto} />)}
         </main>
       )}
       {!grouped && view !== "list" && <div ref={sentinel} aria-hidden="true" />}
