@@ -31,27 +31,27 @@ async function loadInstitutions(): Promise<{ totals: { total: number; located: n
 
 // What we know about the collections read directly from the institution (not through an aggregator).
 // Licence: what the institution states for what it publishes. Check the source link of a record.
-const DIRECT: Record<string, { how: string; licence: string }> = {
-  "Ethnologisches Museum": { how: "SMB API, museum-digital", licence: "Images CC BY-NC-SA" },
-  "Rijksmuseum": { how: "OAI-PMH", licence: "Open data" },
-  "Weltmuseum Wien": { how: "Public pages", licence: "Images CC BY-NC-SA 4.0, © KHM" },
-  "Art Institute of Chicago": { how: "Public API", licence: "CC0 where marked public domain" },
-  "The Metropolitan Museum of Art": { how: "Open Access API", licence: "CC0" },
-  "Victoria and Albert Museum": { how: "Public API", licence: "Images © V&A" },
-  "Museum für Islamische Kunst": { how: "SMB API, museum-digital", licence: "Images CC BY-NC-SA" },
-  "The Walters Art Museum": { how: "Open data, Commons", licence: "CC0" },
-  "Ägyptisches Museum und Papyrussammlung": { how: "SMB API, museum-digital", licence: "Images CC BY-NC-SA" },
-  "Antikensammlung": { how: "SMB API, museum-digital", licence: "Images CC BY-NC-SA" },
-  "Museum für Asiatische Kunst": { how: "SMB API, museum-digital", licence: "Images CC BY-NC-SA" },
-  "Vorderasiatisches Museum": { how: "SMB API, museum-digital", licence: "Images CC BY-NC-SA" },
-  "Musée du Louvre": { how: "Public pages", licence: "Images © Musée du Louvre" },
+const DIRECT: Record<string, { licence: string }> = {
+  "Ethnologisches Museum": { licence: "Images CC BY-NC-SA" },
+  "Rijksmuseum": { licence: "Open data" },
+  "Weltmuseum Wien": { licence: "Images CC BY-NC-SA 4.0, © KHM" },
+  "Art Institute of Chicago": { licence: "CC0 where marked public domain" },
+  "The Metropolitan Museum of Art": { licence: "CC0" },
+  "Victoria and Albert Museum": { licence: "Images © V&A" },
+  "Museum für Islamische Kunst": { licence: "Images CC BY-NC-SA" },
+  "The Walters Art Museum": { licence: "CC0" },
+  "Ägyptisches Museum und Papyrussammlung": { licence: "Images CC BY-NC-SA" },
+  "Antikensammlung": { licence: "Images CC BY-NC-SA" },
+  "Museum für Asiatische Kunst": { licence: "Images CC BY-NC-SA" },
+  "Vorderasiatisches Museum": { licence: "Images CC BY-NC-SA" },
+  "Musée du Louvre": { licence: "Images © Musée du Louvre" },
 }
 
 // Where the records link to: the institution's own site, as seen in the source links of its records.
-// Identifier resolvers (id.smb.museum, purl.…) are shown by the public site they lead to.
-const SOURCE_SITE: Record<string, string | string[]> = {
+// Identifier resolvers (id.smb.museum, purl.…) are shown by the public site they lead to; the Berlin museums share smb.museum.
+const SOURCE_SITE: Record<string, string> = {
   "Musée du Louvre": "collections.louvre.fr",
-  "Ethnologisches Museum": ["search.smb.museum", "smb.museum-digital.de"],
+  "Ethnologisches Museum": "smb.museum",
   "Rijksmuseum": "www.rijksmuseum.nl",
   "Weltmuseum Wien": "www.weltmuseumwien.at",
   "Art Institute of Chicago": "www.artic.edu",
@@ -59,15 +59,15 @@ const SOURCE_SITE: Record<string, string | string[]> = {
   "The Metropolitan Museum of Art": "www.metmuseum.org",
   "Victoria and Albert Museum": "collections.vam.ac.uk",
   "Museum of Far Eastern Antiquities": "collections.smvk.se",
-  "Museum für Islamische Kunst": ["search.smb.museum", "smb.museum-digital.de"],
+  "Museum für Islamische Kunst": "smb.museum",
   "The Museum of Mediterranean and Near Eastern Antiquities": "collections.smvk.se",
   "The Walters Art Museum": "art.thewalters.org",
   "Museum of World Culture": "collections.smvk.se",
   "Dresden State Art Collections. Porcelain collection": "skd-online-collection.skd.museum",
-  "Ägyptisches Museum und Papyrussammlung": ["search.smb.museum", "smb.museum-digital.de"],
-  "Antikensammlung": ["search.smb.museum", "smb.museum-digital.de"],
-  "Museum für Asiatische Kunst": ["search.smb.museum", "smb.museum-digital.de"],
-  "Vorderasiatisches Museum": ["search.smb.museum", "smb.museum-digital.de"],
+  "Ägyptisches Museum und Papyrussammlung": "smb.museum",
+  "Antikensammlung": "smb.museum",
+  "Museum für Asiatische Kunst": "smb.museum",
+  "Vorderasiatisches Museum": "smb.museum",
   "Chester Beatty": "viewer.cbl.ie",
   "Museum of Gothenburg": "samlingar.goteborgsstadsmuseum.se",
   "East Asian Collections in Slovenia": "vazcollections.si",
@@ -151,7 +151,7 @@ export default async function CollectionsPage() {
             <div className="scroll">
               <table className="table stack">
                 <thead>
-                  <tr><th>Institution</th><th className="num">Artifacts</th><th className="num">Located</th><th>Source</th><th>Licence</th></tr>
+                  <tr><th>Institution</th><th className="num">Artifacts</th><th className="num">Located</th><th>Route</th><th>Source</th><th>Licence</th></tr>
                 </thead>
                 <tbody>
                   {all.map((i) => (
@@ -159,7 +159,8 @@ export default async function CollectionsPage() {
                       <td><InstLink name={i.name} />{i.place ? <div className="side">{i.place}</div> : null}</td>
                       <td className="num" data-label="Artifacts">{fmt(i.totalObjects)}</td>
                       <td className="num" data-label="Located">{pct(i.geocodedCount, i.totalObjects)}</td>
-                      <td data-label="Source">{DIRECT[i.name] ? DIRECT[i.name].how : "Aggregator"}{[SOURCE_SITE[i.name] ?? []].flat().map((host) => <span key={host}> · <a href={`https://${host}`} target="_blank" rel="noopener noreferrer">{host}</a></span>)}</td>
+                      <td data-label="Route">{DIRECT[i.name] ? "Direct" : "Aggregator"}</td>
+                      <td data-label="Source">{SOURCE_SITE[i.name] ? <a href={`https://${SOURCE_SITE[i.name]}`} target="_blank" rel="noopener noreferrer">{SOURCE_SITE[i.name]}</a> : null}</td>
                       <td data-label="Licence">{DIRECT[i.name] ? DIRECT[i.name].licence : "As credited on each record"}</td>
                     </tr>
                   ))}
@@ -167,7 +168,7 @@ export default async function CollectionsPage() {
               </table>
             </div>
             <p className="side" style={{ marginTop: 14 }}>
-              SMB is Staatliche Museen zu Berlin. Weltmuseum Wien publishes public collection pages, not an open data set. Counts show what Ex Situ has indexed, not an institution&rsquo;s full holdings. Licences are those the institutions state for what they publish. Check the source link of a record for its own terms.
+              Aggregator rows come through Europeana. The Berlin museums (SMB, Staatliche Museen zu Berlin) come through the SMB API and museum-digital. If you reuse these records, credit the holding institution and the route. Weltmuseum Wien publishes public collection pages, not an open data set. Counts show what Ex Situ has indexed, not an institution&rsquo;s full holdings. Licences are those the institutions state for what they publish. Check the source link of a record for its own terms.
               {viaEuropeana.length > 0 && (
                 <> An aggregated record is indexed when the institution&rsquo;s own record places the origin outside Europe, when the origin and the institution&rsquo;s location can both be mapped, and when the image loads on Ex Situ. Natural-history providers and artifacts held in their country of origin are left out.</>
               )}
