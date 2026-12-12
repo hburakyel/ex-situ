@@ -29,7 +29,7 @@ async function loadInstitutions(): Promise<{ totals: { total: number; located: n
   }
 }
 
-// What we know about the collections read directly from the institution (not through Europeana).
+// What we know about the collections read directly from the institution (not through an aggregator).
 // Licence: what the institution states for what it publishes. Check the source link of a record.
 const DIRECT: Record<string, { how: string; licence: string }> = {
   "Ethnologisches Museum": { how: "SMB API (search.smb.museum)", licence: "Images CC BY-NC-SA" },
@@ -74,7 +74,7 @@ export default async function CollectionsPage() {
             <p>The counts are not available right now. Please try again in a moment.</p>
           )}
           <p>
-            {direct ? `${direct} collections` : "Some collections"} are read directly from the institution: its API, its open data or its public collection pages. The others are reached through Europeana, which is the access route, not a collection. Each record is credited to its holding institution and links to that institution&rsquo;s own page.
+            {direct ? `${direct} collections` : "Some collections"} are read directly from the institution: its API, its open data or its public collection pages. The others come through an aggregator (Europeana), which is the access route, not a collection. Each record is credited to its holding institution and links to that institution&rsquo;s own page.
           </p>
         </section>
 
@@ -91,8 +91,8 @@ export default async function CollectionsPage() {
                       <td><InstLink name={i.name} />{i.place ? <div className="side">{i.place}</div> : null}</td>
                       <td className="num" data-label="Artifacts">{fmt(i.totalObjects)}</td>
                       <td className="num" data-label="Located">{pct(i.geocodedCount, i.totalObjects)}</td>
-                      <td data-label="Source">{DIRECT[i.name] ? DIRECT[i.name].how : "Europeana"}</td>
-                      <td data-label="Licence">{DIRECT[i.name] ? DIRECT[i.name].licence : "As credited by Europeana"}</td>
+                      <td data-label="Source">{DIRECT[i.name] ? DIRECT[i.name].how : "Aggregator"}</td>
+                      <td data-label="Licence">{DIRECT[i.name] ? DIRECT[i.name].licence : "As credited on each record"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -101,7 +101,7 @@ export default async function CollectionsPage() {
             <p className="side" style={{ marginTop: 14 }}>
               SMB is Staatliche Museen zu Berlin. Weltmuseum Wien publishes public collection pages, not an open data set. Counts show what Ex Situ has indexed, not an institution&rsquo;s full holdings. Licences are those the institutions state for what they publish. Check the source link of a record for its own terms.
               {viaEuropeana.length > 0 && (
-                <> A Europeana record is indexed when the institution&rsquo;s own record places the origin outside Europe, when the origin and the institution&rsquo;s location can both be mapped, and when the image loads on Ex Situ. Natural-history providers and artifacts held in their country of origin are left out.</>
+                <> An aggregated record is indexed when the institution&rsquo;s own record places the origin outside Europe, when the origin and the institution&rsquo;s location can both be mapped, and when the image loads on Ex Situ. Natural-history providers and artifacts held in their country of origin are left out.</>
               )}
             </p>
           </section>
