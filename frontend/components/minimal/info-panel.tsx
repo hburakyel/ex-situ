@@ -1,9 +1,10 @@
 "use client"
 
 import Link from "next/link"
-import { ChevronLeft, ChevronRight } from "lucide-react"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import { LogoLower } from "./logo"
+import { RecordBody } from "./record"
+import { arcOf } from "@/lib/record-arc"
 import { ERA_BUCKETS } from "@/lib/era-buckets"
 import { imageCreditLine } from "@/lib/image-rights"
 import { LARGE_WIDTH, resolveImageSrc } from "@/lib/image-src"
@@ -37,15 +38,7 @@ export function InfoPanel({ object, photo, mapOpen, onClose, onPrev, onNext }: {
   const keys = useRef({ onClose, onPrev, onNext })
   keys.current = { onClose, onPrev, onNext }
   const touch = useRef<[number, number] | null>(null)
-  const [shared, setShared] = useState("")
-  useEffect(() => { setShared(""); box.current?.scrollTo(0, 0) }, [object.id])
-  const share = async () => {
-    const url = `${window.location.origin}/object/${object.id}`
-    try {
-      if (navigator.share) await navigator.share({ title: object.attributes.inventory_number ?? "exsitu", url })
-      else { await navigator.clipboard.writeText(url); setShared("Link copied") }
-    } catch { /* the share sheet was closed */ }
-  }
+  useEffect(() => { box.current?.scrollTo(0, 0) }, [object.id])
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
     box.current?.focus()
@@ -92,22 +85,16 @@ export function InfoPanel({ object, photo, mapOpen, onClose, onPrev, onNext }: {
         // A clear sideways swipe steps through the pictures; anything else is scrolling.
         if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) (dx < 0 ? onNext : onPrev)?.()
       }}>
-      <div className="fd-info-sheet">
+      <div className="fd-info-sheet fd-rec">
         <a href="/" className="fd-info-logo" aria-label="exsitu"><LogoLower /></a>
-        <div className="fd-info-bar">
-          <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Previous"><ChevronLeft size={22} strokeWidth={1.5} aria-hidden="true" /></button>
-          <button type="button" onClick={onNext} disabled={!onNext} aria-label="Next"><ChevronRight size={22} strokeWidth={1.5} aria-hidden="true" /></button>
-          <button type="button" onClick={share}>Share</button>
-          <span role="status" className="fd-muted">{shared}</span>
+        {/* Words like the site's menu, always in the same place: top left, on a phone along the foot. */}
+        <nav className="fd-info-bar" aria-label="Record">
           <button type="button" className="fd-info-close" onClick={onClose}>Close</button>
-        </div>
-        {image && (source ? <a className="fd-info-image" href={source} target="_blank" rel="noopener noreferrer">{image}</a> : <span className="fd-info-image">{image}</span>)}
-        <table className="fd-facts">
-          <tbody>
-            {rows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>)}
-          </tbody>
-        </table>
-      </div>
+          <button type="button" onClick={onPrev} disabled={!onPrev}>Previous</button>
+          <button type="button" onClick={onNext} disabled={!onNext}>Next</button>
+        </nav>
+        <RecordBody id={object.id} onNavigate={onClose} links={{ country, site: ownSite, institution: a.institution_name, year: a.acquisition_year }} title={a.inventory_number ?? "Artifact"} source={source} image={image} rows={rows}
+          from={[ownSite, country].filter(Boolean).join(", ") || site || "Place not recorded"} institution={a.institution_name} arc={arcOf(a)} />      </div>
     </div>
   )
 }
