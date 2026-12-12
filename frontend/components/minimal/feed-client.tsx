@@ -1,5 +1,6 @@
 "use client"
 
+import { InfoPanel } from "./info-panel"
 import { inkFor, ratioFor, stripFor } from "./palette"
 import Link from "next/link"
 import type React from "react"
@@ -76,7 +77,7 @@ function cell(o: MuseumObject, col: (typeof LIST_COLUMNS)[number]) {
   if (typeof v === "number" && col.endsWith("itude")) return v.toFixed(4)
   return String(v)
 }
-function ListView({ items, sentinel }: { items: Item[]; sentinel: React.RefObject<HTMLDivElement | null> }) {
+function ListView({ items, sentinel, onInfo }: { items: Item[]; sentinel: React.RefObject<HTMLDivElement | null>; onInfo: (o: MuseumObject, photo: string | null) => void }) {
   return (
     <div className="fd-listwrap" tabIndex={0} role="region" aria-label="Database table, scrolls in both directions">
       <table className="fd-list">
@@ -86,7 +87,7 @@ function ListView({ items, sentinel }: { items: Item[]; sentinel: React.RefObjec
             <tr key={o.id}>
               <td className="fd-thumb">
                 {photo && (
-                  <a href={o.attributes.source_link ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={o.attributes.inventory_number ?? "Artifact"}>
+                  <a href={o.attributes.source_link ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={o.attributes.inventory_number ?? "Artifact"} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onInfo(o, photo) }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={resolveImageSrc(photo, 160)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = "hidden" }} />
                   </a>
@@ -108,7 +109,7 @@ function ListView({ items, sentinel }: { items: Item[]; sentinel: React.RefObjec
   )
 }
 
-function Tile({ item, onBroken, selected, onSelect, mapOpen }: { item: Item; onBroken: (id: MuseumObject["id"]) => void; mapOpen: boolean; selected: boolean; onSelect: (o: MuseumObject) => void }) {
+function Tile({ item, onBroken, selected, onSelect, mapOpen, onInfo }: { item: Item; onBroken: (id: MuseumObject["id"]) => void; mapOpen: boolean; onInfo: (o: MuseumObject, photo: string | null) => void; selected: boolean; onSelect: (o: MuseumObject) => void }) {
   const a = item.object.attributes
   const label = [a.title || a.inventory_number, a.institution_name].filter(Boolean).join(", ")
   const r = item.ratio ?? 1
@@ -158,13 +159,13 @@ function Tile({ item, onBroken, selected, onSelect, mapOpen }: { item: Item; onB
       aria-label={label}
       aria-current={selected ? "true" : undefined}
       onClick={(e) => {
-        // Map closed: a click opens the museum's page.
-        // Map open: the first click shows where it comes from, a second one opens the museum's page.
+        // Map closed: a click opens the record.
+        // Map open: the first click shows where it comes from, a second one opens the record.
         // A modified click always opens the museum's page.
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
-        if (!mapOpen || selected || !objectPosition(item.object)) return
         e.preventDefault()
-        onSelect(item.object)
+        if (!mapOpen || selected || !objectPosition(item.object)) onInfo(item.object, item.photo)
+        else onSelect(item.object)
       }}
     >{inner}</a>
   ) : mapOpen && objectPosition(item.object) ? (
@@ -742,6 +743,9 @@ export default function FeedClient({ country, site, institution, era, migration,
     }
     return cols
   }, [withImage, gridCols])
+  const [info, setInfo] = useState<{ object: MuseumObject; photo: string | null } | null>(null)
+  const openInfo = useCallback((object: MuseumObject, photo: string | null) => setInfo({ object, photo }), [])
+  useEffect(() => setInfo(null), [country, site, institution, era, migration, view])
   const [picked, setPicked] = useState<MuseumObject | null>(null)
   const [focus, setFocus] = useState<{ lng: number; lat: number; key: number } | null>(null)
   const pickObject = (o: MuseumObject) => {
@@ -971,7 +975,7 @@ export default function FeedClient({ country, site, institution, era, migration,
   )
 
   return (
-    <MinimalShell bar={barShares} left={left} right={right} count={total !== null ? `${total.toLocaleString("en-US")} artifacts` : undefined} split={mapOpen} full={mapOpen && mapFull} dock={docked && crumbs.length > 0 ? <nav className="fd-scope fd-scope-dock" aria-label="Where you are">{crumbs.map((c, i) => <span key={c.key}>{i > 0 && <i>/</i>}{c.node}</span>)}</nav> : undefined}>
+    <MinimalShell bar={barShares} left={left} right={right} count={total !== null ? `${total.toLocaleString("en-US")} artifacts` : undefined} split={mapOpen} full={mapOpen && mapFull} dock={(docked || (mapOpen && mapFull && !desktop)) && crumbs.length > 0 ? <nav className="fd-scope fd-scope-dock" aria-label="Where you are">{crumbs.map((c, i) => <span key={c.key}>{i > 0 && <i>/</i>}{c.node}</span>)}</nav> : undefined}>
       <div ref={scopeWrap} className="fd-scopewrap">
         <nav className="fd-scope" aria-label="Where you are">
           {crumbs.map((c, i) => <span key={c.key}>{i > 0 && <i>/</i>}{c.node}</span>)}
@@ -980,24 +984,24 @@ export default function FeedClient({ country, site, institution, era, migration,
       {groupsLoading && !grouped ? (
         <div className="fd-loading" role="status" aria-label="Loading groups"><SpinnerMark size="2" /></div>
       ) : grouped ? (
-        <GroupCards groups={groupList} country={country} activeName={country ? site : null} onPick={country ? pickSite : pickPlace} mapOpen={mapOpen} />
+        <GroupCards groups={groupList} country={country} activeName={country ? site : null} onPick={country ? pickSite : pickPlace} mapOpen={mapOpen} onInfo={openInfo} />
       ) : view === "list" ? (
-        <ListView items={items} sentinel={sentinel} />
+        <ListView items={items} sentinel={sentinel} onInfo={openInfo} />
       ) : (
         <main className="fd-grid" data-view={view === "group" ? "rows" : view}>
           {view === "grid"
-            ? gridColumns.map((col, i) => <div key={i} className="fd-gcol">{col.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} />)}</div>)
-            : withImage.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} />)}
+            ? gridColumns.map((col, i) => <div key={i} className="fd-gcol">{col.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} onInfo={openInfo} />)}</div>)
+            : withImage.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} onInfo={openInfo} />)}
         </main>
       )}
       {!grouped && view !== "list" && <div ref={sentinel} aria-hidden="true" />}
       {!grouped && view !== "list" && noImage.length > 0 && (
-        <ul className={view === "grid" ? "fd-noimg fd-noimg-grid" : "fd-noimg"} aria-label="Artifacts without an image">
+        <ul className={view === "grid" ? "fd-noimg fd-noimg-grid" : view === "column" ? "fd-noimg fd-noimg-column" : "fd-noimg"} aria-label="Artifacts without an image">
           {noImage.map((it) => {
             const a = it.object.attributes
             const id = a.inventory_number || String(it.object.id)
             const bg = stripFor(id)
-            return <li key={it.object.id} style={{ background: bg, color: inkFor(bg), flexGrow: ratioFor(id), flexBasis: `calc(var(--fd-h) * 0.6 * ${ratioFor(id)})`, aspectRatio: String(ratioFor(id)) }}>{it.sought ? <a href={`/object/${it.object.id}`}>{id}</a> : a.source_link ? <a href={a.source_link} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{id}</a> : id}</li>
+            return <li key={it.object.id} style={{ background: bg, color: inkFor(bg), flexGrow: ratioFor(id), flexBasis: `calc(var(--fd-h) * 0.6 * ${ratioFor(id)})`, aspectRatio: String(ratioFor(id)) }}>{it.sought ? <a href={`/object/${it.object.id}`}>{id}</a> : a.source_link ? <a href={a.source_link} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); openInfo(it.object, null) }}>{id}</a> : id}</li>
           })}
         </ul>
       )}
@@ -1006,9 +1010,16 @@ export default function FeedClient({ country, site, institution, era, migration,
       )}
       {mapOpen && (
         <aside className="fd-map" aria-label="Map">
-          <SplitMap focus={focus} onHome={() => go({ place: null, site: null })} onViewport={setViewport} country={country} site={site ?? null} onPick={pickPlace} onPickSite={pickSite} full={mapFull} onFull={() => setMapFull((f) => !f)} onClose={() => { setMapOpen(false); setMapFull(false) }} />
+          <SplitMap focus={focus} onViewport={setViewport} country={country} site={site ?? null} onPick={pickPlace} onPickSite={pickSite} full={mapFull} onFull={() => setMapFull((f) => !f)} onClose={() => { setMapOpen(false); setMapFull(false) }} />
         </aside>
       )}
+      {info && (() => {
+        // Left and right step through what the feed holds, in its order.
+        const sequence = view === "list" ? items : [...withImage, ...noImage]
+        const at = sequence.findIndex((it) => it.object.id === info.object.id)
+        const step = (to: number) => (at >= 0 && sequence[to] ? () => openInfo(sequence[to].object, sequence[to].photo) : undefined)
+        return <InfoPanel object={info.object} photo={info.photo} mapOpen={mapOpen} onClose={() => setInfo(null)} onPrev={step(at - 1)} onNext={step(at + 1)} />
+      })()}
       {picked && (
         <div className="fd-pick" role="status">
           <span>{[picked.attributes.inventory_number, picked.attributes.place_name].filter(Boolean).join(" · ")}</span>

@@ -922,11 +922,11 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 .fd [id] { scroll-margin-top: 72px; }
 
 /* Phone: once the breadcrumb has scrolled away it sits small under the logo, and comes and goes
-   with the bottom menu. Only the words get a ground, so the pictures stay visible around them. */
+   with the bottom menu, with no ground of its own. It is there on the full map too. */
 @media (max-width: 899px) {
   .fd .fd-top header .fd-dock { display: flex; justify-content: center; margin-top: 2px; }
-  .fd .fd-dock .fd-scope { width: auto; margin: 0; padding: 0 8px; background: var(--fd-bg); pointer-events: auto; }
-  .fd.fd-nav-away .fd-dock { visibility: hidden; }
+  .fd .fd-dock .fd-scope { width: auto; margin: 0; padding: 0 8px; pointer-events: auto; }
+  .fd.fd-nav-away:not(.fd-full) .fd-dock { visibility: hidden; }
   /* On the text pages the logo keeps its ground, so it never prints over the words. */
   .fd:has(.fd-doc) .fd-top header { background: var(--fd-bg); }
   /* The share options span the whole screen, above the bottom menu. */
@@ -936,3 +936,49 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 
 /* Links inside running text are underlined, so they read as links. */
 .fd .fd-doc p a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Cards of artifacts without a picture follow the view they are in: one below the other in the
+   feed, the same columns and width as the pictures in the grid. */
+.fd .fd-noimg.fd-noimg-column { display: block; }
+.fd .fd-noimg.fd-noimg-column li { width: 100%; max-width: 640px; margin: 0 auto; }
+@media (max-width: 899px) {
+  .fd > .fd-noimg.fd-noimg-column, .fd > .fd-noimg.fd-noimg-grid { width: 100%; max-width: none; margin-left: 0; margin-right: 0; box-sizing: border-box; }
+}
+
+/* The record a picture opens: over the page, the picture first, then the ruled table. */
+.fd .fd-info { position: fixed; inset: 0; z-index: 1100; overflow-y: auto; overscroll-behavior: contain; background: rgba(0, 0, 0, .5); }
+.fd .fd-info-sheet { box-sizing: border-box; width: min(720px, 100%); min-height: 100%; margin: 0 auto; padding: 10px 16px 32px; background: var(--fd-bg); }
+.fd .fd-info-image { display: flex; justify-content: center; margin: 0 0 16px; }
+.fd .fd-info-image img { max-width: 100%; max-height: 70vh; width: auto; height: auto; }
+.fd .fd-info .fd-facts { font-size: 13px; line-height: 165%; }
+.fd .fd-info .fd-facts a:not([href^="http"]) { text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 899px) {
+  .fd .fd-info .fd-facts th { width: 7.5rem; }
+  /* The logo stays on the full map too. */
+  .fd.fd-full .fd-top header { z-index: 1001; }
+}
+
+/* Map controls are icons: each gets an even box. */
+.fd .fd-mapbox .fd-mapctl button, .fd .fd-mapbox .fd-mapzoom button { justify-content: center; align-items: center; min-width: 32px; min-height: 32px; }
+.fd .fd-mapbox .fd-mapzoom button { display: inline-flex; }
+.fd .fd-mapbox .fd-mapctl button:not(.fd-fullbtn) { display: inline-flex; }
+@media (max-width: 899px), (pointer: coarse) { .fd .fd-mapbox .fd-mapctl button, .fd .fd-mapbox .fd-mapzoom button { min-width: 44px; min-height: 44px; } }
+
+.fd .fd-info-logo { display: block; width: max-content; margin: 0 auto 10px; color: var(--fd-fg); line-height: 0; }
+.fd .fd-info-bar { display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 1; background: var(--fd-bg); }
+.fd .fd-info-bar button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; font-size: 14px; color: var(--fd-g1); padding: 0 8px; }
+.fd .fd-info-bar button:hover { color: var(--fd-fg); }
+.fd .fd-info-bar button:disabled { color: var(--fd-g4); cursor: default; }
+.fd .fd-info-bar .fd-info-close { margin-left: auto; position: static; }
+/* Both control columns stand on the same line, and the record's buttons line up with its table. */
+@media (max-width: 899px) { .fd .fd-mapbox .fd-mapctl, .fd .fd-mapbox .fd-mapzoom { top: auto; transform: none; bottom: calc(12px + env(safe-area-inset-bottom)); } }
+.fd .fd-info-bar { margin-left: -11px; }
+.fd .fd-info-bar .fd-info-close { justify-content: flex-end; padding-right: 0; }
+@media (max-width: 899px) {
+  /* On the dark map the breadcrumb is light, like the logo. */
+  .fd.fd-full .fd-dock .fd-scope, .fd.fd-full .fd-dock .fd-scope button, .fd.fd-full .fd-dock .fd-scope i { color: #ddd; }
+  .fd.fd-full .fd-dock .fd-scope button.on { color: #fff; }
+  /* The search panel's logo sits exactly where the feed's does, so it does not move on opening. */
+  .fd .fd-panel a.fd-panel-logo { margin: -2px -16px 14px; padding-top: 0; }
+  .fd .fd-panel a.fd-panel-logo .fd-logo-svg { height: 32px; }
+}

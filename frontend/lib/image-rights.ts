@@ -69,3 +69,16 @@ export function openImageCredit(institution: string, rights: string | null | und
   if (!label || label.includes("ND")) return null
   return { name: institution, licence: label }
 }
+
+// The credit line shown with an image on Ex Situ itself. Where no licence is stored or
+// audited it names the institution without claiming one.
+export function imageCreditLine(institution: string, rights: string | null | undefined): string {
+  if (institution === "Weltmuseum Wien") return "©KHM-Museumsverband, Weltmuseum Wien · CC BY-NC-SA 4.0"
+  if (institution === "Victoria and Albert Museum") return "© Victoria and Albert Museum, London"
+  if (institution === "Art Institute of Chicago") return institution
+  const open = openImageCredit(institution, rights)
+  if (open) return `${open.licence} · ${open.name}`
+  const label = rightsLabel(rights)
+  if (SMB_COLLECTIONS.has(institution)) return `${smbImageLicence(rights)} · Staatliche Museen zu Berlin`
+  return label ? `${label} · ${institution}` : `© ${institution}`
+}
