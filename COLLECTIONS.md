@@ -15,11 +15,11 @@ This document tracks indexed collections, planned integrations, and contribution
 | 1 | Ethnologisches Museum | Berlin | 99,365 | SMB API, search.smb.museum | ✅ Live |
 | 2 | Victoria and Albert Museum | London | 21,497 | REST API | ✅ Live |
 | 3 | The Metropolitan Museum of Art | New York | 19,587 | REST API (CC0) | ✅ Live |
-| 4 | Ägyptisches Museum und Papyrussammlung | Berlin | 6,328 | museum-digital (SMB) | ✅ Live |
-| 5 | Museum für Islamische Kunst | Berlin | 12,409 | museum-digital (SMB) | ✅ Live |
-| 6 | Antikensammlung | Berlin | 5,613 | museum-digital (SMB) | ✅ Live |
-| 7 | Museum für Asiatische Kunst | Berlin | 2,693 | museum-digital (SMB) | ✅ Live |
-| 8 | Vorderasiatisches Museum | Berlin | 1,061 | museum-digital (SMB) | ✅ Live |
+| 4 | Ägyptisches Museum und Papyrussammlung | Berlin | 6,328 | SMB API, museum-digital | ✅ Live |
+| 5 | Museum für Islamische Kunst | Berlin | 12,409 | SMB API, museum-digital | ✅ Live |
+| 6 | Antikensammlung | Berlin | 5,613 | SMB API, museum-digital | ✅ Live |
+| 7 | Museum für Asiatische Kunst | Berlin | 2,693 | SMB API, museum-digital | ✅ Live |
+| 8 | Vorderasiatisches Museum | Berlin | 1,061 | SMB API, museum-digital | ✅ Live |
 | 9 | Art Institute of Chicago | Chicago | 33,890 | REST API (CC0) | ✅ Live |
 | 10 | Rijksmuseum | Amsterdam | 54,719 | OAI-PMH (EDM, open data) | ✅ Live |
 | 11 | The Walters Art Museum | Baltimore | 9,329 | Open data (CC0), Wikimedia Commons | ✅ Live |
