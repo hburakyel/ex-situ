@@ -2,7 +2,9 @@ import type { ReactNode } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { EntityPage, FactList } from "@/components/entity-page"
+import { EntityPage } from "@/components/entity-page"
+import { RecordBody } from "@/components/minimal/record"
+import { MinimalShell } from "@/components/minimal/shell"
 import { fetchObject } from "@/lib/entity-data"
 import { artifactCorrectionUrl } from "@/lib/correction-link"
 import { openImageCredit } from "@/lib/image-rights"
@@ -13,6 +15,8 @@ import { objectFeedUrl } from "@/lib/object-map-url"
 import { displayObjectDate } from "@/lib/object-date"
 import { originFromLabel } from "@/lib/place-label"
 import { siteUrl } from "@/lib/site"
+import { siteKey } from "@/lib/site-key"
+import { arcOf } from "@/lib/record-arc"
 import { slugify } from "@/lib/slug"
 import { isWithdrawn, withdrawnSourceUrl } from "@/lib/withdrawn"
 import type { MuseumObject } from "@/types"
@@ -81,35 +85,44 @@ export default async function ObjectPage({ params }: Props) {
 
   const a_ = { title: a.title, inventory_number: a.inventory_number, institution_name: a.institution_name, place_name: a.place_name, place_name_normalized: a.place_name_normalized, country_en: a.country_en, latitude: a.latitude, longitude: a.longitude, manual_latitude: a.manual_latitude, manual_longitude: a.manual_longitude, geocoding_status: a.geocoding_status, source_link: a.source_link }
   const rows: [string, ReactNode][] = []
+  if (credit) rows.push(["Image licence", `${credit.licence} (${credit.name})`])
   rows.push(["From", originText && !/^n\/?a$/i.test(originText) ? originText : "Not recorded"])
   if (institution) {
     rows.push([
       "Institution",
-      <>
+      <span key="i">
         <Link href={`/collection/${slugify(institution)}`} className="fd-lk">{institution}</Link>
-        {institutionCity ? `, ${institutionCity}` : ""}
-      </>,
+        {institutionCity ? <>, <span style={{ whiteSpace: "nowrap" }}>{institutionCity}</span></> : null}
+      </span>,
     ])
   }
   if (inventory) rows.push(["Inventory number", inventory])
   if (sought) rows.push(["Louvre catalogue status", "Œuvre recherchée"])
   if (date) rows.push(["Date", date])
   if (a.acquisition_year) rows.push(["Acquisition year", String(a.acquisition_year)])
-  if (credit) rows.push(["Image licence", `${credit.licence} (${credit.name})`])
   if (sourceUrl) {
     rows.push([
       "Source record",
-      <a key="s" href={sourceUrl} className="fd-lk" style={{ wordBreak: "break-all" }}>
+      <a key="s" href={sourceUrl} style={{ wordBreak: "break-all" }}>
         {hostOf(sourceUrl)}
       </a>,
     ])
   }
 
+  const siteName = clean(a.place_name_normalized) ?? clean(a.place_name)
+  const image = photo ? <img src={resolveImageSrc(photo.url, LARGE_WIDTH)} alt={label} decoding="async" /> : null
   return (
-    <EntityPage kind="Artifact" title={label} mapHref={objectFeedUrl(o)}>
-      {photo && <img className="fd-ent-object-image" src={resolveImageSrc(photo.url, LARGE_WIDTH)} alt={label} decoding="async" />}
-      <FactList rows={rows} />
-      <p><a href={artifactCorrectionUrl({ id, ...a_ })} className="fd-lk">Send feedback</a></p>
-    </EntityPage>
+    <MinimalShell>
+      <main className="fd-rec-page">
+        <div className="fd-info-sheet fd-rec">
+          <RecordBody id={id} links={{ country: clean(a.country_en), site: siteName && clean(a.country_en) && siteKey(siteName) !== siteKey(clean(a.country_en)!) ? siteName : null, institution, year: a.acquisition_year }} title={label} heading="h1" source={sourceUrl} image={image} rows={rows}
+            from={originText && !/^n\/?a$/i.test(originText) ? originText : "Place not recorded"} institution={institution} arc={arcOf(a)}
+            actions={<>
+              <Link href={objectFeedUrl(o)}>Open on map</Link>
+              <a href={artifactCorrectionUrl({ id, ...a_ })}>Send feedback</a>
+            </>} />
+        </div>
+      </main>
+    </MinimalShell>
   )
 }

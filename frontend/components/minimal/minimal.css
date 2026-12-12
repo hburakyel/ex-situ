@@ -931,7 +931,7 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd .fd-dock .fd-scope { width: auto; margin: 0; padding: 0 8px; pointer-events: auto; }
   .fd.fd-nav-away:not(.fd-full) .fd-dock { visibility: hidden; }
   /* On the text pages the logo keeps its ground, so it never prints over the words. */
-  .fd:has(.fd-doc) .fd-top header { background: var(--fd-bg); }
+  .fd:has(.fd-doc) .fd-top header, .fd:has(.fd-rec-page) .fd-top header { background: var(--fd-bg); }
   /* The share options span the whole screen, above the bottom menu. */
   .fd .fd-bar .fd-view:has(.fd-export) { position: static; }
   .fd .fd-bar .fd-export { left: 0; right: 0; border-width: 1px 0 0; }
@@ -969,15 +969,8 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 @media (max-width: 899px), (pointer: coarse) { .fd .fd-mapbox .fd-mapctl button, .fd .fd-mapbox .fd-mapzoom button { min-width: 44px; min-height: 44px; } }
 
 .fd .fd-info-logo { display: block; width: max-content; margin: 0 auto 10px; color: var(--fd-fg); line-height: 0; }
-.fd .fd-info-bar { display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 1; background: var(--fd-bg); }
-.fd .fd-info-bar button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; font-size: 14px; color: var(--fd-g1); padding: 0 8px; }
-.fd .fd-info-bar button:hover { color: var(--fd-fg); }
-.fd .fd-info-bar button:disabled { color: var(--fd-g4); cursor: default; }
-.fd .fd-info-bar .fd-info-close { margin-left: auto; position: static; }
 /* Both control columns stand on the same line, and the record's buttons line up with its table. */
 @media (max-width: 899px) { .fd .fd-mapbox .fd-mapctl, .fd .fd-mapbox .fd-mapzoom { top: auto; transform: none; bottom: calc(12px + env(safe-area-inset-bottom)); } }
-.fd .fd-info-bar { margin-left: -11px; }
-.fd .fd-info-bar .fd-info-close { justify-content: flex-end; padding-right: 0; }
 @media (max-width: 899px) {
   /* On the dark map the breadcrumb is light, like the logo. */
   .fd.fd-full .fd-dock .fd-scope, .fd.fd-full .fd-dock .fd-scope button, .fd.fd-full .fd-dock .fd-scope i { color: #ddd; }
@@ -1001,3 +994,72 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd[data-a-big]:not(.fd-split):has(.fd-panel-static) .fd-scope { margin-left: 110px; margin-right: 215px; width: auto; max-width: none; }
   .fd[data-a-big]:not(.fd-split):has(.fd-panel-static) header { left: 110px; right: 215px; }
 }
+
+.fd .fd-info-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: space-between; padding: 0 16px env(safe-area-inset-bottom) 22px; border-top: 1px solid var(--fd-g4); background: var(--fd-bg); }
+.fd .fd-info-bar button { min-height: 48px; min-width: 56px; font-size: 14px; color: var(--fd-g1); text-align: left; }
+.fd .fd-info-bar button:hover { color: var(--fd-fg); }
+.fd .fd-info-bar button:disabled { color: var(--fd-g4); cursor: default; }
+.fd .fd-info-bar .fd-info-close { color: var(--fd-fg); }
+.fd .fd-info .fd-info-sheet.fd-rec { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+/* One record (record.tsx): the panel a picture opens and the artifact page. Stacked on phones. */
+.fd .fd-info-head { margin: 0 0 14px; text-align: left; }
+.fd .fd-info-head h1, .fd .fd-info-head h2 { margin: 0 0 4px; font-size: 20px; line-height: 135%; font-weight: 400; overflow-wrap: anywhere; }
+.fd .fd-info-head p { margin: 0; font-size: 14px; line-height: 150%; }
+.fd .fd-rec .fd-facts { margin: 0; font-size: 13px; line-height: 165%; }
+/* A list, not a ruled table: label left, value right, a hairline between rows. */
+.fd .fd-rec .fd-facts tr { border-bottom: 1px solid var(--fd-g4); }
+.fd .fd-rec .fd-facts tr:first-child { border-top: 1px solid var(--fd-g4); }
+.fd .fd-rec .fd-facts th, .fd .fd-rec .fd-facts td { border: 0; padding: 6px 0; }
+/* The label takes only its own width; the value has the rest and breaks into even lines. */
+.fd .fd-rec .fd-facts th { width: 1%; white-space: nowrap; padding-right: 24px; }
+.fd .fd-rec .fd-facts td { text-align: right; text-wrap: balance; overflow-wrap: break-word; }
+.fd .fd-info-head p, .fd .fd-info-links a { text-wrap: balance; }
+.fd .fd-rec .fd-arrow { display: inline; vertical-align: -2px; }
+.fd .fd-info-links h3, .fd .fd-rec-mapsection h3 { margin: 0 0 8px; font-size: 14px; line-height: 150%; font-weight: 400; color: var(--fd-fg); }
+.fd .fd-rec-mapsection { margin-top: 20px; }
+.fd .fd-rec-map { position: relative; height: 200px; margin: 0; background: #111; }
+.fd .fd-rec-map > div { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
+.fd .fd-rec-map.ready > div { opacity: 1; }
+.fd .fd-rec-map > a { position: absolute; inset: 0; z-index: 1; }
+.fd .fd-rec-map p { position: absolute; right: 4px; bottom: 2px; margin: 0; font-size: 9px; line-height: 1.4; color: rgba(255, 255, 255, .5); }
+.fd .fd-info-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.fd .fd-info-actions button, .fd .fd-info-actions a { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 14px; background: var(--fd-bg2); font-size: 13px; color: var(--fd-fg); }
+.fd .fd-info-links { margin-top: 20px; }
+.fd .fd-info-links ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.fd .fd-info-links a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: var(--fd-bg2); font-size: 14px; line-height: 150%; color: var(--fd-fg); }
+.fd .fd-info-links a span { min-width: 0; overflow-wrap: anywhere; }
+.fd .fd-info-links a small { flex: none; font-size: 11px; color: var(--fd-g1); }
+/* The address bar above the picture. Links that leave the site keep the site's link blue. */
+.fd .fd-info-url { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; margin-bottom: 12px; border: 1px solid var(--fd-g4); font-size: 13px; }
+.fd .fd-info-url span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fd .fd-info-url svg { flex: none; color: var(--fd-g1); }
+.fd .fd-info-url:hover, .fd .fd-info-url:hover span { text-decoration: underline; text-underline-offset: 2px; }
+.fd .fd-rec .fd-facts a:not([href^="http"]) { text-decoration: underline; text-underline-offset: 2px; }
+.fd .fd-rec-page { width: 100%; box-sizing: border-box; padding: 0 16px 32px 22px; color: var(--fd-fg); }
+/* Desktop: a card. The museum's address and the picture on the left; arrows, heading, facts
+   and actions in a column on the right. */
+@media (min-width: 900px) {
+  .fd .fd-info { background: var(--fd-bg); overflow: hidden; }
+  .fd .fd-rec-page { box-sizing: border-box; padding: 8px 120px 0; height: calc(100vh - 56px); }
+  .fd .fd-info-sheet.fd-rec { width: 100%; margin: 0 auto; height: 100%; min-height: 520px; display: grid; grid-template-columns: 72px minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr); column-gap: 32px; padding: 10px 24px 24px 16px; overflow: hidden; }
+  .fd .fd-rec-page .fd-info-sheet.fd-rec { max-width: 1400px; grid-template-columns: minmax(0, 1fr) 360px; padding: 0 0 16px; }
+  .fd .fd-rec-page .fd-info-side { grid-row: 1 / -1; }
+  .fd .fd-rec .fd-info-logo { display: none; }
+  .fd .fd-info .fd-info-bar { position: static; grid-column: 1; grid-row: 1 / -1; flex-direction: column; justify-content: flex-start; align-self: start; padding: 0; border: 0; }
+  .fd .fd-info .fd-info-bar button { min-height: 28px; min-width: 0; }
+  .fd .fd-rec .fd-info-url { grid-column: 2; grid-row: 1; align-self: start; margin: 0; }
+  .fd .fd-rec .fd-info-image { grid-column: 2; grid-row: 2; position: relative; min-height: 0; margin: 16px 0 0; }
+  .fd .fd-rec .fd-info-image img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: 100%; object-fit: contain; }
+  .fd .fd-rec .fd-info-side { grid-column: 3; grid-row: 1 / -1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .fd .fd-info .fd-info-sheet.fd-rec:not(:has(.fd-info-image)) { grid-template-columns: 72px minmax(0, 480px) 1fr; }
+  .fd .fd-info .fd-info-sheet.fd-rec:not(:has(.fd-info-image)) .fd-info-side { grid-column: 2; grid-row: 2; }
+  .fd .fd-rec-page .fd-info-url { grid-column: 1; }
+  .fd .fd-rec-page .fd-info-image { grid-column: 1; }
+  .fd .fd-rec-page .fd-info-side { grid-column: 2; }
+  .fd .fd-rec-page .fd-info-sheet.fd-rec:not(:has(.fd-info-image)) { grid-template-columns: minmax(0, 480px); justify-content: center; }
+  .fd .fd-rec-page .fd-info-sheet.fd-rec:not(:has(.fd-info-image)) > * { grid-column: 1; grid-row: auto; }
+}
+.fd .fd-hits li { display: flex; align-items: flex-start; gap: 4px; }
+.fd .fd-hit { flex: 1; min-width: 0; }
+.fd .fd-hit-out { flex: none; display: inline-flex; justify-content: center; min-width: 24px; min-height: 24px; align-items: center; color: var(--fd-g2); }
+@media (max-width: 899px) { .fd .fd-hit-out { min-width: 44px; min-height: 44px; } }

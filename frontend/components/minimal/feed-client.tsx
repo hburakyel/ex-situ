@@ -955,6 +955,7 @@ export default function FeedClient({ country, site, institution, era, migration,
                             <span className="fd-hit-sub">{[h.place_name, h.institution_name, h.object_date].filter(Boolean).join(" · ")}</span>
                           </span>
                         </Link>
+                        {h.source_link && <a href={h.source_link} target="_blank" rel="noopener noreferrer" className="fd-hit-out" aria-label={`${h.inventory_number ?? "Artifact"} at the museum`}><ArrowUpRight size={14} strokeWidth={1.5} aria-hidden="true" /></a>}
                       </li>
                     )
                   })}
