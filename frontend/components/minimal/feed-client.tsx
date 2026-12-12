@@ -109,7 +109,7 @@ function ListView({ items, sentinel, onInfo }: { items: Item[]; sentinel: React.
   )
 }
 
-function Tile({ item, onBroken, selected, onSelect, mapOpen, onInfo }: { item: Item; onBroken: (id: MuseumObject["id"]) => void; mapOpen: boolean; onInfo: (o: MuseumObject, photo: string | null) => void; selected: boolean; onSelect: (o: MuseumObject) => void }) {
+function Tile({ item, onBroken, selected, onSelect, mapOpen, onInfo }: { item: Item; onBroken: (id: MuseumObject["id"]) => void; mapOpen: boolean; onInfo: (o: MuseumObject, photo: string | null) => void; selected: boolean; onSelect: (o: MuseumObject, photo: string | null) => void }) {
   const a = item.object.attributes
   const label = [a.title || a.inventory_number, a.institution_name].filter(Boolean).join(", ")
   const r = item.ratio ?? 1
@@ -159,17 +159,16 @@ function Tile({ item, onBroken, selected, onSelect, mapOpen, onInfo }: { item: I
       aria-label={label}
       aria-current={selected ? "true" : undefined}
       onClick={(e) => {
-        // Map closed: a click opens the record.
-        // Map open: the first click shows where it comes from, a second one opens the record.
+        // A click opens the record; with the map open the map first flies to where it comes from.
         // A modified click always opens the museum's page.
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
         e.preventDefault()
-        if (!mapOpen || selected || !objectPosition(item.object)) onInfo(item.object, item.photo)
-        else onSelect(item.object)
+        if (mapOpen && objectPosition(item.object)) onSelect(item.object, item.photo)
+        else onInfo(item.object, item.photo)
       }}
     >{inner}</a>
   ) : mapOpen && objectPosition(item.object) ? (
-    <button type="button" className={`fd-tile${selected ? " fd-picked" : ""}`} style={style} onClick={() => onSelect(item.object)} aria-label={label}>{inner}</button>
+    <button type="button" className={`fd-tile${selected ? " fd-picked" : ""}`} style={style} onClick={() => onSelect(item.object, item.photo)} aria-label={label}>{inner}</button>
   ) : (
     <div className="fd-tile" style={style} title={label}>{inner}</div>
   )
@@ -441,16 +440,15 @@ export default function FeedClient({ country, site, institution, era, migration,
   // On desktop the panel can be closed too; the Search link brings it back.
   // Closed at first: the pictures come first; Search (or ?search=1) opens it.
   const [panelHidden, setPanelHidden] = useState(true)
-  // Phone: the bottom menu steps away while you scroll down and returns as soon as you scroll up.
+  // Scrolling down, the breadcrumb (and on a phone the bottom menu) steps away; scrolling up brings it back.
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 899px)")
     let last = window.scrollY
     const root = () => document.querySelector(".fd")
     const onScroll = () => {
       const y = window.scrollY
       const el = root()
       if (!el) return
-      if (!mq.matches || y < 60) el.classList.remove("fd-nav-away")
+      if (y < 60) el.classList.remove("fd-nav-away")
       else if (y > last + 6) el.classList.add("fd-nav-away")
       else if (y < last - 6) el.classList.remove("fd-nav-away")
       last = y
@@ -749,9 +747,9 @@ export default function FeedClient({ country, site, institution, era, migration,
   }, [withImage, gridCols])
   const [info, setInfo] = useState<{ object: MuseumObject; photo: string | null } | null>(null)
   const openInfo = useCallback((object: MuseumObject, photo: string | null) => setInfo({ object, photo }), [])
-  useEffect(() => setInfo(null), [country, site, institution, era, migration, view])
   const [picked, setPicked] = useState<MuseumObject | null>(null)
   const [focus, setFocus] = useState<{ lng: number; lat: number; key: number } | null>(null)
+  useEffect(() => { setInfo(null); setPicked(null); setFocus(null) }, [country, site, institution, era, migration, view])
   const pickObject = (o: MuseumObject) => {
     const position = objectPosition(o)
     if (!position) return
@@ -759,6 +757,14 @@ export default function FeedClient({ country, site, institution, era, migration,
     setFocus({ ...position, key: Date.now() })
   }
   const clearPicked = () => { setPicked(null); setFocus(null) }
+  // The record opens once the map has moved, so the flight is seen before the picture covers it.
+  const openTimer = useRef<number | undefined>(undefined)
+  const showOnMap = (o: MuseumObject, photo: string | null) => {
+    pickObject(o)
+    window.clearTimeout(openTimer.current)
+    openTimer.current = window.setTimeout(() => openInfo(o, photo), 900)
+  }
+  useEffect(() => () => window.clearTimeout(openTimer.current), [mapOpen, country, site, institution, era, migration, view])
   useEffect(() => { if (!mapOpen) clearPicked() }, [mapOpen])
   // The search panel lists the places or, inside a place, its sites.
   const [mapFull, setMapFull] = useState(false)
@@ -784,7 +790,7 @@ export default function FeedClient({ country, site, institution, era, migration,
     const t = setTimeout(() => document.querySelector(".fd-panel li > button.on")?.scrollIntoView({ block: "start" }), 150)
     return () => clearTimeout(t)
   }, [panelOn, country, places.length])
-  // Phone: once the breadcrumb scrolls out of sight it docks under the bottom menu.
+  // Once the breadcrumb scrolls out of sight it docks under the logo.
   const scopeWrap = useRef<HTMLDivElement>(null)
   const [docked, setDocked] = useState(false)
   useEffect(() => {
@@ -999,8 +1005,8 @@ export default function FeedClient({ country, site, institution, era, migration,
       ) : (
         <main className="fd-grid" data-view={view === "group" ? "rows" : view}>
           {view === "grid"
-            ? gridColumns.map((col, i) => <div key={i} className="fd-gcol">{col.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} onInfo={openInfo} />)}</div>)
-            : withImage.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={pickObject} mapOpen={mapOpen} onInfo={openInfo} />)}
+            ? gridColumns.map((col, i) => <div key={i} className="fd-gcol">{col.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={showOnMap} mapOpen={mapOpen} onInfo={openInfo} />)}</div>)
+            : withImage.map((it) => <Tile key={it.object.id} item={it} onBroken={markBroken} selected={picked?.id === it.object.id} onSelect={showOnMap} mapOpen={mapOpen} onInfo={openInfo} />)}
         </main>
       )}
       {!grouped && view !== "list" && <div ref={sentinel} aria-hidden="true" />}
@@ -1026,16 +1032,9 @@ export default function FeedClient({ country, site, institution, era, migration,
         // Left and right step through what the feed holds, in its order.
         const sequence = view === "list" ? items : [...withImage, ...noImage]
         const at = sequence.findIndex((it) => it.object.id === info.object.id)
-        const step = (to: number) => (at >= 0 && sequence[to] ? () => openInfo(sequence[to].object, sequence[to].photo) : undefined)
+        const step = (to: number) => (at >= 0 && sequence[to] ? () => { if (mapOpen) pickObject(sequence[to].object); openInfo(sequence[to].object, sequence[to].photo) } : undefined)
         return <InfoPanel object={info.object} photo={info.photo} mapOpen={mapOpen} onClose={() => setInfo(null)} onPrev={step(at - 1)} onNext={step(at + 1)} />
       })()}
-      {picked && (
-        <div className="fd-pick" role="status">
-          <span>{[picked.attributes.inventory_number, picked.attributes.place_name].filter(Boolean).join(" · ")}</span>
-          {picked.attributes.source_link && <a href={picked.attributes.source_link} target="_blank" rel="noopener noreferrer" className="fd-ico">Source <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden="true" /></a>}
-          <button type="button" onClick={clearPicked} aria-label="Clear selection">×</button>
-        </div>
-      )}
       {grouped && <div ref={sentinel} aria-hidden="true" />}
     </MinimalShell>
   )

@@ -505,10 +505,6 @@
 /* A picked object: its tile is marked, the map shows where it comes from, a line offers the source. */
 .fd .fd-tile.fd-picked { outline: 2px solid var(--fd-link); outline-offset: -2px; }
 .fd .fd-pin { width: 12px; height: 12px; border-radius: 50%; background: #3b82f6; border: 2px solid #fff; box-shadow: 0 0 0 1px #3b82f6; }
-.fd .fd-pick { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--fd-bar-h, 0px) + 10px); z-index: 1200; display: flex; gap: 12px; align-items: center; max-width: calc(100vw - 32px); padding: 4px 10px; background: var(--fd-bg); font-size: 13px; line-height: 165%; color: var(--fd-fg); }
-.fd .fd-pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fd .fd-pick button { color: var(--fd-g1); padding: 0 4px; }
-@media (max-width: 899px) { .fd .fd-pick { bottom: calc(var(--fd-bar-h, 70px) + 8px); } .fd .fd-pick a, .fd .fd-pick button { min-height: 30px; display: inline-flex; align-items: center; } }
 
 /* Desktop: no filter badges in the side panel (the breadcrumb under the logo says where you are). */
 @media (min-width: 900px) { .fd .fd-badges { display: none; } }
@@ -516,7 +512,7 @@
 /* Real icons (lucide, thin stroke) take the colour of their text. */
 .fd .fd-ico { display: inline-flex; align-items: center; gap: 2px; }
 .fd svg { flex: none; }
-.fd .fd-pick button, .fd .fd-badge button, .fd .fd-mapzoom button { display: inline-flex; align-items: center; justify-content: center; }
+.fd .fd-badge button, .fd .fd-mapzoom button { display: inline-flex; align-items: center; justify-content: center; }
 
 /* List view polish: even rhythm, a hairline under the header and between rows, clear of the colour bar. */
 .fd .fd-list th { padding: 6px 20px 8px 0; border-bottom: 1px solid var(--fd-g4); }
@@ -551,12 +547,6 @@
 @media (max-width: 899px) {
   .fd .fd-bar { transition: transform 0.2s ease; }
   .fd.fd-nav-away:not(.fd-full) .fd-bar { transform: translateY(110%); }
-}
-
-/* Desktop: the picked-object line sits in the bottom-left corner (under the side panel), clear of the map, the page links and the map controls. */
-@media (min-width: 900px) {
-  .fd .fd-pick { left: 10px; transform: none; bottom: 10px; max-width: 220px; flex-wrap: wrap; gap: 0 12px; align-items: baseline; background: transparent; padding: 0; z-index: 98; }
-  .fd .fd-pick span { white-space: normal; overflow: visible; flex: 1 0 100%; }
 }
 
 /* Legend for the arc colours (object count). */
@@ -595,9 +585,7 @@
 
 /* Picked-object line: phone puts it just above the map; in Full the map covers everything, so it waits. */
 @media (max-width: 899px) {
-  .fd.fd-split:not(.fd-full) .fd-pick { bottom: calc(var(--fd-bar-h, 70px) + 40dvh + 6px); }
 }
-.fd.fd-full .fd-pick { display: none; }
 /* Breadcrumb buttons: a bigger touch area without moving the text. */
 .fd .fd-scope button { position: relative; }
 .fd .fd-scope button::after { content: ""; position: absolute; inset: -8px -6px; }
@@ -611,23 +599,15 @@
 .fd .fd-doc a, .fd .fd-doc a * { text-decoration: none; }
 .fd .fd-doc a:hover, .fd .fd-doc a:hover * { text-decoration: underline; }
 
-/* Desktop: the picked-object line gets its own background so it never prints over the panel's lists. */
-@media (min-width: 900px) {
-  .fd .fd-pick { left: 0; bottom: 0; width: 240px; max-width: 240px; box-sizing: border-box; padding: 8px 10px 10px 16px; background: var(--fd-bg); border-top: 1px solid var(--fd-g4); z-index: 99; }
-}
-
 /* Phone, final word: the bottom menu is fixed to the screen (it used to sit after short pages, in
    the middle of the map), the page leaves room for it, the logo scrolls away with the page instead of
-   printing over the images, and the picked-object line spans the width with a margin. */
+   printing over the images. */
 @media (max-width: 899px) {
   .fd .fd-bar { position: fixed; left: 0; right: 0; bottom: 0; margin-top: 0; }
   .fd { padding-bottom: calc(var(--fd-bar-h, 80px) + 12px); }
   .fd.fd-split:not(.fd-full) { padding-bottom: calc(40dvh + var(--fd-bar-h, 80px) + 20px); }
   .fd .fd-top header { position: fixed; top: 0; background: transparent; padding-top: 10px; padding-bottom: 6px; }
   .fd.fd-full header { position: fixed; background: transparent; }
-  .fd .fd-pick { left: 12px; right: 12px; transform: none; max-width: none; box-sizing: border-box; padding: 4px 0; }
-  .fd .fd-pick > :first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fd .fd-pick a, .fd .fd-pick button { flex: 0 0 auto; }
 }
 
 /* Phone, Full map: the map stops above the bottom menu instead of covering it. */
@@ -683,7 +663,6 @@
   .fd .fd-mapzoom { left: auto; right: 10px; align-items: flex-end; }
   .fd .fd-mapzoom button { text-align: right; justify-content: flex-end; }
   .fd .fd-mapcredit { right: auto; left: 4px; }
-  .fd .fd-pick, .fd.fd-split:has(.fd-panel-static) .fd-pick { left: auto; right: 0; bottom: 0; }
 }
 
 /* Mirrored desktop, map back on the right: [links | pictures | map | Search panel]. */
@@ -924,12 +903,12 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 /* An anchor jump leaves the headline below the fixed logo. */
 .fd [id] { scroll-margin-top: 72px; }
 
-/* Phone: once the breadcrumb has scrolled away it sits small under the logo, and comes and goes
-   with the bottom menu, with no ground of its own. It is there on the full map too. */
+/* Once the breadcrumb has scrolled away it sits small under the logo, with no ground of its own.
+   It steps away while you scroll down and returns as you scroll up, the same on every screen. */
+.fd .fd-top header .fd-dock { display: flex; justify-content: center; margin-top: 2px; }
+.fd .fd-dock .fd-scope { width: auto; margin: 0; padding: 0 8px; pointer-events: auto; }
+.fd.fd-nav-away:not(.fd-full) .fd-dock { visibility: hidden; }
 @media (max-width: 899px) {
-  .fd .fd-top header .fd-dock { display: flex; justify-content: center; margin-top: 2px; }
-  .fd .fd-dock .fd-scope { width: auto; margin: 0; padding: 0 8px; pointer-events: auto; }
-  .fd.fd-nav-away:not(.fd-full) .fd-dock { visibility: hidden; }
   /* On the text pages the logo keeps its ground, so it never prints over the words. */
   .fd:has(.fd-doc) .fd-top header, .fd:has(.fd-rec-page) .fd-top header { background: var(--fd-bg); }
   /* The share options span the whole screen, above the bottom menu. */
@@ -995,7 +974,7 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd[data-a-big]:not(.fd-split):has(.fd-panel-static) header { left: 110px; right: 215px; }
 }
 
-.fd .fd-info-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: space-between; padding: 0 16px env(safe-area-inset-bottom) 22px; border-top: 1px solid var(--fd-g4); background: var(--fd-bg); }
+.fd .fd-info-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: space-between; padding: 0 16px env(safe-area-inset-bottom) 22px; background: var(--fd-bg2); }
 .fd .fd-info-bar button { min-height: 48px; min-width: 56px; font-size: 14px; color: var(--fd-g1); text-align: left; }
 .fd .fd-info-bar button:hover { color: var(--fd-fg); }
 .fd .fd-info-bar button:disabled { color: var(--fd-g4); cursor: default; }
@@ -1045,7 +1024,7 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
   .fd .fd-rec-page .fd-info-sheet.fd-rec { max-width: 1400px; grid-template-columns: minmax(0, 1fr) 360px; padding: 0 0 16px; }
   .fd .fd-rec-page .fd-info-side { grid-row: 1 / -1; }
   .fd .fd-rec .fd-info-logo { display: none; }
-  .fd .fd-info .fd-info-bar { position: static; grid-column: 1; grid-row: 1 / -1; flex-direction: column; justify-content: flex-start; align-self: start; padding: 0; border: 0; }
+  .fd .fd-info .fd-info-bar { position: static; grid-column: 1; grid-row: 1 / -1; flex-direction: column; justify-content: flex-start; align-self: start; padding: 0; background: transparent; }
   .fd .fd-info .fd-info-bar button { min-height: 28px; min-width: 0; }
   .fd .fd-rec .fd-info-url { grid-column: 2; grid-row: 1; align-self: start; margin: 0; }
   .fd .fd-rec .fd-info-image { grid-column: 2; grid-row: 2; position: relative; min-height: 0; margin: 16px 0 0; }
@@ -1063,3 +1042,9 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 .fd .fd-hit { flex: 1; min-width: 0; }
 .fd .fd-hit-out { flex: none; display: inline-flex; justify-content: center; min-width: 24px; min-height: 24px; align-items: center; color: var(--fd-g2); }
 @media (max-width: 899px) { .fd .fd-hit-out { min-width: 44px; min-height: 44px; } }
+
+/* Phone, map open: when the menu steps away the map reaches down to the foot of the screen. */
+@media (max-width: 899px) {
+  .fd.fd-split:not(.fd-full) .fd-map { transition: bottom 0.2s ease, height 0.2s ease; }
+  .fd.fd-split.fd-nav-away:not(.fd-full) .fd-map { bottom: 0; height: calc(40dvh + var(--fd-bar-h, 70px)); }
+}
