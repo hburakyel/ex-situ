@@ -975,7 +975,7 @@ export default function FeedClient({ country, site, institution, era, migration,
   )
 
   return (
-    <MinimalShell bar={barShares} left={left} right={right} count={total !== null ? `${total.toLocaleString("en-US")} artifacts` : undefined} split={mapOpen} full={mapOpen && mapFull} dock={docked && crumbs.length > 0 ? <nav className="fd-scope fd-scope-dock" aria-label="Where you are">{crumbs.map((c, i) => <span key={c.key}>{i > 0 && <i>/</i>}{c.node}</span>)}</nav> : undefined}>
+    <MinimalShell bar={barShares} left={left} right={right} count={total !== null ? `${total.toLocaleString("en-US")} artifacts` : undefined} split={mapOpen} full={mapOpen && mapFull} dock={(docked || (mapOpen && mapFull && !desktop)) && crumbs.length > 0 ? <nav className="fd-scope fd-scope-dock" aria-label="Where you are">{crumbs.map((c, i) => <span key={c.key}>{i > 0 && <i>/</i>}{c.node}</span>)}</nav> : undefined}>
       <div ref={scopeWrap} className="fd-scopewrap">
         <nav className="fd-scope" aria-label="Where you are">
           {crumbs.map((c, i) => <span key={c.key}>{i > 0 && <i>/</i>}{c.node}</span>)}

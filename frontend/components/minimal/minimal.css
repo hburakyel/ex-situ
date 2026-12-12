@@ -922,11 +922,11 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 .fd [id] { scroll-margin-top: 72px; }
 
 /* Phone: once the breadcrumb has scrolled away it sits small under the logo, and comes and goes
-   with the bottom menu. Only the words get a ground, so the pictures stay visible around them. */
+   with the bottom menu, with no ground of its own. It is there on the full map too. */
 @media (max-width: 899px) {
   .fd .fd-top header .fd-dock { display: flex; justify-content: center; margin-top: 2px; }
-  .fd .fd-dock .fd-scope { width: auto; margin: 0; padding: 0 8px; background: var(--fd-bg); pointer-events: auto; }
-  .fd.fd-nav-away .fd-dock { visibility: hidden; }
+  .fd .fd-dock .fd-scope { width: auto; margin: 0; padding: 0 8px; pointer-events: auto; }
+  .fd.fd-nav-away:not(.fd-full) .fd-dock { visibility: hidden; }
   /* On the text pages the logo keeps its ground, so it never prints over the words. */
   .fd:has(.fd-doc) .fd-top header { background: var(--fd-bg); }
   /* The share options span the whole screen, above the bottom menu. */
@@ -974,3 +974,11 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 @media (max-width: 899px) { .fd .fd-mapbox .fd-mapctl, .fd .fd-mapbox .fd-mapzoom { top: auto; transform: none; bottom: calc(12px + env(safe-area-inset-bottom)); } }
 .fd .fd-info-bar { margin-left: -11px; }
 .fd .fd-info-bar .fd-info-close { justify-content: flex-end; padding-right: 0; }
+@media (max-width: 899px) {
+  /* On the dark map the breadcrumb is light, like the logo. */
+  .fd.fd-full .fd-dock .fd-scope, .fd.fd-full .fd-dock .fd-scope button, .fd.fd-full .fd-dock .fd-scope i { color: #ddd; }
+  .fd.fd-full .fd-dock .fd-scope button.on { color: #fff; }
+  /* The search panel's logo sits exactly where the feed's does, so it does not move on opening. */
+  .fd .fd-panel a.fd-panel-logo { margin: -2px -16px 14px; padding-top: 0; }
+  .fd .fd-panel a.fd-panel-logo .fd-logo-svg { height: 32px; }
+}
