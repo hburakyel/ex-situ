@@ -428,9 +428,6 @@
 @media (max-width: 899px) {
   .fd.fd-split:not(.fd-full) .fd-map { position: fixed; top: auto; left: 0; right: 0; width: auto; bottom: var(--fd-bar-h, 70px); height: calc(50dvh - 30px); z-index: 90; }
   .fd.fd-split:not(.fd-full) { padding-bottom: calc(50dvh + 20px); }
-  /* The breadcrumb rides in the bottom menu, above the count, once it has scrolled away. */
-  .fd .fd-dock { display: flex; order: 2; flex: 1 0 100%; justify-content: center; }
-  .fd .fd-dock .fd-scope { margin: 2px 0 0; }
   .fd .fd-panel-crumbs { margin: 0 0 10px; justify-content: flex-start; text-align: left; }
   /* The menu is back to its compact height. */
   .fd .fd-bar a, .fd .fd-bar button { min-height: 30px; min-width: 0; padding: 0; margin: 0; }
@@ -530,9 +527,9 @@
   .fd .fd-list th:first-child, .fd .fd-list td:first-child { padding-left: 0; }
 }
 
-/* Phone: the footer carries only the count; no copyright line and no docked breadcrumb. */
+/* Phone: the footer carries only the count; no copyright line. */
 @media (max-width: 899px) {
-  .fd .fd-foot .fd-copy, .fd .fd-dock { display: none; }
+  .fd .fd-foot .fd-copy { display: none; }
 }
 
 /* Desktop: no footer at all (the count lives in the Search panel). */
@@ -923,3 +920,19 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 }
 /* An anchor jump leaves the headline below the fixed logo. */
 .fd [id] { scroll-margin-top: 72px; }
+
+/* Phone: once the breadcrumb has scrolled away it sits small under the logo, and comes and goes
+   with the bottom menu. Only the words get a ground, so the pictures stay visible around them. */
+@media (max-width: 899px) {
+  .fd .fd-top header .fd-dock { display: flex; justify-content: center; margin-top: 2px; }
+  .fd .fd-dock .fd-scope { width: auto; margin: 0; padding: 0 8px; background: var(--fd-bg); pointer-events: auto; }
+  .fd.fd-nav-away .fd-dock { visibility: hidden; }
+  /* On the text pages the logo keeps its ground, so it never prints over the words. */
+  .fd:has(.fd-doc) .fd-top header { background: var(--fd-bg); }
+  /* The share options span the whole screen, above the bottom menu. */
+  .fd .fd-bar .fd-view:has(.fd-export) { position: static; }
+  .fd .fd-bar .fd-export { left: 0; right: 0; border-width: 1px 0 0; }
+}
+
+/* Links inside running text are underlined, so they read as links. */
+.fd .fd-doc p a { text-decoration: underline; text-underline-offset: 2px; }
