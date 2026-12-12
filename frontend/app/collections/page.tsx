@@ -44,7 +44,7 @@ const DIRECT: Record<string, { how: string; licence: string }> = {
   "Antikensammlung": { how: "museum-digital (SMB)", licence: "Images CC BY-NC-SA" },
   "Museum für Asiatische Kunst": { how: "museum-digital (SMB)", licence: "Images CC BY-NC-SA" },
   "Vorderasiatisches Museum": { how: "museum-digital (SMB)", licence: "Images CC BY-NC-SA" },
-  "Musée du Louvre": { how: "Public pages, robots.txt respected", licence: "Images © Musée du Louvre" },
+  "Musée du Louvre": { how: "Public pages", licence: "Images © Musée du Louvre" },
 }
 
 const fmt = (n: number) => n.toLocaleString("en-US")
