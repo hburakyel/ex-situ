@@ -992,7 +992,7 @@ export default function FeedClient({ country, site, institution, era, migration,
       )}
       {!grouped && view !== "list" && <div ref={sentinel} aria-hidden="true" />}
       {!grouped && view !== "list" && noImage.length > 0 && (
-        <ul className={view === "grid" ? "fd-noimg fd-noimg-grid" : "fd-noimg"} aria-label="Artifacts without an image">
+        <ul className={view === "grid" ? "fd-noimg fd-noimg-grid" : view === "column" ? "fd-noimg fd-noimg-column" : "fd-noimg"} aria-label="Artifacts without an image">
           {noImage.map((it) => {
             const a = it.object.attributes
             const id = a.inventory_number || String(it.object.id)

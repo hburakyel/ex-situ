@@ -936,3 +936,13 @@ html[data-fd-theme="dark"]:has(.fd), html[data-fd-theme="dark"]:has(.fd) body { 
 
 /* Links inside running text are underlined, so they read as links. */
 .fd .fd-doc p a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Cards of artifacts without a picture follow the view they are in: one below the other in the
+   feed, the same columns and width as the pictures in the grid. */
+.fd .fd-noimg.fd-noimg-column { display: block; }
+.fd .fd-noimg.fd-noimg-column li { width: 100%; max-width: 640px; margin: 0 auto; }
+@media (max-width: 899px) {
+  .fd > .fd-noimg.fd-noimg-column, .fd > .fd-noimg.fd-noimg-grid { width: 100%; max-width: none; margin-left: 0; margin-right: 0; box-sizing: border-box; }
+  /* The logo has no ground of its own: a halo in the page colour keeps it readable over pictures. */
+  .fd .fd-top header .fd-logo-svg { filter: drop-shadow(0 0 2px var(--fd-bg)) drop-shadow(0 0 8px var(--fd-bg)); }
+}
