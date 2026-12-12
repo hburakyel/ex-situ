@@ -48,10 +48,10 @@ const DIRECT: Record<string, { licence: string }> = {
 }
 
 // Where the records link to: the institution's own site, as seen in the source links of its records.
-// Identifier resolvers (id.smb.museum, purl.…) are shown by the public site they lead to; the Berlin museums share smb.museum.
+// Identifier resolvers (id.smb.museum, purl.…) are shown by the public site they lead to; the Berlin museums share search.smb.museum.
 const SOURCE_SITE: Record<string, string> = {
   "Musée du Louvre": "collections.louvre.fr",
-  "Ethnologisches Museum": "smb.museum",
+  "Ethnologisches Museum": "search.smb.museum",
   "Rijksmuseum": "www.rijksmuseum.nl",
   "Weltmuseum Wien": "www.weltmuseumwien.at",
   "Art Institute of Chicago": "www.artic.edu",
@@ -59,15 +59,15 @@ const SOURCE_SITE: Record<string, string> = {
   "The Metropolitan Museum of Art": "www.metmuseum.org",
   "Victoria and Albert Museum": "collections.vam.ac.uk",
   "Museum of Far Eastern Antiquities": "collections.smvk.se",
-  "Museum für Islamische Kunst": "smb.museum",
+  "Museum für Islamische Kunst": "search.smb.museum",
   "The Museum of Mediterranean and Near Eastern Antiquities": "collections.smvk.se",
   "The Walters Art Museum": "art.thewalters.org",
   "Museum of World Culture": "collections.smvk.se",
   "Dresden State Art Collections. Porcelain collection": "skd-online-collection.skd.museum",
-  "Ägyptisches Museum und Papyrussammlung": "smb.museum",
-  "Antikensammlung": "smb.museum",
-  "Museum für Asiatische Kunst": "smb.museum",
-  "Vorderasiatisches Museum": "smb.museum",
+  "Ägyptisches Museum und Papyrussammlung": "search.smb.museum",
+  "Antikensammlung": "search.smb.museum",
+  "Museum für Asiatische Kunst": "search.smb.museum",
+  "Vorderasiatisches Museum": "search.smb.museum",
   "Chester Beatty": "viewer.cbl.ie",
   "Museum of Gothenburg": "samlingar.goteborgsstadsmuseum.se",
   "East Asian Collections in Slovenia": "vazcollections.si",
@@ -168,7 +168,7 @@ export default async function CollectionsPage() {
               </table>
             </div>
             <p className="side" style={{ marginTop: 14 }}>
-              Aggregator rows come through Europeana. The Berlin museums (SMB, Staatliche Museen zu Berlin) come through the SMB API and museum-digital. If you reuse these records, credit the holding institution and the route. Weltmuseum Wien publishes public collection pages, not an open data set. Counts show what Ex Situ has indexed, not an institution&rsquo;s full holdings. Licences are those the institutions state for what they publish. Check the source link of a record for its own terms.
+              Aggregator rows come through Europeana. The Berlin museums (SMB, Staatliche Museen zu Berlin) are read from the SMB API; some records also come through the museum-digital aggregator. If you reuse these records, credit the holding institution and the route. Weltmuseum Wien publishes public collection pages, not an open data set. Counts show what Ex Situ has indexed, not an institution&rsquo;s full holdings. Licences are those the institutions state for what they publish. Check the source link of a record for its own terms.
               {viaEuropeana.length > 0 && (
                 <> An aggregated record is indexed when the institution&rsquo;s own record places the origin outside Europe, when the origin and the institution&rsquo;s location can both be mapped, and when the image loads on Ex Situ. Natural-history providers and artifacts held in their country of origin are left out.</>
               )}
